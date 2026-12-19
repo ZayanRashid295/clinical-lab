@@ -117,6 +117,36 @@ const DEMO_QV_CSS = `
   .dqv-hint { font-size: 12px; color: var(--mkt-text-muted); display: none; }
   .dqv-hint kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--mkt-border); }
   @media (min-width: 768px) { .dqv-hint { display: block; } }
+  .dqv-exp :is(h1, h2, h3, h4) { line-height: 1.35; }
+  @media (min-width: 1024px) and (max-height: 900px) {
+    .dqv { gap: 8px; padding: 8px 12px; }
+    .dqv-bar { padding: 7px 14px; }
+    .dqv-title { font-size: 14px; }
+    .dqv-sub { font-size: 12px; margin-top: 1px; }
+    .dqv-chip { width: 27px; height: 27px; font-size: 12px; border-radius: 7px; }
+    .dqv-grid { gap: 8px; }
+    .dqv-ph { padding: 8px 14px; font-size: 12.5px; }
+    .dqv-body { padding: 12px 14px; }
+    .dqv-stem { margin-bottom: 12px; }
+    .dqv-stem p, .dqv-stem li, .dqv-stem div { font-size: 14px; line-height: 1.6; }
+    .dqv-opts { gap: 6px; }
+    .dqv-opt { padding: 7px 10px; font-size: 13.5px; gap: 10px; border-radius: 9px; }
+    .dqv-letter { width: 22px; height: 22px; font-size: 12px; border-radius: 6px; }
+    .dqv-opt-mark { width: 16px; height: 16px; margin-top: 2px; }
+    .dqv-verdict { padding: 7px 10px; font-size: 13px; margin-bottom: 10px; }
+    .dqv-exp :is(p, li, td, th, span, strong, b, em, a, div):not([class*="dqv-"]) { font-size: 13px; }
+    .dqv-exp :is(h1, h2, h3, h4) { font-size: 14.5px; }
+    .dqv-cta { padding: 10px 14px; margin-top: 12px; }
+    .dqv-actions { padding: 6px 10px; }
+    .dqv-btn { font-size: 13px; padding: 6px 12px; }
+  }
+  @media (min-width: 1024px) and (max-height: 720px) {
+    .dqv-stem p, .dqv-stem li, .dqv-stem div { font-size: 13px; line-height: 1.55; }
+    .dqv-opt { padding: 5px 10px; font-size: 13px; }
+    .dqv-exp :is(p, li, td, th, span, strong, b, em, a, div):not([class*="dqv-"]) { font-size: 12.5px; }
+    .dqv-exp :is(h1, h2, h3, h4) { font-size: 14px; }
+    .dqv-hint { display: none; }
+  }
   @media (max-width: 1023px) { .dqv { height: auto; min-height: auto; flex-shrink: 0; } .dqv-grid { flex: none; } .dqv-pane { overflow: visible; } .dqv-body { overflow: visible; } .dqv-locked { min-height: 320px; } }
 `;
 
@@ -332,7 +362,7 @@ export function DemoQuestionView({
               </div>
             </div>
           ) : (
-            <div className="dqv-body">
+            <div className="dqv-body dqv-exp">
               <div className={`dqv-verdict ${answer!.correct ? "is-ok" : "is-bad"}`}>
                 {answer!.correct ? <Check size={17} strokeWidth={2.5} /> : <X size={17} strokeWidth={2.5} />}
                 {answer!.correct ? "Correct" : "Incorrect"}
