@@ -18,7 +18,7 @@ export default function App({ Component, pageProps }: AppProps) {
             className="medprep-site-root"
             style={{
               fontFamily: 'var(--font-sans-stack, "Source Sans 3", system-ui, sans-serif)',
-              fontSize: "var(--base-font-size, 16px)",
+              fontSize: "1rem",
               lineHeight: "var(--app-line-height, 1.5)",
               minHeight: "100vh",
               background: "var(--app-bg, #f4f4f5)",

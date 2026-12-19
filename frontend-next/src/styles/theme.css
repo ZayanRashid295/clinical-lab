@@ -71,9 +71,24 @@
   --border-color: #374151;
 }
 
-/* Apply base font size to html element */
+/* Apply base font size to html element.
+   --fit-scale shrinks rem-based sizing on shorter desktop screens (e.g. 100% zoom
+   with 125% Windows display scaling gives a ~830px-tall viewport) so pages fit
+   without the user zooming out. Phones and tall screens keep scale 1. */
 html {
-  font-size: var(--base-font-size);
+  font-size: calc(var(--base-font-size) * var(--fit-scale, 1));
+}
+
+@media (min-width: 1024px) and (max-height: 900px) {
+  :root {
+    --fit-scale: 0.9;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  :root {
+    --fit-scale: 0.82;
+  }
 }
 
 /* Global text — follows app semantic tokens */

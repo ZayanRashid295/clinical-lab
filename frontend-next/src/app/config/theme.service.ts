@@ -640,7 +640,7 @@ export class ThemeService {
 
     root.style.fontFamily =
       fontStacks[preset] || fontStacks.system;
-    root.style.fontSize = fontSizeMap[config.fontSize];
+    root.style.fontSize = `calc(${fontSizeMap[config.fontSize]} * var(--fit-scale, 1))`;
     root.style.lineHeight =
       presetLineHeight[preset] || presetLineHeight.system;
 
