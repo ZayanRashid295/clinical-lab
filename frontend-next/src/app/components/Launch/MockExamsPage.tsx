@@ -37,11 +37,13 @@ import { APP_GLASS_CARD, APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/a
 import { cn } from "@/shared/utils/cn";
 
 const DIFF_COLORS: Record<string, string> = {
-  easy: "bg-primary-100 text-primary-800 dark:bg-primary-900/35 dark:text-primary-200",
-  medium: "bg-primary-50 text-primary-700 dark:bg-primary-900/25 dark:text-primary-300",
-  hard: "bg-primary-200 text-primary-900 dark:bg-primary-800/40 dark:text-primary-100",
-  mixed: "bg-primary-100/80 text-primary-800 dark:bg-primary-900/30 dark:text-primary-200",
+  easy: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
+  medium: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  hard: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  mixed: "bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-700 dark:text-primary-300",
 };
+const DIFF_FALLBACK = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
+const titleCase = (v?: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : "");
 
 export default function MockExamsPage() {
   const router = useRouter();
@@ -98,27 +100,38 @@ export default function MockExamsPage() {
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")}>
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2 text-gray-900 dark:text-slate-100">
-            <ClipboardList className="text-primary-600 dark:text-primary-400" /> Mock Exams
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            Mock Exams
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="mt-1 text-slate-500 dark:text-slate-400">
             Take full-length, timed practice exams and track your performance.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant={tab === "available" ? "default" : "outline"}
-            onClick={() => setTab("available")}
-          >
-            Available
-          </Button>
-          <Button
-            variant={tab === "history" ? "default" : "outline"}
-            onClick={() => setTab("history")}
-            className="gap-2"
-          >
-            <History className="h-4 w-4" /> My history
-          </Button>
+        <div
+          className="inline-flex rounded-xl border border-slate-200/90 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-white/5"
+          role="tablist"
+        >
+          {([
+            { key: "available", label: "Available", icon: <ClipboardList className="h-4 w-4" /> },
+            { key: "history", label: `My history${attempts.length ? ` (${attempts.length})` : ""}`, icon: <History className="h-4 w-4" /> },
+          ] as const).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                tab === t.key
+                  ? "bg-primary-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+              )}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -149,16 +162,17 @@ export default function MockExamsPage() {
               >
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-base leading-tight">
+                    <CardTitle className="text-base font-semibold leading-tight text-slate-900 dark:text-white">
                       {e.title}
                     </CardTitle>
-                    <Badge
-                      className={
-                        DIFF_COLORS[e.difficulty?.toLowerCase()] ?? ""
-                      }
+                    <span
+                      className={cn(
+                        "inline-flex flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                        DIFF_COLORS[e.difficulty?.toLowerCase()] ?? DIFF_FALLBACK
+                      )}
                     >
-                      {e.difficulty}
-                    </Badge>
+                      {titleCase(e.difficulty)}
+                    </span>
                   </div>
                   {e.description && (
                     <p className="text-xs text-muted-foreground mt-1 line-clamp-3">
@@ -180,7 +194,7 @@ export default function MockExamsPage() {
                   <Button
                     onClick={() => onStart(e)}
                     disabled={starting === e.id}
-                    className="gap-2"
+                    className="w-full gap-2 bg-primary-600 text-white shadow-sm hover:bg-primary-700"
                   >
                     {starting === e.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

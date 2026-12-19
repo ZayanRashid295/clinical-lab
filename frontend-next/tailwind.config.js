@@ -34,6 +34,10 @@ module.exports = {
           700: "var(--color-primary-700)",
           800: "var(--color-primary-800)",
           900: "var(--color-primary-900)",
+          // Plain `bg-primary` / `text-primary` (used by the shared button, badge,
+          // progress and many pages) were undefined, so they rendered colourless.
+          DEFAULT: "rgba(var(--color-primary-600-rgb), <alpha-value>)",
+          foreground: "#ffffff",
         },
         secondary: {
           50: "var(--color-secondary-50)",
@@ -46,9 +50,27 @@ module.exports = {
           700: "var(--color-secondary-700)",
           800: "var(--color-secondary-800)",
           900: "var(--color-secondary-900)",
+          DEFAULT: "rgb(var(--ui-secondary) / <alpha-value>)",
+          foreground: "rgb(var(--ui-secondary-foreground) / <alpha-value>)",
         },
+        // Shared UI tokens that the shadcn-style components reference.
+        destructive: {
+          DEFAULT: "rgb(var(--ui-destructive) / <alpha-value>)",
+          foreground: "#ffffff",
+        },
+        accent: {
+          DEFAULT: "rgb(var(--ui-accent) / <alpha-value>)",
+          foreground: "rgb(var(--ui-accent-foreground) / <alpha-value>)",
+        },
+        popover: {
+          DEFAULT: "rgb(var(--ui-popover) / <alpha-value>)",
+          foreground: "rgb(var(--ui-popover-foreground) / <alpha-value>)",
+        },
+        input: "rgb(var(--ui-input) / <alpha-value>)",
+        ring: "rgba(var(--color-primary-500-rgb), <alpha-value>)",
         card: {
           DEFAULT: "#ffffff",
+          foreground: "#111827",
         },
         background: {
           DEFAULT: "#f9fafb",

@@ -1,5 +1,17 @@
 /* Theme CSS Custom Properties */
 :root {
+  /* Fallbacks until theme.service sets the user's colour scheme at runtime */
+  --color-primary-500-rgb: 59, 130, 246;
+  --color-primary-600-rgb: 37, 99, 235;
+  /* Shared UI tokens ("r g b") used by buttons, badges, menus and inputs */
+  --ui-secondary: 241 245 249;
+  --ui-secondary-foreground: 15 23 42;
+  --ui-destructive: 220 38 38;
+  --ui-accent: 241 245 249;
+  --ui-accent-foreground: 15 23 42;
+  --ui-popover: 255 255 255;
+  --ui-popover-foreground: 15 23 42;
+  --ui-input: 226 232 240;
   /* Default Blue Theme - will be overridden by ThemeService */
   --color-primary-50: #eff6ff;
   --color-primary-100: #dbeafe;
@@ -62,6 +74,14 @@
 
 /* Dark mode - colors will be dynamically set by ThemeService */
 .dark {
+  --ui-secondary: 39 39 42;
+  --ui-secondary-foreground: 244 244 245;
+  --ui-destructive: 239 68 68;
+  --ui-accent: 39 39 42;
+  --ui-accent-foreground: 244 244 245;
+  --ui-popover: 24 24 27;
+  --ui-popover-foreground: 244 244 245;
+  --ui-input: 63 63 70;
   /* Dark mode colors are now set dynamically by ThemeService.applyTheme() */
   --card-bg: #1f2937;
   --background-bg: #111827;
