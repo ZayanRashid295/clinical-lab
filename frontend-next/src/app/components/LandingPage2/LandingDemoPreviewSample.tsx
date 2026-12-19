@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import UnifiedQuestionPreview from "../question-generator/unified-question-preview";
+import { DemoQuestionView, type DemoAnswer } from "./DemoQuestionView";
 import type { QuestionCreatorData } from "../question-generator/question-creator/types";
 import type { ContentBlock } from "../question-generator/rich-editor/types";
 import {
@@ -246,6 +246,7 @@ export function LandingDemoPreviewSample({
   >([]);
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, DemoAnswer>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -558,89 +559,30 @@ export function LandingDemoPreviewSample({
     );
   }
 
-  const current = items[index];
+  const goNext = () => {
+    if (index + 1 >= items.length) setFinished(true);
+    else setIndex((i) => i + 1);
+  };
 
   return (
-    <div className="demo-sample-shell flex flex-col h-full min-h-0 overflow-hidden">
-      <style>{`
-        ${DEMO_SAMPLE_CHROME_CSS}
-        .demo-sample-topbar {
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          gap: 0.75rem;
-          padding: 0.75rem 1rem;
-          border-bottom: 1px solid var(--mkt-border);
-          background: color-mix(in srgb, var(--mkt-bg-elevated) 92%, transparent);
-          color: var(--mkt-text);
+    <div className="demo-sample-shell flex flex-col h-full min-h-0 overflow-auto">
+      <DemoQuestionView
+        trackLabel={trackLabel}
+        questions={items}
+        index={index}
+        answers={answers}
+        onAnswer={(id, a) =>
+          setAnswers((prev) => {
+            const next = { ...prev };
+            if (a) next[id] = a;
+            else delete next[id];
+            return next;
+          })
         }
-        .demo-sample-topbar-label {
-          margin: 0;
-          font-size: 0.875rem;
-          color: var(--mkt-text-muted);
-        }
-        .demo-sample-nav-row {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 0.75rem;
-          padding: 0.75rem 0 0.5rem;
-        }
-        .demo-sample-nav-count {
-          margin: 0;
-          min-width: 4.5rem;
-          text-align: center;
-          font-size: 1.125rem;
-          font-weight: 600;
-          font-variant-numeric: tabular-nums;
-          color: var(--mkt-text);
-        }
-        @media (min-width: 640px) {
-          .demo-sample-nav-count { font-size: 1.25rem; }
-        }
-      `}</style>
-
-      <div className="demo-sample-topbar">
-        <p className="demo-sample-topbar-label">
-          {trackLabel} · Medicine and Allied sample
-        </p>
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <UnifiedQuestionPreview
-          key={current.id}
-          questionData={current.data}
-          questionId={current.displayQuestionId || String(index + 1)}
-          mode="practice"
-          belowChoices={
-            <div className="demo-sample-nav-row">
-              <button
-                type="button"
-                className="demo-sample-nav-secondary"
-                disabled={index === 0}
-                onClick={() => setIndex((i) => Math.max(0, i - 1))}
-              >
-                Previous
-              </button>
-              <p className="demo-sample-nav-count">
-                {index + 1} / {items.length}
-              </p>
-              <button
-                type="button"
-                className="demo-sample-nav-primary"
-                onClick={() => {
-                  if (index + 1 >= items.length) setFinished(true);
-                  else setIndex((i) => i + 1);
-                }}
-              >
-                {index + 1 >= items.length ? "See results" : "Next question"}
-              </button>
-            </div>
-          }
-        />
-      </div>
+        onGoTo={setIndex}
+        onNext={goNext}
+        onBeginPrep={onBeginPrep}
+      />
     </div>
   );
 }
