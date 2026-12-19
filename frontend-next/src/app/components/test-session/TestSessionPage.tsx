@@ -30,6 +30,12 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { authService } from "@/shared/services/auth.service";
+import RichContentRenderer from "@/app/components/question-generator/rich-content-renderer";
+import {
+  buildExplanationContent,
+  hasExplanation,
+  type ExplanationContent,
+} from "./explanation-content";
 
 interface Test {
   id: string;
@@ -54,6 +60,7 @@ interface Question {
   options: string[];
   correctAnswer: string;
   explanation: string;
+  explanationContent?: ExplanationContent;
   subject: string;
   system: string;
   topic: string;
@@ -200,6 +207,7 @@ export default function TestSessionPage() {
                 correctAnswer:
                   (question.choices || []).find((c: any) => c.isCorrect)?.text || "",
                 explanation: question.explanation || "",
+                explanationContent: buildExplanationContent(q),
                 subject: q.category?.name || systemName,
                 system: systemName,
                 topic: topicName,
@@ -763,9 +771,32 @@ export default function TestSessionPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-gray-700 dark:text-gray-300">
-                      {currentQuestion.explanation}
-                    </p>
+                    {hasExplanation(currentQuestion.explanationContent) ? (
+                      <div className="text-sm text-gray-700 dark:text-gray-300">
+                        <RichContentRenderer
+                          content={currentQuestion.explanationContent!.blocks}
+                          perAnswerExplanations={currentQuestion.explanationContent!.perAnswer}
+                          options={currentQuestion.options.map((text, idx) => ({
+                            label: String.fromCharCode(65 + idx),
+                            text,
+                            correct: text === currentQuestion.correctAnswer,
+                          }))}
+                          selectedAnswer={
+                            selectedAnswer !== undefined && currentQuestion.options.includes(selectedAnswer)
+                              ? String.fromCharCode(65 + currentQuestion.options.indexOf(selectedAnswer))
+                              : null
+                          }
+                        />
+                      </div>
+                    ) : currentQuestion.explanation ? (
+                      <p className="text-sm text-gray-700 dark:text-gray-300">
+                        {currentQuestion.explanation}
+                      </p>
+                    ) : (
+                      <p className="text-sm italic text-gray-500 dark:text-gray-400">
+                        No explanation is available for this question yet.
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               )}
