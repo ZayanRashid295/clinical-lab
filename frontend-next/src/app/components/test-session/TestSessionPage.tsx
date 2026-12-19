@@ -322,6 +322,14 @@ export default function TestSessionPage() {
 
     if (!test?.isTimed) {
       setShowExplanation(true);
+      // On phones the explanation sits below the options: bring it into view.
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+        window.setTimeout(() => {
+          document
+            .querySelector('[data-testid="explanation-panel"]')
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      }
     }
   };
 
@@ -685,7 +693,7 @@ export default function TestSessionPage() {
                 let tone =
                   "border-slate-200 text-slate-500 hover:border-primary-300 hover:text-slate-900 dark:border-white/10 dark:text-slate-400 dark:hover:text-white";
                 if (answered && !showResult)
-                  tone = "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-500/30 dark:bg-primary-500/15 dark:text-primary-300";
+                  tone = "border-primary-200 bg-primary-50 text-primary-700 dark:border-[rgba(var(--color-primary-500-rgb),0.3)] dark:bg-[rgba(var(--color-primary-500-rgb),0.15)] dark:text-primary-300";
                 if (showResult && right)
                   tone = "border-green-300 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/15 dark:text-green-300";
                 if (showResult && !right)
@@ -772,10 +780,10 @@ export default function TestSessionPage() {
                       const isSelected = selectedAnswer === option;
                       const locked = explanationVisible && !test.isTimed;
                       let state =
-                        "border-slate-200 hover:border-primary-300 hover:bg-primary-50/50 dark:border-white/10 dark:hover:border-primary-500/40 dark:hover:bg-white/5";
+                        "border-slate-200 hover:border-primary-300 hover:bg-[rgba(var(--color-primary-50-rgb),0.5)] dark:border-white/10 dark:hover:border-[rgba(var(--color-primary-500-rgb),0.4)] dark:hover:bg-white/5";
                       let badge = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
                       if (isSelected && !explanationVisible) {
-                        state = "border-primary-500 bg-primary-50/60 dark:border-primary-500/60 dark:bg-primary-500/10";
+                        state = "border-primary-500 bg-[rgba(var(--color-primary-50-rgb),0.6)] dark:border-[rgba(var(--color-primary-500-rgb),0.6)] dark:bg-[rgba(var(--color-primary-500-rgb),0.1)]";
                         badge = "bg-primary-600 text-white";
                       }
                       if (explanationVisible) {
@@ -895,7 +903,7 @@ export default function TestSessionPage() {
                       <div className="h-2.5 w-4/5 rounded bg-slate-100 dark:bg-white/10" />
                     </div>
                     <div className="m-auto py-8 text-center">
-                      <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
+                      <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-[rgba(var(--color-primary-500-rgb),0.15)] dark:text-primary-300">
                         <Lock className="h-5 w-5" />
                       </div>
                       <p className="font-semibold text-slate-900 dark:text-white">
@@ -918,7 +926,7 @@ export default function TestSessionPage() {
 
         {/* Action bar */}
         {questions.length > 0 && (
-          <div className={`${cardCls} flex items-center justify-between gap-3 px-3 py-2.5`}>
+          <div className={`${cardCls} sticky bottom-2 z-20 flex items-center justify-between gap-3 px-3 py-2.5 max-lg:shadow-lg max-lg:dark:bg-zinc-900 lg:static`}>
             <Button
               variant="outline"
               onClick={handlePrevious}
