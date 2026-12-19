@@ -183,6 +183,15 @@ export class AssessmentsService {
     return this.getQuestionPaper(id);
   }
 
+  /** Owner of a question paper, or null if it does not exist (cheap ownership check). */
+  async getQuestionPaperOwnerId(id: string): Promise<string | null> {
+    const paper = await this.prisma.questionPaper.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    return paper?.userId ?? null;
+  }
+
   async getQuestionPaper(id: string) {
     const questionPaper = await this.prisma.questionPaper.findUnique({
       where: { id },
@@ -600,7 +609,10 @@ export class AssessmentsService {
   }
 
   // ========== QUESTION PAPER QUESTIONS ==========
-  async findAllQuestionPaperQuestions(query: QueryQuestionPaperQuestionDto) {
+  async findAllQuestionPaperQuestions(
+    query: QueryQuestionPaperQuestionDto,
+    ownerUserId?: string
+  ) {
     try {
       const {
         questionPaperId,
@@ -617,6 +629,11 @@ export class AssessmentsService {
 
       // Build where clause
       const where: any = {};
+
+      // Non-staff callers only ever see questions from their own tests.
+      if (ownerUserId) {
+        where.questionPaper = { userId: ownerUserId };
+      }
 
       // Question paper ID filter
       if (questionPaperId) {
@@ -770,6 +787,7 @@ export class AssessmentsService {
               id: true,
               name: true,
               type: true,
+              userId: true,
             },
           },
           question: {

@@ -25,7 +25,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, isActive: true },
+      select: {
+        id: true,
+        email: true,
+        isActive: true,
+        // Roles come from the database on every request, not from the token, so a role
+        // removed from a user takes effect immediately instead of when the token expires.
+        roles: { select: { role: { select: { name: true } } } },
+      },
     });
 
     if (!user || !user.isActive) {
@@ -36,7 +43,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       userId: user.id,
       id: user.id,
       email: user.email,
-      roles: payload.roles || [],
+      roles: user.roles.map((ur) => ur.role?.name).filter(Boolean) as string[],
       permissions: payload.permissions || [],
     };
   }

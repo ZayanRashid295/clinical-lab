@@ -18,6 +18,8 @@ import {
   SubmitMockExamDto,
   UpdateMockExamDto,
 } from "./dto/mock-exam.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("mock-exams")
 @Controller("mock-exams")
@@ -47,18 +49,24 @@ export class MockExamsController {
   }
 
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Create a mock exam (admin)" })
   create(@Request() req, @Body() dto: CreateMockExamDto) {
     return this.service.create(dto, req.user?.userId);
   }
 
   @Patch(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Update a mock exam (admin)" })
   update(@Param("id") id: string, @Body() dto: UpdateMockExamDto) {
     return this.service.update(id, dto);
   }
 
   @Delete(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Delete a mock exam (admin)" })
   remove(@Param("id") id: string) {
     return this.service.remove(id);

@@ -7,6 +7,8 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CreateSystemDto } from "./dto/create-system.dto";
 import { UpdateSystemDto } from "./dto/update-system.dto";
 import { QuerySystemDto } from "./dto/query-system.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("systems")
 @Controller("systems")
@@ -60,7 +62,8 @@ export class SystemsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new system" })
   async create(@Body() createDto: CreateSystemDto) {
@@ -68,7 +71,8 @@ export class SystemsController {
   }
 
   @Patch(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update system" })
   async update(@Param("id") id: string, @Body() updateDto: UpdateSystemDto) {
@@ -76,7 +80,8 @@ export class SystemsController {
   }
 
   @Delete("permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete system" })
   async removePermanent(@Param("id") id: string) {
@@ -84,7 +89,8 @@ export class SystemsController {
   }
 
   @Delete(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark system as inactive" })
   async remove(@Param("id") id: string) {

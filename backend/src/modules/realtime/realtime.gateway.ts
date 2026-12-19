@@ -85,12 +85,21 @@ export class RealtimeGateway
         secret: this.config.get<string>("JWT_SECRET"),
       });
       const userId = payload?.sub;
-      if (!userId) {
+      // Only real, active user accounts may connect (marketing demo tokens carry a `typ`
+      // and a lead id, not a user id). Roles are read from the database, not the token.
+      const user =
+        userId && !payload?.typ
+          ? await this.prisma.user.findUnique({
+              where: { id: userId },
+              select: { isActive: true, roles: { select: { role: { select: { name: true } } } } },
+            })
+          : null;
+      if (!user || !user.isActive) {
         client.disconnect(true);
         return;
       }
       client.data.userId = userId;
-      client.data.roles = Array.isArray(payload?.roles) ? payload.roles : [];
+      client.data.roles = user.roles.map((ur) => ur.role?.name).filter(Boolean) as string[];
       await client.join(`user:${userId}`);
       await client.join("launch");
       client.emit("ready", { userId });

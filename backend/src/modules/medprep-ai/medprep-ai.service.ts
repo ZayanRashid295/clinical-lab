@@ -384,7 +384,7 @@ export class MedprepAiService {
     userId?: string
   ): asserts session is T {
     if (!session) throw new NotFoundException("Session not found");
-    if (!userId) return;
+    if (!userId) throw new ForbiddenException("Not yours");
     if (session.userId !== userId) throw new ForbiddenException("Not yours");
   }
 

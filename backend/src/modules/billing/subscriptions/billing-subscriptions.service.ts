@@ -148,7 +148,10 @@ export class BillingSubscriptionsService {
     if (!user) throw new NotFoundException("User not found");
 
     const plan = await this.plansService.findById(dto.planId);
-    if (!plan.isActive) throw new BadRequestException("Plan is not available");
+    // Hidden or deleted plans can't be self-subscribed (admins assign those directly).
+    if (!plan.isActive || plan.isPublic === false || plan.deletedAt) {
+      throw new BadRequestException("Plan is not available");
+    }
 
     const interval = dto.billingInterval ?? BillingInterval.MONTHLY;
     const promotionCode = dto.promotionCode ?? dto.couponCode;

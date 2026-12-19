@@ -26,10 +26,13 @@ import {
   ACTIVITY_EVENTS,
 } from "../activity-log/activity-log.constants";
 import { extractRequestContext } from "../../common/utils/request-context.util";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("users")
 @Controller("users")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("ADMIN")
 @ApiBearerAuth()
 export class UsersController {
   constructor(

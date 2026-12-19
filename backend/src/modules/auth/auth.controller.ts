@@ -26,6 +26,7 @@ import {
   ACTIVITY_EVENTS,
 } from "../activity-log/activity-log.constants";
 import { extractRequestContext } from "../../common/utils/request-context.util";
+import { LoginRateLimitGuard } from "./guards/login-rate-limit.guard";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -37,6 +38,7 @@ export class AuthController {
   ) {}
 
   @Post("register")
+  @UseGuards(LoginRateLimitGuard)
   @ApiOperation({ summary: "Register a new user" })
   @ApiResponse({ status: 201, description: "User successfully registered" })
   @ApiResponse({ status: 400, description: "Bad request" })
@@ -57,11 +59,13 @@ export class AuthController {
   }
 
   @Post("login")
+  @UseGuards(LoginRateLimitGuard)
   @ApiOperation({ summary: "Login user" })
   @ApiResponse({ status: 200, description: "User successfully logged in" })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
   async login(@Request() req, @Body() loginDto: LoginDto) {
     const result = await this.authService.login(loginDto);
+    LoginRateLimitGuard.clearEmail(LoginRateLimitGuard.routeKey(req), loginDto.email ?? "");
     const ctx = extractRequestContext(req);
     const user = result.user as { id: string; firstName?: string; lastName?: string };
     this.activityLogService.logAsync({

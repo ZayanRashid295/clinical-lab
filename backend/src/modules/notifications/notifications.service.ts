@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable , NotFoundException } from "@nestjs/common";
 import { NotificationType, Prisma } from "@prisma/client";
 import { Observable, Subject } from "rxjs";
 import { PrismaService } from "../../common/prisma/prisma.service";
@@ -191,7 +191,18 @@ export class NotificationsService {
     });
   }
 
-  async markAsRead(id: string) {
+  /** ownerUserId set: only that user's notification may be changed. */
+  private async assertOwned(id: string, ownerUserId?: string) {
+    if (!ownerUserId) return;
+    const found = await this.prisma.notification.findFirst({
+      where: { id, userId: ownerUserId },
+      select: { id: true },
+    });
+    if (!found) throw new NotFoundException("Notification not found");
+  }
+
+  async markAsRead(id: string, ownerUserId?: string) {
+    await this.assertOwned(id, ownerUserId);
     return this.prisma.notification.update({
       where: { id },
       data: { isRead: true, readAt: new Date() },
@@ -206,7 +217,8 @@ export class NotificationsService {
     return { count: result.count };
   }
 
-  async remove(id: string) {
+  async remove(id: string, ownerUserId?: string) {
+    await this.assertOwned(id, ownerUserId);
     await this.prisma.notification.delete({ where: { id } });
     return { message: "Notification deleted" };
   }

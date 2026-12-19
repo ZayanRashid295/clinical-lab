@@ -16,6 +16,8 @@ import {
   ACTIVITY_EVENTS,
 } from "../activity-log/activity-log.constants";
 import { extractRequestContext } from "../../common/utils/request-context.util";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("content")
 @Controller("content")
@@ -58,7 +60,8 @@ export class ContentController {
   }
 
   @Post("topics")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new topic" })
   async createTopic(@Request() req, @Body() createDto: CreateTopicDto) {
@@ -77,7 +80,8 @@ export class ContentController {
   }
 
   @Patch("topics/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update topic" })
   async updateTopic(@Param("id") id: string, @Body() updateDto: UpdateTopicDto) {
@@ -85,7 +89,8 @@ export class ContentController {
   }
 
   @Delete("topics/permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete topic" })
   async removeTopicPermanent(@Param("id") id: string) {
@@ -93,7 +98,8 @@ export class ContentController {
   }
 
   @Delete("topics/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark topic as inactive" })
   async removeTopic(@Param("id") id: string) {
@@ -126,6 +132,8 @@ export class ContentController {
   }
 
   @Get("subtopics/:id/questions")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get questions for a subtopic" })
   @ApiQuery({ name: "isActive", required: false, type: Boolean })
   @ApiQuery({ name: "limit", required: false, type: Number })
@@ -140,7 +148,8 @@ export class ContentController {
   }
 
   @Post("subtopics")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new subtopic" })
   async createSubtopic(@Request() req, @Body() createDto: CreateSubtopicDto) {
@@ -159,7 +168,8 @@ export class ContentController {
   }
 
   @Patch("subtopics/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update subtopic" })
   async updateSubtopic(@Param("id") id: string, @Body() updateDto: UpdateSubtopicDto) {
@@ -167,7 +177,8 @@ export class ContentController {
   }
 
   @Delete("subtopics/permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete subtopic" })
   async removeSubtopicPermanent(@Param("id") id: string) {
@@ -175,7 +186,8 @@ export class ContentController {
   }
 
   @Delete("subtopics/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark subtopic as inactive" })
   async removeSubtopic(@Param("id") id: string) {

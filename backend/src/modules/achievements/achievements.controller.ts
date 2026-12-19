@@ -18,6 +18,8 @@ import {
   RecordActivityDto,
   UpdateAchievementDto,
 } from "./dto/achievement.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("achievements")
 @Controller("achievements")
@@ -56,18 +58,24 @@ export class AchievementsController {
 
   // ----- admin catalog -----
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Create achievement (admin)" })
   create(@Body() dto: CreateAchievementDto) {
     return this.service.createAchievement(dto);
   }
 
   @Patch(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Update achievement (admin)" })
   update(@Param("id") id: string, @Body() dto: UpdateAchievementDto) {
     return this.service.updateAchievement(id, dto);
   }
 
   @Delete(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Delete achievement (admin)" })
   remove(@Param("id") id: string) {
     return this.service.removeAchievement(id);

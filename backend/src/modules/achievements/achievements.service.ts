@@ -636,7 +636,6 @@ export class AchievementsService {
             firstName: true,
             lastName: true,
             avatar: true,
-            email: true,
           },
         },
       },

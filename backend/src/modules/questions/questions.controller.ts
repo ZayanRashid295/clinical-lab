@@ -89,6 +89,8 @@ export class QuestionsController {
   }
 
   @Get("legacy")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get all questions with filters (legacy)" })
   @ApiResponse({ status: 200, description: "Questions retrieved successfully" })
   @ApiQuery({ name: "topicId", required: false, type: String })
@@ -115,6 +117,8 @@ export class QuestionsController {
   }
 
   @Get("random")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get random questions for practice" })
   @ApiResponse({
     status: 200,
@@ -138,6 +142,8 @@ export class QuestionsController {
   }
 
   @Get("by-topic/:topicId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get questions by topic" })
   @ApiResponse({ status: 200, description: "Questions retrieved successfully" })
   @ApiResponse({ status: 404, description: "Topic not found" })
@@ -159,6 +165,8 @@ export class QuestionsController {
   }
 
   @Get("by-tag/:tagId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get questions by tag" })
   @ApiResponse({ status: 200, description: "Questions retrieved successfully" })
   @ApiResponse({ status: 404, description: "Tag not found" })
@@ -181,7 +189,8 @@ export class QuestionsController {
 
   // ========== QUESTION CHOICES (must come before :id routes) ==========
   @Get("choices")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({
     summary:
@@ -197,7 +206,8 @@ export class QuestionsController {
   }
 
   @Get("choices/stats")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get question choice statistics" })
   @ApiResponse({
@@ -210,7 +220,8 @@ export class QuestionsController {
   }
 
   @Get("choices/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get question choice by ID" })
   @ApiResponse({
@@ -394,7 +405,8 @@ export class QuestionsController {
   }
 
   @Post("choices")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create question choice (Admin only)" })
   @ApiResponse({
@@ -410,7 +422,8 @@ export class QuestionsController {
   }
 
   @Post(":questionId/choices")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Add choice to question (Admin only)" })
   @ApiResponse({ status: 201, description: "Choice created successfully" })
@@ -424,7 +437,8 @@ export class QuestionsController {
   }
 
   @Patch("choices/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update question choice (Admin only)" })
   @ApiResponse({ status: 200, description: "Choice updated successfully" })
@@ -438,7 +452,8 @@ export class QuestionsController {
   }
 
   @Delete("choices/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Delete question choice (Admin only)" })
   @ApiResponse({ status: 200, description: "Choice deleted successfully" })
@@ -449,7 +464,8 @@ export class QuestionsController {
   }
 
   @Post("upload-image")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN", "FACULTY")
   @ApiBearerAuth()
   @UseInterceptors(
     FileInterceptor("image", {
@@ -486,7 +502,8 @@ export class QuestionsController {
   }
 
   @Post("convert-docx-to-markdown")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN", "FACULTY")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Convert DOCX text content to Markdown using OpenAI" })
   @ApiResponse({

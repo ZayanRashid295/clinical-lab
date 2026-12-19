@@ -20,6 +20,8 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CreateRoleDto } from "./dto/create-role.dto";
 import { UpdateRoleDto } from "./dto/update-role.dto";
 import { QueryRoleDto } from "./dto/query-role.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("roles")
 @Controller("roles")
@@ -48,6 +50,8 @@ export class RolesController {
   }
 
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Create a new role" })
   @ApiResponse({ status: 201, description: "Role created successfully" })
   @ApiResponse({ status: 400, description: "Bad request" })
@@ -65,6 +69,8 @@ export class RolesController {
   }
 
   @Patch(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Update role" })
   @ApiResponse({ status: 200, description: "Role updated successfully" })
   @ApiResponse({ status: 404, description: "Role not found" })
@@ -82,6 +88,8 @@ export class RolesController {
   }
 
   @Delete(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Mark role as inactive" })
   @ApiResponse({ status: 200, description: "Role marked inactive successfully" })
   @ApiResponse({ status: 404, description: "Role not found" })

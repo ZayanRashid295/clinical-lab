@@ -7,6 +7,8 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CreateCategoryDto } from "./dto/create-category.dto";
 import { UpdateCategoryDto } from "./dto/update-category.dto";
 import { QueryCategoryDto } from "./dto/query-category.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("categories")
 @Controller("categories")
@@ -55,7 +57,8 @@ export class CategoriesController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new category" })
   async create(@Body() createDto: CreateCategoryDto) {
@@ -63,7 +66,8 @@ export class CategoriesController {
   }
 
   @Patch(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update category" })
   async update(@Param("id") id: string, @Body() updateDto: UpdateCategoryDto) {
@@ -71,7 +75,8 @@ export class CategoriesController {
   }
 
   @Delete("permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete category" })
   async removePermanent(@Param("id") id: string) {
@@ -79,7 +84,8 @@ export class CategoriesController {
   }
 
   @Delete(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark category as inactive" })
   async remove(@Param("id") id: string) {

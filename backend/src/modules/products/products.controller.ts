@@ -10,6 +10,8 @@ import { QueryProductDto } from "./dto/query-product.dto";
 import { QueryProductSubtypeDto } from "./dto/query-product-subtype.dto";
 import { CreateProductSubtypeDto } from "./dto/create-product-subtype.dto";
 import { UpdateProductSubtypeDto } from "./dto/update-product-subtype.dto";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("products")
 @Controller("products")
@@ -59,7 +61,8 @@ export class ProductsController {
   }
 
   @Post("subtypes")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new product subtype" })
   async createSubtype(@Body() createSubtypeDto: CreateProductSubtypeDto) {
@@ -67,7 +70,8 @@ export class ProductsController {
   }
 
   @Patch("subtypes/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update product subtype" })
   async updateSubtype(@Param("id") id: string, @Body() updateSubtypeDto: UpdateProductSubtypeDto) {
@@ -75,7 +79,8 @@ export class ProductsController {
   }
 
   @Delete("subtypes/permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete product subtype" })
   async removeSubtypePermanent(@Param("id") id: string) {
@@ -83,7 +88,8 @@ export class ProductsController {
   }
 
   @Delete("subtypes/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark product subtype as inactive" })
   async removeSubtype(@Param("id") id: string) {
@@ -121,7 +127,8 @@ export class ProductsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Create new product" })
   async create(@Body() createProductDto: CreateProductDto) {
@@ -129,7 +136,8 @@ export class ProductsController {
   }
 
   @Patch(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Update product" })
   async update(@Param("id") id: string, @Body() updateProductDto: UpdateProductDto) {
@@ -137,7 +145,8 @@ export class ProductsController {
   }
 
   @Delete("permanent/:id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Permanently delete product" })
   async removePermanent(@Param("id") id: string) {
@@ -145,7 +154,8 @@ export class ProductsController {
   }
 
   @Delete(":id")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Mark product as inactive" })
   async remove(@Param("id") id: string) {

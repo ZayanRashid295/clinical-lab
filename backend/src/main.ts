@@ -17,7 +17,16 @@ async function bootstrap() {
   // Serve static files from public/uploads directory
   app.useStaticAssets(join(process.cwd(), "public", "uploads"), {
     prefix: "/uploads/",
+    // Uploaded files are only ever images; never let one be rendered as a page.
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    },
   });
+
+  // Behind nginx: use the client address from X-Forwarded-For for rate limiting and logs.
+  app.set("trust proxy", 1);
+  app.disable("x-powered-by");
 
   // Enable CORS
   app.enableCors({
@@ -62,8 +71,13 @@ async function bootstrap() {
     .addTag("chat", "Chat and messaging")
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("api/docs", app, document);
+  // The API map is not published in production unless explicitly enabled.
+  const swaggerEnabled =
+    process.env.NODE_ENV !== "production" || process.env.ENABLE_SWAGGER === "true";
+  if (swaggerEnabled) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup("api/docs", app, document);
+  }
 
   const port = process.env.PORT || 43817;
   await app.listen(port);

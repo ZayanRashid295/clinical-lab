@@ -14,7 +14,8 @@ export class LoggingInterceptor implements NestInterceptor {
     const { method, url } = request;
 
     // Simple console.log for the API call
-    console.log(`Time: ${new Date().toLocaleString()} -- ${method} ${url}`);
+    // Log the path only: query strings can carry tokens (e.g. the SSE ?token=).
+    console.log(`Time: ${new Date().toLocaleString()} -- ${method} ${String(url).split("?")[0]}`);
 
     return next.handle();
   }

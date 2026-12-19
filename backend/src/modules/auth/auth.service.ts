@@ -200,8 +200,9 @@ export class AuthService {
     return passwordRegex.test(password);
   }
 
+  /** Loads a user with roles and permissions. The password hash is never returned. */
   async findUserById(id: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id },
       include: {
         userSettings: true,
@@ -225,6 +226,9 @@ export class AuthService {
         },
       },
     });
+    if (!user) return user;
+    const { password: _password, ...safeUser } = user;
+    return safeUser;
   }
 
   /**

@@ -8,6 +8,7 @@ import {
   Put,
   Query,
   Request,
+  UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
@@ -15,6 +16,7 @@ import {
   MedprepMode,
 } from "@prisma/client";
 import { MedprepAiService } from "./medprep-ai.service";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import {
   CreateMedprepMessageDto,
   StartMedprepSessionDto,
@@ -27,17 +29,14 @@ import {
 } from "./dto/medprep-ai.dto";
 
 @ApiTags("medprep-ai")
+@UseGuards(JwtAuthGuard)
 @Controller("medprep-ai")
 export class MedprepAiController {
   constructor(private readonly medprepAiService: MedprepAiService) {}
 
   private resolveUserId(req: any): string {
-    return (
-      req.user?.userId ||
-      req.headers?.["x-user-id"] ||
-      req.body?.userId ||
-      req.query?.userId
-    );
+    // Identity comes only from the verified login token, never from headers, body or query.
+    return req.user?.userId;
   }
 
   @Get("modes")

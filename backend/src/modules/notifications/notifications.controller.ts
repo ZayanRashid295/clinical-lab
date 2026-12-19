@@ -24,6 +24,8 @@ import { Observable, fromEvent, interval, map, merge, takeUntil } from "rxjs";
 import type { MessageEvent } from "@nestjs/common";
 import { NotificationsService } from "./notifications.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 
 @ApiTags("notifications")
 @Controller("notifications")
@@ -61,7 +63,7 @@ export class NotificationsController {
       throw new UnauthorizedException("invalid token");
     }
     const userId: string | undefined = payload?.sub;
-    if (!userId) {
+    if (!userId || payload?.typ) {
       throw new UnauthorizedException("invalid token payload");
     }
 
@@ -92,6 +94,8 @@ export class NotificationsAuthedController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Create notification (admin/internal)" })
   @ApiResponse({ status: 201, description: "Notification created" })
   create(@Body() createNotificationDto: any) {
@@ -121,12 +125,16 @@ export class NotificationsAuthedController {
   }
 
   @Get()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get all notifications (admin)" })
   findAll() {
     return this.notificationsService.findAll();
   }
 
   @Get("user/:userId")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Get notifications for specific user" })
   findByUser(@Param("userId") userId: string) {
     return this.notificationsService.findByUser(userId);
@@ -134,8 +142,8 @@ export class NotificationsAuthedController {
 
   @Patch(":id/read")
   @ApiOperation({ summary: "Mark a notification as read" })
-  markAsRead(@Param("id") id: string) {
-    return this.notificationsService.markAsRead(id);
+  markAsRead(@Request() req, @Param("id") id: string) {
+    return this.notificationsService.markAsRead(id, NotificationsAuthedController.ownerScope(req));
   }
 
   @Patch("me/read-all")
@@ -147,7 +155,14 @@ export class NotificationsAuthedController {
 
   @Delete(":id")
   @ApiOperation({ summary: "Delete a notification" })
-  remove(@Param("id") id: string) {
-    return this.notificationsService.remove(id);
+  remove(@Request() req, @Param("id") id: string) {
+    return this.notificationsService.remove(id, NotificationsAuthedController.ownerScope(req));
+  }
+
+  /** Admins may act on any notification; everyone else only on their own. */
+  private static ownerScope(req: any): string | undefined {
+    const roles: string[] = req.user?.roles ?? [];
+    if (roles.includes("ADMIN") || roles.includes("SUPERADMIN")) return undefined;
+    return req.user?.userId ?? "__none__";
   }
 }

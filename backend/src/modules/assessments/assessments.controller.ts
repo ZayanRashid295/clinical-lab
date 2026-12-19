@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -47,6 +48,30 @@ export class AssessmentsController {
     private readonly billingService: BillingSubscriptionsService,
   ) {}
 
+  private static isStaff(req: any): boolean {
+    const roles: string[] = req.user?.roles ?? [];
+    return roles.includes("ADMIN") || roles.includes("SUPERADMIN");
+  }
+
+  /** Students may only touch their own tests; admins may touch any. */
+  private async assertPaperOwner(req: any, questionPaperId: string | undefined) {
+    if (AssessmentsController.isStaff(req)) return;
+    if (!questionPaperId) throw new ForbiddenException("You can only access your own tests");
+    const ownerId = await this.assessmentsService.getQuestionPaperOwnerId(questionPaperId);
+    if (!ownerId || ownerId !== req.user?.userId) {
+      throw new ForbiddenException("You can only access your own tests");
+    }
+  }
+
+  private async assertPaperQuestionOwner(req: any, questionPaperQuestionId: string) {
+    if (AssessmentsController.isStaff(req)) return;
+    const pq: any = await this.assessmentsService.findOneQuestionPaperQuestion(questionPaperQuestionId);
+    const ownerId = pq?.questionPaper?.userId;
+    if (!ownerId || ownerId !== req.user?.userId) {
+      throw new ForbiddenException("You can only access your own tests");
+    }
+  }
+
   // ========== QUESTION PAPERS ==========
   @Get()
   @UseGuards(JwtAuthGuard)
@@ -63,7 +88,7 @@ export class AssessmentsController {
     const authenticatedUserId = req.user?.userId;
     // Automatically filter by user's ID if not explicitly provided
     // This ensures users only see their own tests
-    if (authenticatedUserId && !query.userId) {
+    if (authenticatedUserId && (!query.userId || !AssessmentsController.isStaff(req))) {
       query.userId = authenticatedUserId;
     }
     return this.assessmentsService.findAll(query);
@@ -94,10 +119,14 @@ export class AssessmentsController {
   @ApiQuery({ name: "type", required: false, type: String })
   @ApiQuery({ name: "isActive", required: false, type: Boolean })
   async getUserQuestionPapers(
+    @Request() req,
     @Param("userId") userId: string,
     @Query("type") type?: string,
     @Query("isActive") isActive?: boolean
   ) {
+    if (!AssessmentsController.isStaff(req) && userId !== req.user?.userId) {
+      throw new ForbiddenException("You can only access your own tests");
+    }
     return this.assessmentsService.getUserQuestionPapers(
       userId,
       type,
@@ -119,9 +148,13 @@ export class AssessmentsController {
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async findAllQuestionPaperQuestions(
+    @Request() req,
     @Query() query: QueryQuestionPaperQuestionDto
   ) {
-    return this.assessmentsService.findAllQuestionPaperQuestions(query);
+    return this.assessmentsService.findAllQuestionPaperQuestions(
+      query,
+      AssessmentsController.isStaff(req) ? undefined : req.user?.userId
+    );
   }
 
   @Get("questions/stats")
@@ -204,7 +237,8 @@ export class AssessmentsController {
     description: "Question paper question not found",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  async findOneQuestionPaperQuestion(@Param("id") id: string) {
+  async findOneQuestionPaperQuestion(@Request() req, @Param("id") id: string) {
+    await this.assertPaperQuestionOwner(req, id);
     return this.assessmentsService.findOneQuestionPaperQuestion(id);
   }
 
@@ -218,7 +252,8 @@ export class AssessmentsController {
   })
   @ApiResponse({ status: 404, description: "Question paper not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  async findOne(@Param("id") id: string) {
+  async findOne(@Request() req, @Param("id") id: string) {
+    await this.assertPaperOwner(req, id);
     return this.assessmentsService.findOne(id);
   }
 
@@ -232,7 +267,8 @@ export class AssessmentsController {
   })
   @ApiResponse({ status: 404, description: "Question paper not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  async getQuestionPaperQuestions(@Param("id") id: string) {
+  async getQuestionPaperQuestions(@Request() req, @Param("id") id: string) {
+    await this.assertPaperOwner(req, id);
     return this.assessmentsService.getQuestionPaperQuestions(id);
   }
 
@@ -346,6 +382,7 @@ export class AssessmentsController {
     @Param("id") id: string,
     @Body() startAssessmentDto: StartAssessmentDto
   ) {
+    await this.assertPaperOwner(req, id);
     const result = await this.assessmentsService.startAssessment(id, startAssessmentDto);
     const ctx = extractRequestContext(req);
     this.activityLogService.logAsync({
@@ -376,6 +413,7 @@ export class AssessmentsController {
     @Param("id") id: string,
     @Body() submitAssessmentDto: SubmitAssessmentDto
   ) {
+    await this.assertPaperOwner(req, id);
     const result = await this.assessmentsService.submitAssessment(
       id,
       submitAssessmentDto,
@@ -415,6 +453,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 404, description: "Question paper not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async getAssessmentResults(@Request() req, @Param("id") id: string) {
+    await this.assertPaperOwner(req, id);
     const result = await this.assessmentsService.getAssessmentResults(id);
     const ctx = extractRequestContext(req);
     this.activityLogService.logAsync({
@@ -447,6 +486,7 @@ export class AssessmentsController {
     @Body() createQuestionPaperQuestionDto: CreateQuestionPaperQuestionDto
   ) {
     await this.billingService.assertCanUseQbank(req.user?.userId, req.user?.roles);
+    await this.assertPaperOwner(req, createQuestionPaperQuestionDto.questionPaperId);
     return this.assessmentsService.createQuestionPaperQuestion(
       createQuestionPaperQuestionDto
     );
@@ -470,6 +510,7 @@ export class AssessmentsController {
     @Body() createQuestionPaperQuestionDto: CreateQuestionPaperQuestionDto
   ) {
     await this.billingService.assertCanUseQbank(req.user?.userId, req.user?.roles);
+    await this.assertPaperOwner(req, questionPaperId);
     return this.assessmentsService.addQuestionToPaper(
       questionPaperId,
       createQuestionPaperQuestionDto
@@ -487,9 +528,11 @@ export class AssessmentsController {
   @ApiResponse({ status: 404, description: "Question not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async updateQuestionPaperQuestion(
+    @Request() req,
     @Param("id") id: string,
     @Body() updateQuestionPaperQuestionDto: UpdateQuestionPaperQuestionDto
   ) {
+    await this.assertPaperQuestionOwner(req, id);
     return this.assessmentsService.updateQuestionPaperQuestion(
       id,
       updateQuestionPaperQuestionDto
@@ -508,7 +551,8 @@ export class AssessmentsController {
   })
   @ApiResponse({ status: 404, description: "Question not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  async removeQuestionPaperQuestion(@Param("id") id: string) {
+  async removeQuestionPaperQuestion(@Request() req, @Param("id") id: string) {
+    await this.assertPaperQuestionOwner(req, id);
     return this.assessmentsService.removeQuestionPaperQuestion(id);
   }
 }

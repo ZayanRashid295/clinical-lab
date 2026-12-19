@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -12,6 +13,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { QuestionReportsService } from "./question-reports.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
 import {
   CreateQuestionReportDto,
   UpdateQuestionReportDto,
@@ -40,6 +43,8 @@ export class QuestionReportsController {
   }
 
   @Get()
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "List all reports (admin)" })
   list(
     @Query("status") status?: string,
@@ -50,8 +55,14 @@ export class QuestionReportsController {
 
   @Get(":id")
   @ApiOperation({ summary: "Get a report" })
-  get(@Param("id") id: string) {
-    return this.service.findOne(id);
+  async get(@Request() req, @Param("id") id: string) {
+    const report: any = await this.service.findOne(id);
+    const roles: string[] = req.user?.roles ?? [];
+    const isStaff = roles.includes("ADMIN") || roles.includes("SUPERADMIN");
+    if (!isStaff && report?.reporterId !== req.user?.userId) {
+      throw new ForbiddenException("You can only view your own reports");
+    }
+    return report;
   }
 
   @Post()
@@ -74,6 +85,8 @@ export class QuestionReportsController {
   }
 
   @Patch(":id")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Update / triage a report (admin)" })
   update(
     @Request() req,

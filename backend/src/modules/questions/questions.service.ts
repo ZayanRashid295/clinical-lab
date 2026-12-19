@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { ConflictException, Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../../common/prisma/prisma.service";
@@ -1209,70 +1210,50 @@ export class QuestionsService {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
-    // Generate unique filename
-    const timestamp = Date.now();
-    const randomString = Math.random().toString(36).substring(2, 15);
-    const fileExtension = path.extname(file.originalname);
-    const filename = `${timestamp}-${randomString}${fileExtension}`;
+    // Re-encode through sharp and pick the extension from the output format, never from the
+    // client's filename: anything that is not a decodable image is rejected, so nothing but
+    // png/webp/jpeg can ever be written to the publicly served uploads folder.
+    const outputExt =
+      file.mimetype === "image/png" || file.mimetype === "image/gif"
+        ? ".png"
+        : file.mimetype === "image/webp"
+          ? ".webp"
+          : ".jpg";
+    const filename = `${Date.now()}-${randomBytes(12).toString("hex")}${outputExt}`;
     const filepath = path.join(uploadsDir, filename);
 
+    let processedImage: sharp.Sharp;
     try {
-      // Process image with sharp to reduce size
       const image = sharp(file.buffer);
       const metadata = await image.metadata();
-      
+      if (!metadata.format || !["jpeg", "png", "gif", "webp"].includes(metadata.format)) {
+        throw new Error(`unsupported format ${metadata.format}`);
+      }
       // Resize image if it's too large (max width 1200px, maintain aspect ratio)
-      const maxWidth = 1200;
-      let processedImage = image;
-      
-      if (metadata.width && metadata.width > maxWidth) {
-        processedImage = image.resize(maxWidth, null, {
-          withoutEnlargement: true,
-          fit: 'inside',
-        });
-      }
+      processedImage =
+        metadata.width && metadata.width > 1200
+          ? image.resize(1200, null, { withoutEnlargement: true, fit: "inside" })
+          : image;
+    } catch (error) {
+      console.error("Rejected image upload:", (error as Error).message);
+      throw new BadRequestException("Invalid image file.");
+    }
 
-      // Determine output format and filename
-      let finalFilename = filename;
-      let finalFilepath = filepath;
-
-      // Compress and save based on image type
-      if (file.mimetype === 'image/png') {
-        await processedImage
-          .png({ quality: 80, compressionLevel: 9 })
-          .toFile(finalFilepath);
-      } else if (file.mimetype === 'image/gif') {
-        // GIFs are converted to PNG for better compression
-        finalFilename = filename.replace(/\.gif$/i, '.png');
-        finalFilepath = path.join(uploadsDir, finalFilename);
-        await processedImage
-          .png({ quality: 80, compressionLevel: 9 })
-          .toFile(finalFilepath);
-      } else if (file.mimetype === 'image/webp') {
-        await processedImage
-          .webp({ quality: 80 })
-          .toFile(finalFilepath);
+    try {
+      if (outputExt === ".png") {
+        await processedImage.png({ quality: 80, compressionLevel: 9 }).toFile(filepath);
+      } else if (outputExt === ".webp") {
+        await processedImage.webp({ quality: 80 }).toFile(filepath);
       } else {
-        // JPEG - use quality compression
-        await processedImage
-          .jpeg({ quality: 80, mozjpeg: true })
-          .toFile(finalFilepath);
+        await processedImage.jpeg({ quality: 80, mozjpeg: true }).toFile(filepath);
       }
-
-    // Return URL (adjust based on your server configuration)
-    // Use API_URL if set, otherwise construct from request origin or use default
-    const baseUrl = process.env.API_URL || process.env.FRONTEND_URL || "http://localhost:3000";
-    const url = `${baseUrl}/uploads/${finalFilename}`;
-
-    return { url };
     } catch (error) {
       console.error("Error processing image:", error);
-      // Fallback to saving original file if processing fails
-      fs.writeFileSync(filepath, file.buffer);
-      const baseUrl = process.env.API_URL || process.env.FRONTEND_URL || "http://localhost:3000";
-      const url = `${baseUrl}/uploads/${filename}`;
-      return { url };
+      throw new BadRequestException("Invalid image file.");
     }
+
+    const baseUrl = process.env.API_URL || process.env.FRONTEND_URL || "http://localhost:3000";
+    return { url: `${baseUrl}/uploads/${filename}` };
   }
 
   /**
@@ -1611,8 +1592,15 @@ export class QuestionsService {
       const { systemIds = [], subjectIds = [], topicIds = [], subtopicIds = [], pool, marked, limit = 100, userId, userRoles = [] } = filters;
 
       // Enforce qbank only when assembling an actual test session, not filter previews/counts.
+      let hasQbankAccess = true;
       if (userId && limit > 0 && limit <= 40) {
         await this.billingService.assertCanUseQbank(userId, userRoles);
+      } else {
+        // Large "preview" requests are used for counts; without qbank access they only get ids.
+        hasQbankAccess = await this.billingService
+          .assertCanUseQbank(userId, userRoles)
+          .then(() => true)
+          .catch(() => false);
       }
 
       // Build where clause
@@ -1865,6 +1853,9 @@ export class QuestionsService {
       questions = sortQuestionsByCurriculumOrder(questions, curriculumOrderMaps);
 
       questions = questions.slice(0, limit || questions.length);
+      if (!hasQbankAccess) {
+        return questions.map((q: any) => ({ id: q.id }));
+      }
       return questions;
     } catch (error) {
       console.error("Error fetching filtered questions:", error);
