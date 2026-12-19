@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // Mock questions matching uworld-replit schema
@@ -204,7 +205,7 @@ const mockQuestions = [
   },
 ];
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
@@ -246,3 +247,4 @@ export default async function handler(
   return res.status(405).json({ error: "Method not allowed" });
 }
 
+export default withApiAuth(handler);

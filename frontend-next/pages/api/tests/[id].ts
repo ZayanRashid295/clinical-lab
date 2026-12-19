@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // In-memory storage for tests (should match the one in index.ts)
@@ -12,7 +13,7 @@ if (process.env.NODE_ENV !== "production") {
   global.testStorage = testStorage;
 }
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
@@ -76,3 +77,4 @@ export default async function handler(
   return res.status(405).json({ error: "Method not allowed" });
 }
 
+export default withApiAuth(handler);

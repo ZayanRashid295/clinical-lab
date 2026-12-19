@@ -1,8 +1,9 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { medprepBackendRequest } from "@/lib/fyp/backend-medprep-api"
 import { parseNextJsonBody } from "@/lib/api/parse-json-body"
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "PUT") {
     res.setHeader("Allow", ["PUT"])
     return res.status(405).json({ success: false, error: "Method not allowed" })
@@ -47,3 +48,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ success: false, error: "Failed to save hint session", details })
   }
 }
+
+export default withApiAuth(handler);

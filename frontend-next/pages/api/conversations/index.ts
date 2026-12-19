@@ -1,8 +1,9 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { MedprepBackendRequestError, medprepBackendRequest } from "@/lib/fyp/backend-medprep-api"
 import { parseNextJsonBody } from "@/lib/api/parse-json-body"
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === "POST") {
     try {
       const parsed = parseNextJsonBody(req.body)
@@ -108,3 +109,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader("Allow", "GET, POST")
   return res.status(405).json({ success: false, error: `Method ${req.method} not allowed` })
 }
+
+export default withApiAuth(handler);

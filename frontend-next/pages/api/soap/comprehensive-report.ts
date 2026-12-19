@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import fs from "fs"
 import path from "path"
@@ -28,7 +29,7 @@ function hydrateGeminiApiKeyFromBackendEnv() {
   process.env.GOOGLE_API_KEY = geminiKeyMatch[2]
 }
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
@@ -75,3 +76,5 @@ export default async function handler(
     })
   }
 }
+
+export default withApiAuth(handler);

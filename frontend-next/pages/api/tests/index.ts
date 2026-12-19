@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // Get test storage (shared with test creation)
@@ -11,7 +12,7 @@ if (process.env.NODE_ENV !== "production") {
   global.testStorage = testStorage;
 }
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
@@ -65,7 +66,9 @@ export default async function handler(
 
       // Fetch questions from questions API
       const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || (req.headers.host ? `http://${req.headers.host}` : "http://localhost:3001");
-      const questionsResponse = await fetch(`${baseUrl}/api/questions`);
+      const questionsResponse = await fetch(`${baseUrl}/api/questions`, {
+        headers: req.headers.authorization ? { Authorization: req.headers.authorization } : {},
+      });
       if (!questionsResponse.ok) {
         return res.status(500).json({ error: "Failed to fetch questions" });
       }
@@ -132,3 +135,5 @@ export default async function handler(
 
   return res.status(405).json({ error: "Method not allowed" });
 }
+
+export default withApiAuth(handler);

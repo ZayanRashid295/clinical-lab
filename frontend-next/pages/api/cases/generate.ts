@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fs from "fs";
 import path from "path";
@@ -36,7 +37,7 @@ function parseLlmJson<T>(text: string): T {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "");
   try {
-    return JSON.parse(unfixed) as T;
+    return JSON.parse(unfenced) as T;
   } catch {
     const match = unfenced.match(/\{[\s\S]*\}/);
     if (!match) {
@@ -234,7 +235,7 @@ async function resolveCases(
   return { cases, source: preferLlm ? "rule-based-fallback" : "rule-based" };
 }
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
@@ -308,3 +309,5 @@ export default async function handler(
   res.setHeader("Allow", ["GET", "POST"]);
   return res.status(405).end();
 }
+
+export default withApiAuth(handler);

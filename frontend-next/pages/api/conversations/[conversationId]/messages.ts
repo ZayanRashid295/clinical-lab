@@ -1,8 +1,9 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { type MedprepMessageRole } from "@/lib/fyp/medprep-conversation-memory-store"
 import { medprepBackendRequest } from "@/lib/fyp/backend-medprep-api"
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const conversationId = req.query.conversationId
   if (typeof conversationId !== "string") {
     return res.status(400).json({ success: false, error: "Invalid conversation id" })
@@ -67,3 +68,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ success: false, error: "Failed to add message" })
   }
 }
+
+export default withApiAuth(handler);

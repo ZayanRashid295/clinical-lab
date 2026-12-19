@@ -1,7 +1,8 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { medprepBackendRequest } from "@/lib/fyp/backend-medprep-api"
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const conversationId = req.query.conversationId
   const messageId = req.query.messageId
   if (typeof conversationId !== "string" || typeof messageId !== "string") {
@@ -50,3 +51,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ success: false, error: "Failed to update message" })
   }
 }
+
+export default withApiAuth(handler);

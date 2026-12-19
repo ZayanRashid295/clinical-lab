@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { diagnosisService } from "@/lib/fyp/diagnosis-service"
 import { sampleCases, type DiagnosisSubmission, type MedicalCase } from "@/lib/fyp/data-models"
@@ -11,7 +12,7 @@ type SubmitDiagnosisRequest = {
   medicalCase?: MedicalCase
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === "POST") {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body
@@ -205,3 +206,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader("Allow", ["POST", "GET"])
   return res.status(405).json({ error: "Method not allowed" })
 }
+
+export default withApiAuth(handler);

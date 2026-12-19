@@ -5,6 +5,9 @@ import { LanguageProvider } from "../src/shared/contexts/LanguageContext";
 import { UIConfigProvider } from "../src/shared/contexts/UIConfigContext";
 import { ConfirmProvider } from "../src/shared/contexts/ConfirmContext";
 import { Toaster } from "../src/shared/ui/toaster";
+import { installApiAuthFetch } from "../src/shared/lib/attach-api-auth";
+
+installApiAuthFetch();
 
 export default function App({ Component, pageProps }: AppProps) {
   return (

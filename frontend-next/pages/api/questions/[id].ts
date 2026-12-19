@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // Mock questions matching uworld-replit schema
@@ -204,7 +205,7 @@ const mockQuestions: Record<string, any> = {
   },
 };
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
@@ -233,3 +234,4 @@ export default async function handler(
   }
 }
 
+export default withApiAuth(handler);

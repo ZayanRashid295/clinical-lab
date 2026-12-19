@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import fs from "fs"
 import path from "path"
@@ -278,7 +279,7 @@ Suggest exactly 5 NEW questions that logically follow the conversation so far.`,
   }
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     res.setHeader("Allow", ["POST"])
     return res.status(405).json({ error: "Method not allowed" })
@@ -314,3 +315,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: "Failed to generate suggested questions" })
   }
 }
+
+export default withApiAuth(handler);

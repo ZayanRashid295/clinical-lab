@@ -13,6 +13,7 @@ import remarkRehype from "remark-rehype"
 import { ExternalLink } from "lucide-react"
 import { Dialog, DialogContent } from "@/shared/ui/dialog"
 import { normalizeStemToParagraphs } from "./stem-blocks-utils"
+import { sanitizeRichHtml } from "@/shared/lib/sanitize-html"
 
 interface ContentItem {
   id: number | string
@@ -208,7 +209,7 @@ function fixListItemFormatting(html: string): string {
 
 // Component to render HTML with sanitization
 function HtmlRenderer({ html, itemId, paragraphFlow = "pre-wrap" }: { html: string; itemId: number | string; paragraphFlow?: "normal" | "pre-wrap" }) {
-  const [sanitizedHtml, setSanitizedHtml] = useState<string>(html)
+  const [sanitizedHtml, setSanitizedHtml] = useState<string>(() => sanitizeRichHtml(html))
   const openPreviewImage = useContext(PreviewImageContext)
 
   const handlePreviewImageClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -241,7 +242,7 @@ function HtmlRenderer({ html, itemId, paragraphFlow = "pre-wrap" }: { html: stri
       // our editor, we treat it as trusted and skip sanitization for table-containing
       // fragments to preserve styling exactly.
       if (cleanedHtml.includes("<table")) {
-        setSanitizedHtml(cleanedHtml)
+        setSanitizedHtml(sanitizeRichHtml(cleanedHtml))
         return
       }
       
@@ -330,12 +331,12 @@ function HtmlRenderer({ html, itemId, paragraphFlow = "pre-wrap" }: { html: stri
           }
         }
         
-        setSanitizedHtml(finalHtml)
+        setSanitizedHtml(sanitizeRichHtml(finalHtml))
       } catch (error) {
         console.error("Error sanitizing HTML:", error)
         // If sanitization fails, use original HTML (it's from Tiptap which is trusted)
         // Fallback to original HTML with list formatting fixed
-        setSanitizedHtml(fixListItemFormatting(html))
+        setSanitizedHtml(sanitizeRichHtml(fixListItemFormatting(html)))
       }
     }
     sanitizeHtml()
@@ -1085,7 +1086,7 @@ function removeEmptyTableRows(html: string): string {
 
 // Component to render HTML tables - render exactly as in edit mode
 function TableHtmlRenderer({ html, itemId, isDark }: { html: string; itemId: number | string; isDark: boolean }) {
-  const [sanitizedHtml, setSanitizedHtml] = useState<string>(html)
+  const [sanitizedHtml, setSanitizedHtml] = useState<string>(() => sanitizeRichHtml(html))
 
   useEffect(() => {
     const sanitizeTableHtml = async () => {
@@ -1226,11 +1227,11 @@ function TableHtmlRenderer({ html, itemId, isDark }: { html: string; itemId: num
           }
         }
         
-        setSanitizedHtml(sanitized)
+        setSanitizedHtml(sanitizeRichHtml(sanitized))
       } catch (error) {
         console.error("Error sanitizing table HTML:", error)
         // If sanitization fails, use original HTML (it's from Tiptap which is trusted)
-        setSanitizedHtml(cleanedHtml)
+        setSanitizedHtml(sanitizeRichHtml(cleanedHtml))
       }
     }
     sanitizeTableHtml()

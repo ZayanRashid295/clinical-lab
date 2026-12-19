@@ -1,3 +1,4 @@
+import { withApiAuth } from "@/lib/server/with-api-auth";
 import type { NextApiRequest, NextApiResponse } from "next"
 import { MedprepBackendRequestError, medprepBackendRequest } from "@/lib/fyp/backend-medprep-api"
 import { parseNextJsonBody } from "@/lib/api/parse-json-body"
@@ -11,7 +12,7 @@ function inferErrorStatus(err: unknown): number {
   return 502
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const id = req.query.conversationId
   if (typeof id !== "string") {
     return res.status(400).json({ success: false, error: "Invalid conversation id" })
@@ -101,3 +102,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader("Allow", "GET, PUT")
   return res.status(405).json({ success: false, error: `Method ${req.method} not allowed` })
 }
+
+export default withApiAuth(handler);

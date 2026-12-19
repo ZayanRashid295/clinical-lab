@@ -1,3 +1,4 @@
+import { currentApiAuth } from "@/lib/server/with-api-auth"
 const BACKEND_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.API_URL ||
@@ -34,6 +35,7 @@ export async function medprepBackendRequest<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const auth = currentApiAuth()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
@@ -42,7 +44,13 @@ export async function medprepBackendRequest<T>(
       method: options.method || "GET",
       headers: {
         "Content-Type": "application/json",
-        ...(options.userId ? { "x-user-id": options.userId } : {}),
+        // The backend identifies the user from the forwarded login token. x-user-id is
+        // always the verified caller, never a client-supplied id.
+        ...(auth
+          ? { Authorization: auth.authorization, "x-user-id": auth.userId }
+          : options.userId
+            ? { "x-user-id": options.userId }
+            : {}),
       },
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
