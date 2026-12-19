@@ -16,6 +16,7 @@ import {
   CheckCircle,
   Bookmark,
   ShieldAlert,
+  Lock,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -367,6 +368,13 @@ export default function TestSessionPage() {
     }
   };
 
+  const handleGoTo = (index: number) => {
+    if (index === currentQuestionIndex || index < 0 || index >= questions.length) return;
+    recordTimeSpent(currentQuestionIndex);
+    setShowExplanation(false);
+    setCurrentQuestionIndex(index);
+  };
+
   const handleSubmitTest = async () => {
     if (!test || !id || typeof id !== "string") return;
     setIsSubmitting(true);
@@ -424,7 +432,7 @@ export default function TestSessionPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-3 space-y-4 bg-gray-50 dark:bg-gray-950 min-h-screen">
+      <div className="min-h-screen w-full space-y-4 px-4 py-4 sm:px-6 lg:px-8">
         <div className="space-y-4 max-w-5xl mx-auto">
           <Skeleton className="h-8 w-64" />
           <Card>
@@ -499,7 +507,7 @@ export default function TestSessionPage() {
     const seconds = totalSeconds % 60;
 
     return (
-      <div className="container mx-auto p-6 space-y-6 bg-gray-50 dark:bg-gray-950 min-h-screen">
+      <div className="min-h-screen w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto space-y-6" data-testid="page-test-results">
           <Card>
             <CardHeader>
@@ -586,7 +594,7 @@ export default function TestSessionPage() {
 
   if (!test) {
     return (
-      <div className="container mx-auto p-6 space-y-6 bg-gray-50 dark:bg-gray-950 min-h-screen">
+      <div className="min-h-screen w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Test not found</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">
@@ -609,170 +617,241 @@ export default function TestSessionPage() {
     : null;
   const selectedAnswer = selectedAnswers[currentQuestionIndex];
   const isAnswered = selectedAnswer !== undefined;
+  // Tutor mode: an answered question always shows its explanation (also after
+  // navigating back or reloading). Timed mode keeps the manual toggle.
+  const explanationVisible = showExplanation || (!test.isTimed && isAnswered);
   const totalAnswered = Object.keys(selectedAnswers).length;
   const progressPercent = questions.length > 0 ? (totalAnswered / questions.length) * 100 : 0;
 
   const isCorrect = isAnswered && selectedAnswer === currentQuestion?.correctAnswer;
   const isIncorrect = isAnswered && selectedAnswer !== currentQuestion?.correctAnswer;
 
+  const totalQuestions = questions.length || test.questionCount;
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
+  const correctIdx = currentQuestion ? currentQuestion.options.indexOf(currentQuestion.correctAnswer) : -1;
+  const correctLetter = correctIdx >= 0 ? String.fromCharCode(65 + correctIdx) : "";
+
+  const cardCls =
+    "rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md";
+  const paneHeadCls =
+    "flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-3 text-sm dark:border-white/10";
+
   return (
-    <div className="container mx-auto p-3 space-y-4 bg-gray-50 dark:bg-gray-950 min-h-screen">
-      <div className="space-y-4 max-w-5xl mx-auto" data-testid="page-test-session">
+    <div className="min-h-screen w-full px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-4" data-testid="page-test-session">
         {error && (
           <div
-            className="rounded-md border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 px-4 py-3 text-sm text-red-800 dark:text-red-200 flex items-center justify-between"
+            className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
             data-testid="test-session-error"
           >
             <span>{error}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setError(null)}
-              data-testid="button-dismiss-error"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setError(null)} data-testid="button-dismiss-error">
               Dismiss
             </Button>
           </div>
         )}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{test.name}</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              {test.isTimed ? "Timed Mode" : "Tutor Mode"}
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            {test.isTimed && test.duration && (
-              <Badge variant="outline" className="gap-2">
-                <Clock className="h-4 w-4" />
-                {test.duration} min
-              </Badge>
-            )}
-            <Badge variant="outline">
-              Question {currentQuestionIndex + 1} of {questions.length || test.questionCount}
-            </Badge>
-          </div>
-        </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600 dark:text-gray-400">Progress</span>
-            <span className="font-medium text-gray-900 dark:text-white">
-              {totalAnswered} / {questions.length || test.questionCount} answered
-            </span>
+        {/* Session bar */}
+        <header className={`${cardCls} px-5 py-3.5`}>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                {test.isTimed ? "Timed mode" : "Tutor mode"}
+              </p>
+              <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+                {test.name}
+              </h1>
+            </div>
+            <div className="flex items-center gap-3">
+              {test.isTimed && test.duration && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-300">
+                  <Clock className="h-3.5 w-3.5" />
+                  {test.duration} min
+                </span>
+              )}
+              <span className="text-sm text-slate-500 dark:text-slate-400">
+                <span className="font-semibold text-slate-900 dark:text-white">{totalAnswered}</span> / {totalQuestions} answered
+              </span>
+            </div>
           </div>
-          <Progress value={progressPercent} />
-        </div>
+          {questions.length > 0 && (
+            <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Questions in this test">
+              {questions.map((q, i) => {
+                const ans = selectedAnswers[i];
+                const answered = ans !== undefined;
+                const right = answered && ans === q.correctAnswer;
+                const showResult = answered && !test.isTimed;
+                const current = i === currentQuestionIndex;
+                let tone =
+                  "border-slate-200 text-slate-500 hover:border-primary-300 hover:text-slate-900 dark:border-white/10 dark:text-slate-400 dark:hover:text-white";
+                if (answered && !showResult)
+                  tone = "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-500/30 dark:bg-primary-500/15 dark:text-primary-300";
+                if (showResult && right)
+                  tone = "border-green-300 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/15 dark:text-green-300";
+                if (showResult && !right)
+                  tone = "border-red-300 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300";
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => handleGoTo(i)}
+                    aria-current={current ? "step" : undefined}
+                    aria-label={`Question ${i + 1}${answered ? ", answered" : ""}${markedQuestions.has(i) ? ", marked" : ""}`}
+                    className={`relative grid h-8 w-8 place-items-center rounded-lg border text-xs font-semibold tabular-nums transition ${tone} ${current ? "ring-2 ring-primary-500 ring-offset-1 ring-offset-white dark:ring-offset-transparent" : ""}`}
+                  >
+                    {i + 1}
+                    {markedQuestions.has(i) && (
+                      <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-400 dark:border-slate-900" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          <div
+            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progressPercent)}
+            aria-label="Test progress"
+          >
+            <div
+              className="h-full rounded-full bg-primary-600 transition-all"
+              style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+            />
+          </div>
+        </header>
 
         {questions.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center py-12">
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
-                  Test created successfully! Questions will be loaded from the question bank.
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500">
-                  Selected Subjects: {test.subjects.join(", ")}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500">
-                  Selected Systems: {test.systems.join(", ")}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500">
-                  Question Count: {test.questionCount}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <div className={`${cardCls} px-6 py-12 text-center`}>
+            <p className="mb-4 text-slate-600 dark:text-slate-400">
+              Test created successfully! Questions will be loaded from the question bank.
+            </p>
+            <p className="text-sm text-slate-500">Selected Subjects: {test.subjects.join(", ")}</p>
+            <p className="text-sm text-slate-500">Selected Systems: {test.systems.join(", ")}</p>
+            <p className="text-sm text-slate-500">Question Count: {test.questionCount}</p>
+          </div>
         ) : currentQuestion ? (
           <ProtectedMcqContent mode="strict">
-          <Card data-testid={`question-card-${currentQuestionIndex}`}>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+              {/* Question pane */}
+              <section className={`${cardCls} overflow-hidden`} data-testid={`question-card-${currentQuestionIndex}`}>
+                <div className={paneHeadCls}>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-slate-900 dark:text-white">Question {currentQuestionIndex + 1}</span> of {totalQuestions}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                      {currentQuestion.difficulty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleToggleMark}
+                      className={`grid h-8 w-8 place-items-center rounded-lg transition hover:bg-slate-100 dark:hover:bg-white/10 ${markedQuestions.has(currentQuestionIndex) ? "text-amber-500" : "text-slate-400"}`}
+                      title={markedQuestions.has(currentQuestionIndex) ? "Unmark question" : "Mark question"}
+                      aria-label={markedQuestions.has(currentQuestionIndex) ? "Unmark question" : "Mark question"}
+                    >
+                      <Bookmark className={`h-4 w-4 ${markedQuestions.has(currentQuestionIndex) ? "fill-current" : ""}`} />
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-4 p-5">
                   {questionContextLabel && (
-                    <p className="text-sm font-medium text-purple-700 dark:text-purple-300 mb-2">
+                    <p className="text-xs font-medium leading-relaxed text-primary-700 dark:text-primary-300">
                       {questionContextLabel}
                     </p>
                   )}
-                  <CardTitle className="text-lg text-gray-900 dark:text-white">
+                  <p className="text-[0.95rem] leading-relaxed text-slate-900 dark:text-slate-100">
                     {currentQuestion.text}
-                  </CardTitle>
-                </div>
-                <div className="flex gap-2 items-center flex-shrink-0">
-                  <Badge variant="outline">{currentQuestion.difficulty}</Badge>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleToggleMark}
-                    className={markedQuestions.has(currentQuestionIndex) ? "text-yellow-500" : ""}
-                    title={markedQuestions.has(currentQuestionIndex) ? "Unmark question" : "Mark question"}
-                  >
-                    <Bookmark className={`h-4 w-4 ${markedQuestions.has(currentQuestionIndex) ? "fill-current" : ""}`} />
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <RadioGroup
-                value={selectedAnswer}
-                onValueChange={handleAnswerSelect}
-                disabled={showExplanation && !test.isTimed}
-              >
-                <div className="space-y-3">
-                  {currentQuestion.options.map((option, idx) => {
-                    const optionLetter = String.fromCharCode(65 + idx);
-                    const isThisCorrect = option === currentQuestion.correctAnswer;
-                    const isSelected = selectedAnswer === option;
-
-                    let borderColor = "";
-                    if (showExplanation) {
-                      if (isThisCorrect) borderColor = "border-green-500";
-                      else if (isSelected && !isThisCorrect) borderColor = "border-red-500";
-                    }
-
-                    return (
-                      <div
-                        key={idx}
-                        className={`flex items-center space-x-3 p-4 rounded-lg border-2 border-gray-200 dark:border-gray-700 ${borderColor} hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors`}
-                        data-testid={`option-${idx}`}
-                      >
-                        <RadioGroupItem value={option} id={`option-${idx}`} />
-                        <Label
-                          htmlFor={`option-${idx}`}
-                          className="flex-1 cursor-pointer text-gray-900 dark:text-gray-200"
+                  </p>
+                  <div className="space-y-2" role="radiogroup" aria-label="Answer options">
+                    {currentQuestion.options.map((option, idx) => {
+                      const letter = String.fromCharCode(65 + idx);
+                      const isThisCorrect = option === currentQuestion.correctAnswer;
+                      const isSelected = selectedAnswer === option;
+                      const locked = explanationVisible && !test.isTimed;
+                      let state =
+                        "border-slate-200 hover:border-primary-300 hover:bg-primary-50/50 dark:border-white/10 dark:hover:border-primary-500/40 dark:hover:bg-white/5";
+                      let badge = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
+                      if (isSelected && !explanationVisible) {
+                        state = "border-primary-500 bg-primary-50/60 dark:border-primary-500/60 dark:bg-primary-500/10";
+                        badge = "bg-primary-600 text-white";
+                      }
+                      if (explanationVisible) {
+                        if (isThisCorrect) {
+                          state = "border-green-500 bg-green-50 dark:border-green-500/60 dark:bg-green-500/10";
+                          badge = "bg-green-600 text-white";
+                        } else if (isSelected) {
+                          state = "border-red-500 bg-red-50 dark:border-red-500/60 dark:bg-red-500/10";
+                          badge = "bg-red-600 text-white";
+                        } else {
+                          state = "border-slate-200 opacity-60 dark:border-white/10";
+                        }
+                      }
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          disabled={locked}
+                          onClick={() => handleAnswerSelect(option)}
+                          className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left text-sm leading-relaxed text-slate-900 transition disabled:cursor-default dark:text-slate-100 ${state}`}
+                          data-testid={`option-${idx}`}
                         >
-                          <span className="font-medium mr-2">{optionLetter}.</span>
-                          {option}
-                        </Label>
-                        {showExplanation && isThisCorrect && (
-                          <CheckCircle className="h-5 w-5 text-green-500" />
+                          <span className={`grid h-6 w-6 flex-none place-items-center rounded-md text-xs font-semibold ${badge}`}>
+                            {letter}
+                          </span>
+                          <span className="min-w-0 flex-1 pt-0.5">{option}</span>
+                          {explanationVisible && isThisCorrect && <CheckCircle className="mt-0.5 h-5 w-5 flex-none text-green-600" />}
+                          {explanationVisible && isSelected && !isThisCorrect && <Flag className="mt-0.5 h-5 w-5 flex-none text-red-600" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {test.isTimed && isAnswered && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowExplanation(!showExplanation)}
+                      data-testid="button-toggle-explanation"
+                    >
+                      {showExplanation ? "Hide" : "Show"} Explanation
+                    </Button>
+                  )}
+                </div>
+              </section>
+
+              {/* Explanation pane */}
+              {explanationVisible ? (
+                <section
+                  className={`${cardCls} flex flex-col overflow-hidden lg:max-h-[calc(100vh-16.5rem)]`}
+                  data-testid="explanation-panel"
+                >
+                  <div className={paneHeadCls}>
+                    <span className="font-semibold text-slate-900 dark:text-white">Explanation</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isCorrect ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"}`}
+                    >
+                      {isCorrect ? "Correct" : isAnswered ? "Review" : "Not answered"}
+                    </span>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto p-5">
+                    {isAnswered && (
+                      <div
+                        className={`mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold ${isCorrect ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"}`}
+                      >
+                        {isCorrect ? <CheckCircle className="h-4 w-4" /> : <Flag className="h-4 w-4" />}
+                        {isCorrect ? "Correct" : "Incorrect"}
+                        {!isCorrect && correctLetter && (
+                          <span className="font-normal text-slate-700 dark:text-slate-300">
+                            · correct answer is {correctLetter}. {currentQuestion.correctAnswer}
+                          </span>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              </RadioGroup>
-
-              {showExplanation && (
-                <Card className="bg-gray-50 dark:bg-gray-800/50">
-                  <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2 text-gray-900 dark:text-white">
-                      {isCorrect ? (
-                        <>
-                          <CheckCircle className="h-5 w-5 text-green-500" />
-                          <span className="text-green-600 dark:text-green-400">Correct!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Flag className="h-5 w-5 text-red-500" />
-                          <span className="text-red-600 dark:text-red-400">Incorrect</span>
-                        </>
-                      )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
+                    )}
                     {hasExplanation(currentQuestion.explanationContent) ? (
-                      <div className="text-sm text-gray-700 dark:text-gray-300">
+                      <div className="text-sm text-slate-700 dark:text-slate-300">
                         <RichContentRenderer
                           content={currentQuestion.explanationContent!.blocks}
                           perAnswerExplanations={currentQuestion.explanationContent!.perAnswer}
@@ -789,60 +868,88 @@ export default function TestSessionPage() {
                         />
                       </div>
                     ) : currentQuestion.explanation ? (
-                      <p className="text-sm text-gray-700 dark:text-gray-300">
-                        {currentQuestion.explanation}
-                      </p>
+                      <p className="text-sm text-slate-700 dark:text-slate-300">{currentQuestion.explanation}</p>
                     ) : (
-                      <p className="text-sm italic text-gray-500 dark:text-gray-400">
+                      <p className="text-sm italic text-slate-500 dark:text-slate-400">
                         No explanation is available for this question yet.
                       </p>
                     )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {test.isTimed && isAnswered && (
-                <Button
-                  variant="outline"
-                  onClick={() => setShowExplanation(!showExplanation)}
-                  data-testid="button-toggle-explanation"
+                  </div>
+                </section>
+              ) : (
+                <section
+                  className={`${cardCls} hidden min-h-[18rem] flex-col overflow-hidden lg:flex`}
+                  data-testid="explanation-placeholder"
                 >
-                  {showExplanation ? "Hide" : "Show"} Explanation
-                </Button>
+                  <div className={paneHeadCls}>
+                    <span className="font-semibold text-slate-900 dark:text-white">Explanation</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      <Lock className="h-3 w-3" /> Locked
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div aria-hidden="true" className="space-y-2.5">
+                      <div className="h-3 w-2/5 rounded bg-slate-100 dark:bg-white/10" />
+                      <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-white/10" />
+                      <div className="h-2.5 w-11/12 rounded bg-slate-100 dark:bg-white/10" />
+                      <div className="h-2.5 w-4/5 rounded bg-slate-100 dark:bg-white/10" />
+                    </div>
+                    <div className="m-auto py-8 text-center">
+                      <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
+                        <Lock className="h-5 w-5" />
+                      </div>
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {test.isTimed
+                          ? isAnswered
+                            ? "Use Show Explanation to review this answer"
+                            : "Answer to unlock the explanation"
+                          : "Choose an answer to see the explanation"}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Every option is explained, not just the right one.
+                      </p>
+                    </div>
+                  </div>
+                </section>
               )}
-            </CardContent>
-          </Card>
+            </div>
           </ProtectedMcqContent>
         ) : null}
 
+        {/* Action bar */}
         {questions.length > 0 && (
-          <div className="flex items-center justify-between">
+          <div className={`${cardCls} flex items-center justify-between gap-3 px-3 py-2.5`}>
             <Button
               variant="outline"
               onClick={handlePrevious}
               disabled={currentQuestionIndex === 0}
               data-testid="button-previous"
             >
-              <ChevronLeft className="h-4 w-4 mr-2" />
+              <ChevronLeft className="mr-1.5 h-4 w-4" />
               Previous
             </Button>
-
-            <div className="flex gap-3">
-          {currentQuestionIndex === questions.length - 1 ? (
-            <Button
-              onClick={handleSubmitTest}
-              disabled={isSubmitting}
-              data-testid="button-submit-test"
-            >
-              {isSubmitting ? "Submitting…" : "Submit Test"}
-            </Button>
-              ) : (
-                <Button onClick={handleNext} data-testid="button-next">
-                  Next
-                  <ChevronRight className="h-4 w-4 ml-2" />
-                </Button>
-              )}
-            </div>
+            <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
+              {markedQuestions.size > 0 ? `${markedQuestions.size} marked for review` : "Use the numbers above to jump between questions"}
+            </span>
+            {isLastQuestion ? (
+              <Button
+                onClick={handleSubmitTest}
+                disabled={isSubmitting}
+                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
+                data-testid="button-submit-test"
+              >
+                {isSubmitting ? "Submitting…" : "Submit Test"}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleNext}
+                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
+                data-testid="button-next"
+              >
+                {isAnswered ? "Next question" : "Next"}
+                <ChevronRight className="ml-1.5 h-4 w-4" />
+              </Button>
+            )}
           </div>
         )}
       </div>
