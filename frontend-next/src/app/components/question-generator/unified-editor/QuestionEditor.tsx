@@ -1590,7 +1590,7 @@ export default function QuestionEditor({
             <Button
               onClick={() => void handleSave()}
               disabled={isSaveBusy}
-              className="min-w-[7.5rem] bg-primary dark:bg-blue-600 text-primary-foreground dark:text-white hover:bg-primary/90 dark:hover:bg-blue-700 disabled:opacity-70"
+              className="min-w-[7.5rem] bg-primary dark:bg-primary-600 text-primary-foreground dark:text-white hover:bg-primary/90 dark:hover:bg-primary-700 disabled:opacity-70"
             >
               {isSaveBusy ? (
                 <>

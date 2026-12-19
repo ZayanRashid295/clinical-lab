@@ -76,6 +76,18 @@ import ProfilePage from "../components/Launch/ProfilePage";
 import { StudentAssignmentsPage } from "../components/institution/StudentAssignmentsPage";
 import { StudentMessagesPage } from "../components/institution/StudentMessagesPage";
 
+import { useEffect } from "react";
+import { useRouter } from "next/router";
+
+/** Menu group headings (e.g. "Content Management") have their own path; send them to the first page in the group. */
+function RedirectTo({ to }: { to: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(to);
+  }, [router, to]);
+  return null;
+}
+
 // Import placeholder components
 import UnderConstruction from "../../shared/components/placeholders/under-construction";
 
@@ -104,6 +116,10 @@ export const appContentRegistry: ContentRegistry = {
         <SupportChatRoomsList />
       </div>
     ),
+
+    // Menu group headings → first page in the group
+    "/admin/content": () => <RedirectTo to="/admin/categories" />,
+    "/admin/assessments": () => <RedirectTo to="/admin/assessments/question-papers" />,
 
     // Admin sub-routes
     "/admin/users": () => <UserManagementContent />,

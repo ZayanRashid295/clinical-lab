@@ -1,6 +1,7 @@
 "use client";
 
 import { LandingDemoPreviewSample } from "./LandingDemoPreviewSample";
+import Head from "next/head";
 import { LandingV2Chrome } from "./landing-v2-chrome";
 import { useLandingV2Actions } from "./use-landing-v2-actions";
 import { MarketingThemeShell } from "../marketing/marketing-theme";
@@ -32,6 +33,9 @@ function SampleInner({ track }: { track: ExamTrack }) {
 export function LandingPage2DemoSample({ track = "fcps" }: { track?: ExamTrack }) {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
+      <Head>
+        <title>{`Sample questions — ${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} | MedPrepAI`}</title>
+      </Head>
       <SampleInner track={track} />
     </MarketingThemeShell>
   );

@@ -76,7 +76,7 @@ export default function PromotionManagement() {
         <button
           type="button"
           onClick={() => setEditing({ ...emptyForm })}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
         >
           <Plus className="h-4 w-4" />
           Create promotion
@@ -145,7 +145,7 @@ export default function PromotionManagement() {
                       <button
                         type="button"
                         onClick={() => setEditing(p)}
-                        className="text-emerald-600 hover:underline"
+                        className="text-primary-600 hover:underline dark:text-primary-400"
                       >
                         Edit
                       </button>
@@ -297,7 +297,7 @@ export default function PromotionManagement() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save"}
               </button>

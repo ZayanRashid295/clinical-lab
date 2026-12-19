@@ -145,7 +145,7 @@ export default function QuestionReportsPage() {
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
           {isStaff ? (
-            <ShieldCheck className="text-emerald-600 dark:text-emerald-400" />
+            <ShieldCheck className="text-primary-600 dark:text-primary-400" />
           ) : (
             <Flag className="text-rose-600 dark:text-rose-400" />
           )}
@@ -188,7 +188,7 @@ export default function QuestionReportsPage() {
                   onClick={() => setStatusFilter(s as any)}
                   className="gap-1"
                 >
-                  {s}
+                  {(s.charAt(0) + s.slice(1).toLowerCase()).replace(/_/g, " ")}
                   {counts[s] !== undefined && (
                     <span className="ml-1 text-xs opacity-70">({counts[s]})</span>
                   )}

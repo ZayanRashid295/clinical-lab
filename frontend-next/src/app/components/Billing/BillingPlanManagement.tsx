@@ -61,7 +61,7 @@ export default function BillingPlanManagement() {
         <h1 className="text-2xl font-bold">Subscription Plans</h1>
         <button
           onClick={() => setEditing({ ...EMPTY_PLAN })}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
         >
           Create Plan
         </button>
@@ -84,7 +84,7 @@ export default function BillingPlanManagement() {
               <tr key={plan.id} className="border-t">
                 <td className="p-3 font-medium">
                   {plan.name}
-                  {plan.isPopular && <span className="ml-2 text-xs text-emerald-600">★ Popular</span>}
+                  {plan.isPopular && <span className="ml-2 text-xs text-primary-600 dark:text-primary-400">★ Popular</span>}
                   {plan.isDefault && <span className="ml-2 text-xs text-gray-500">Default</span>}
                 </td>
                 <td className="p-3">${Number(plan.monthlyPrice).toFixed(2)}</td>
@@ -96,7 +96,7 @@ export default function BillingPlanManagement() {
                 <td className="p-3">
                   <button
                     onClick={() => setEditing(plan)}
-                    className="text-emerald-600 hover:underline"
+                    className="text-primary-600 hover:underline dark:text-primary-400"
                   >
                     Edit
                   </button>
@@ -224,7 +224,7 @@ export default function BillingPlanManagement() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded bg-emerald-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="rounded bg-primary-600 px-4 py-2 text-sm text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save"}
               </button>

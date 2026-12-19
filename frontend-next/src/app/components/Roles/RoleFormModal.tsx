@@ -443,7 +443,7 @@ export default function RoleFormModal({
               className={`flex-1 inline-flex items-center justify-center px-4 py-2 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                 isCreateMode
                   ? "bg-green-600 hover:bg-green-700"
-                  : "bg-blue-600 hover:bg-blue-700"
+                  : "bg-primary-600 hover:bg-primary-700"
               }`}
             >
               {loading ? (

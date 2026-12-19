@@ -1,6 +1,7 @@
 "use client";
 
 import { MedPrepAILanding } from "./MedPrepAILanding";
+import Head from "next/head";
 import { ProgramUiLanding } from "./ProgramUiLanding";
 import { ProgramBrandLanding } from "./ProgramBrandLanding";
 import type { ExamTrack } from "./landing-v2-data";
@@ -13,6 +14,9 @@ export function LandingPage2() {
 
   return (
     <MarketingThemeShell className="medprep-landing-v2">
+      <Head>
+        <title>MedPrepAI — Exam preparation for FCPS-1 and MDMS/JCAT</title>
+      </Head>
       <LenisScrollProvider>
         <MedPrepAILanding actions={homeActions} />
       </LenisScrollProvider>
@@ -33,6 +37,9 @@ export function LandingPage2Program({ track }: { track: ExamTrack }) {
 
   return (
     <MarketingThemeShell className="medprep-landing-v2">
+      <Head>
+        <title>{`${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} Medicine and Allied | MedPrepAI`}</title>
+      </Head>
       <LenisScrollProvider>
         <ProgramBrandLanding track={track} actions={programActions()} />
       </LenisScrollProvider>

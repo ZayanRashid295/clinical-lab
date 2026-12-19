@@ -328,7 +328,7 @@ export default function MedPrepOverviewPage() {
                   View plans
                 </Link>
                 <Link
-                  href="/my-subscription"
+                  href="/billing"
                   className="text-center text-sm font-medium text-slate-700 underline-offset-4 hover:underline sm:text-right dark:text-slate-300"
                 >
                   Manage subscription
@@ -506,7 +506,7 @@ export default function MedPrepOverviewPage() {
                           )}
                           {accessOk && atCap && !modeNotOnPlan && (
                             <Link
-                              href="/my-subscription"
+                              href="/billing"
                               className="text-center text-sm font-medium text-slate-700 underline-offset-4 hover:underline"
                             >
                               View usage and renewal date

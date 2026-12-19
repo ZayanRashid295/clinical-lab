@@ -419,13 +419,6 @@ export const MENU_CONFIG = {
           path: "/admin/settings",
           roles: ["SUPERADMIN", "ADMIN"],
         },
-        {
-          id: "tables",
-          label: "menu.tables",
-          icon: "📊",
-          path: "/admin/tables",
-          roles: ["SUPERADMIN", "ADMIN"],
-        },
       ],
     },
     {

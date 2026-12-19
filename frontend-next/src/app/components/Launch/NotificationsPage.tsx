@@ -134,7 +134,7 @@ export default function NotificationsPage() {
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Bell className="text-emerald-600" /> Notifications
+            <Bell className="text-primary-600 dark:text-primary-400" /> Notifications
           </h1>
           <p className="text-muted-foreground mt-1">
             Faculty assignments, messages, achievements, and study reminders.
@@ -166,7 +166,7 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
         <Card className="w-full">
           <CardHeader>
             <CardTitle className="text-base">Inbox</CardTitle>
@@ -188,10 +188,10 @@ export default function NotificationsPage() {
                 <div
                   key={n.id}
                   onClick={() => onClick(n)}
-                  className={`group p-4 cursor-pointer transition-colors ${
+                  className={`group relative p-4 cursor-pointer transition-colors ${
                     n.isRead
-                      ? "hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                      : "bg-emerald-50/40 dark:bg-emerald-900/10 hover:bg-emerald-100/60"
+                      ? "hover:bg-gray-50 dark:hover:bg-white/5"
+                      : "bg-[rgba(var(--color-primary-500-rgb),0.05)] hover:bg-[rgba(var(--color-primary-500-rgb),0.1)] dark:bg-[rgba(var(--color-primary-500-rgb),0.08)]"
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -201,7 +201,7 @@ export default function NotificationsPage() {
                           "w-9 h-9 rounded-lg flex items-center justify-center border " +
                           (n.isRead
                             ? "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800"
-                            : "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800")
+                            : "bg-[rgba(var(--color-primary-500-rgb),0.12)] border-[rgba(var(--color-primary-500-rgb),0.3)] text-primary-700 dark:text-primary-300")
                         }
                       >
                         {(() => {
@@ -224,13 +224,13 @@ export default function NotificationsPage() {
                       </div>
                       {!n.isRead ? (
                         <div className="mt-2 flex justify-center">
-                          <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                          <div className="w-2 h-2 rounded-full bg-primary-500" />
                         </div>
                       ) : null}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-sm text-foreground">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <p className="min-w-0 font-medium text-sm text-foreground">
                           {n.title}
                         </p>
                         <div className="flex items-center gap-2 shrink-0">
@@ -246,7 +246,7 @@ export default function NotificationsPage() {
                         <MarkdownContent variant="muted">{n.message}</MarkdownContent>
                       </div>
                     </div>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                    <div className="absolute right-3 top-3 hidden items-center gap-1 rounded-lg border border-slate-200 bg-white shadow-sm group-hover:flex dark:border-white/10 dark:bg-zinc-900">
                       {!n.isRead && (
                         <Button
                           variant="ghost"

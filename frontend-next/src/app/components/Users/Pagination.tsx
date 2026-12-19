@@ -81,7 +81,7 @@ const Pagination: React.FC<PaginationProps> = ({
                     }}
                     className={`px-3 py-1 border rounded text-sm ${
                       page === pagination.page
-                        ? "bg-blue-600 text-white border-blue-600"
+                        ? "bg-primary-600 text-white border-primary-600"
                         : "border-gray-300 hover:bg-gray-50"
                     }`}
                   >

@@ -120,7 +120,7 @@ export function StudentMessagesPage() {
             <Button
               size="sm"
               variant="outline"
-              className="border-slate-600/60 bg-slate-800/80 text-slate-100 hover:bg-slate-700/80 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
+              className="border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
               onClick={() => void contactPrimary()}
             >
               <MessageSquare className="mr-2 h-4 w-4" />
@@ -131,8 +131,8 @@ export function StudentMessagesPage() {
       />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col border-b border-white/10 bg-slate-900/40 lg:border-b-0 lg:border-r">
-          <div className="shrink-0 border-b border-white/10 px-4 py-3 text-xs font-medium uppercase tracking-wide text-slate-400">
+        <aside className="flex min-h-0 flex-col border-b border-slate-200/80 bg-white/60 dark:border-white/10 dark:bg-slate-900/40 lg:border-b-0 lg:border-r">
+          <div className="shrink-0 border-b border-slate-200/80 px-4 py-3 text-xs font-medium uppercase tracking-wide text-slate-500 dark:border-white/10 dark:text-slate-400">
             Conversations ({threads.length})
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">

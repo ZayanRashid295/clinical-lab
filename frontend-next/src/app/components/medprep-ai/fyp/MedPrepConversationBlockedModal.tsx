@@ -112,10 +112,10 @@ export function MedPrepConversationBlockedModal({
                 </Button>
               </Link>
               {(state.variant === "case_limit" || state.variant === "subscription") && (
-                <Link href="/my-subscription" className="block min-w-0" onClick={onClose}>
+                <Link href="/billing" className="block min-w-0" onClick={onClose}>
                   <Button
                     type="button"
-                    className="h-auto min-h-10 w-full whitespace-normal bg-emerald-600 px-3 py-2.5 text-center text-white hover:bg-emerald-700"
+                    className="h-auto min-h-10 w-full whitespace-normal bg-primary-600 px-3 py-2.5 text-center text-white hover:bg-primary-700"
                   >
                     View subscription and usage
                   </Button>
