@@ -31,6 +31,7 @@ interface TestData {
   subjects: string;
   systems: string;
   questionCount: number;
+  answeredCount: number;
 }
 
 export default function PreviousTestsPage() {
@@ -104,6 +105,9 @@ export default function PreviousTestsPage() {
             // Calculate score
             const totalQuestions = totalQuestionCount || questionsArray.length;
             const correctAnswers = questionsArray.filter((q) => q.isCorrect === true).length;
+            const answeredCount = questionsArray.filter(
+              (q) => q.userAnswer !== null && q.userAnswer !== undefined && q.userAnswer !== ""
+            ).length;
             const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
             // Extract unique subjects and systems from questions
@@ -133,6 +137,7 @@ export default function PreviousTestsPage() {
               subjects: Array.from(subjectsSet).join(", ") || "Multiple",
               systems: Array.from(systemsSet).join(", ") || "Multiple",
               questionCount: totalQuestions,
+              answeredCount,
             };
           })
         );
@@ -164,9 +169,9 @@ export default function PreviousTestsPage() {
         data-testid="page-previous-tests"
       >
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Previous Tests</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Previous Tests</h1>
           <p className="mt-1 text-muted-foreground dark:text-slate-400">
-            Review and analyze your completed tests
+            Resume a test in progress, or review results and analysis
           </p>
         </div>
         <Skeleton className="h-10 w-full bg-muted dark:bg-white/10" />
@@ -193,9 +198,9 @@ export default function PreviousTestsPage() {
   return (
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")} data-testid="page-previous-tests">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Previous Tests</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Previous Tests</h1>
         <p className="mt-1 text-muted-foreground dark:text-slate-400">
-          Review and analyze your completed tests
+          Resume a test in progress, or review results and analysis
         </p>
       </div>
 

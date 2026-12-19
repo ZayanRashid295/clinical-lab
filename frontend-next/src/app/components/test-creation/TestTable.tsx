@@ -1,23 +1,15 @@
 "use client";
 
 import React from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
 import { Button } from "@/shared/ui/button";
-import { Badge } from "@/shared/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { MoreVertical, Play, BarChart3, FileText } from "lucide-react";
+import { MoreVertical, Play, BarChart3, FileText, ChevronRight } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 
 interface Test {
   id: string;
@@ -29,6 +21,8 @@ interface Test {
   subjects: string;
   systems: string;
   questionCount: number;
+  /** Questions with a saved answer. Optional for older callers. */
+  answeredCount?: number;
 }
 
 interface TestTableProps {
@@ -38,139 +32,197 @@ interface TestTableProps {
   onViewAnalysis?: (testId: string) => void;
 }
 
-export function TestTable({
-  tests,
-  onResume,
-  onViewResults,
-  onViewAnalysis,
-}: TestTableProps) {
-  const getScoreBadgeClassName = (score: number) => {
-    if (score > 90) {
-      // Success green - solid green background with white text
-      return "font-mono border-transparent bg-green-600 dark:bg-green-500 text-white hover:bg-green-700 dark:hover:bg-green-600";
-    } else if (score > 80) {
-      // Warning orange - solid orange background with white text
-      return "font-mono border-transparent bg-orange-600 dark:bg-orange-500 text-white hover:bg-orange-700 dark:hover:bg-orange-600";
-    } else {
-      // Error red - solid red background with white text
-      return "font-mono border-transparent bg-red-600 dark:bg-red-500 text-white hover:bg-red-700 dark:hover:bg-red-600";
-    }
-  };
+const isInProgress = (t: Test) =>
+  t.answeredCount !== undefined && t.questionCount > 0 && t.answeredCount < t.questionCount;
+
+function ScoreBadge({ test }: { test: Test }) {
+  if (isInProgress(test)) {
+    return (
+      <span
+        className="inline-flex items-center whitespace-nowrap rounded-full bg-[rgba(var(--color-primary-500-rgb),0.12)] px-2.5 py-0.5 text-xs font-semibold text-primary-700 dark:text-primary-300"
+        data-testid={`badge-score-${test.id}`}
+        title={`${test.answeredCount} of ${test.questionCount} questions answered`}
+      >
+        In progress · {test.answeredCount}/{test.questionCount}
+      </span>
+    );
+  }
+  const tone =
+    test.score > 90
+      ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
+      : test.score > 80
+        ? "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+        : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300";
+  return (
+    <span
+      className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", tone)}
+      data-testid={`badge-score-${test.id}`}
+    >
+      {test.score}%
+    </span>
+  );
+}
+
+function TruncatedList({ value }: { value: string }) {
+  return (
+    <span className="block max-w-[16rem] truncate" title={value}>
+      {value}
+    </span>
+  );
+}
+
+export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: TestTableProps) {
+  const openTest = (t: Test) => (isInProgress(t) ? onResume?.(t.id) : onViewResults?.(t.id));
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  const actions = (t: Test, compact = false) => (
+    <div className="flex items-center justify-end gap-1" onClick={stop}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onResume?.(t.id)}
+        className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+        data-testid={`button-resume-${t.id}`}
+        title="Resume"
+      >
+        <Play className={cn("h-4 w-4", !compact && "xl:mr-1")} />
+        <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Resume</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onViewResults?.(t.id)}
+        className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+        data-testid={`button-results-${t.id}`}
+        title="Results"
+      >
+        <FileText className={cn("h-4 w-4", !compact && "xl:mr-1")} />
+        <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Results</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onViewAnalysis?.(t.id)}
+        className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+        data-testid={`button-analysis-${t.id}`}
+        title="Analysis"
+      >
+        <BarChart3 className={cn("h-4 w-4", !compact && "xl:mr-1")} />
+        <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Analysis</span>
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" data-testid={`button-menu-${t.id}`} aria-label="More actions">
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="border-slate-200/90 bg-white dark:border-white/10 dark:bg-zinc-950">
+          <DropdownMenuItem className="text-gray-900 dark:text-slate-200">Edit Test Mode</DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-gray-900 dark:text-slate-200"
+            onSelect={() => navigator.clipboard?.writeText(t.id)}
+          >
+            Copy Test ID
+          </DropdownMenuItem>
+          <DropdownMenuItem className="text-destructive dark:text-red-400">Delete Test</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  const shell =
+    "overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md";
+
+  if (tests.length === 0) {
+    return (
+      <div className={cn(shell, "py-10 text-center text-sm text-slate-500 dark:text-slate-400")}>No tests found</div>
+    );
+  }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white dark:border-white/10 dark:bg-white/5">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-slate-50 dark:bg-white/5">
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">SCORE</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">NAME</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">DATE</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">MODE</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">Q.POOL</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">SUBJECTS</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100">SYSTEMS</TableHead>
-            <TableHead className="font-semibold text-gray-900 dark:text-slate-100"># QS</TableHead>
-            <TableHead className="text-right font-semibold text-gray-900 dark:text-slate-100">ACTIONS</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {tests.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={9}
-                className="py-8 text-center text-muted-foreground dark:text-slate-400"
-              >
-                No tests found
-              </TableCell>
-            </TableRow>
-          ) : (
-            tests.map((test) => (
-              <TableRow
-                key={test.id}
-                className="hover:bg-slate-50 dark:hover:bg-white/5"
-                data-testid={`row-test-${test.id}`}
-              >
-                <TableCell>
-                  <Badge
-                    className={getScoreBadgeClassName(test.score)}
-                    data-testid={`badge-score-${test.id}`}
-                  >
-                    {test.score}%
-                  </Badge>
-                </TableCell>
-                <TableCell
-                  className="font-medium text-gray-900 dark:text-slate-100"
-                  data-testid={`text-name-${test.id}`}
+    <>
+      {/* Phones: one card per test */}
+      <ul className="space-y-3 md:hidden" data-testid="tests-cards">
+        {tests.map((t) => (
+          <li key={t.id} className={shell} data-testid={`row-test-${t.id}`}>
+            <button type="button" onClick={() => openTest(t)} className="block w-full px-4 pb-2 pt-3.5 text-left">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900 dark:text-white" data-testid={`text-name-${t.id}`}>
+                    {t.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {t.date} · {t.mode} · {t.questionCount} Qs
+                  </p>
+                </div>
+                <ScoreBadge test={t} />
+              </div>
+              <p className="mt-2 truncate text-xs text-slate-600 dark:text-slate-300" title={t.systems}>
+                {t.subjects} · {t.systems}
+              </p>
+            </button>
+            <div className="border-t border-slate-100 px-2 py-1.5 dark:border-white/10">{actions(t, true)}</div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Tablet and up: table with the actions pinned to the right */}
+      <div className={cn(shell, "hidden md:block dark:bg-zinc-900 dark:backdrop-blur-none")}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200/80 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/10 dark:bg-zinc-800 dark:text-slate-400">
+                <th className="px-4 py-3">Score</th>
+                <th className="px-4 py-3">Test</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Q. pool</th>
+                <th className="px-4 py-3">Subjects</th>
+                <th className="hidden px-4 py-3 xl:table-cell">Systems</th>
+                <th className="px-4 py-3 text-right"># Qs</th>
+                <th className="sticky right-0 bg-slate-50 px-4 py-3 text-right dark:bg-zinc-800">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tests.map((t) => (
+                <tr
+                  key={t.id}
+                  onClick={() => openTest(t)}
+                  className="group cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-white/5 dark:hover:bg-zinc-800"
+                  data-testid={`row-test-${t.id}`}
                 >
-                  {test.name}
-                </TableCell>
-                <TableCell className="text-muted-foreground dark:text-slate-400">
-                  {test.date}
-                </TableCell>
-                <TableCell className="text-gray-900 dark:text-slate-200">{test.mode}</TableCell>
-                <TableCell className="text-gray-900 dark:text-slate-200">{test.pool}</TableCell>
-                <TableCell className="text-gray-900 dark:text-slate-200">{test.subjects}</TableCell>
-                <TableCell className="text-gray-900 dark:text-slate-200">{test.systems}</TableCell>
-                <TableCell className="font-mono text-gray-900 dark:text-slate-200">
-                  {test.questionCount}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onResume?.(test.id)}
-                      className="text-gray-900 hover:bg-muted dark:text-slate-200 dark:hover:bg-white/10"
-                      data-testid={`button-resume-${test.id}`}
-                    >
-                      <Play className="h-4 w-4 mr-1" />
-                      Resume
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onViewResults?.(test.id)}
-                      className="text-gray-900 hover:bg-muted dark:text-slate-200 dark:hover:bg-white/10"
-                      data-testid={`button-results-${test.id}`}
-                    >
-                      <FileText className="h-4 w-4 mr-1" />
-                      Results
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onViewAnalysis?.(test.id)}
-                      className="text-gray-900 hover:bg-muted dark:text-slate-200 dark:hover:bg-white/10"
-                      data-testid={`button-analysis-${test.id}`}
-                    >
-                      <BarChart3 className="h-4 w-4 mr-1" />
-                      Analysis
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          data-testid={`button-menu-${test.id}`}
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="border-slate-200/90 bg-white dark:border-white/10 dark:bg-white/5">
-                        <DropdownMenuItem className="text-gray-900 hover:bg-muted dark:text-slate-200 dark:hover:bg-white/10">Edit Test Mode</DropdownMenuItem>
-                        <DropdownMenuItem className="text-gray-900 hover:bg-muted dark:text-slate-200 dark:hover:bg-white/10">Copy Test ID</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive dark:text-red-400 hover:bg-destructive/10 dark:hover:bg-red-900/20">
-                          Delete Test
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <ScoreBadge test={t} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="whitespace-nowrap font-medium text-slate-900 dark:text-white" data-testid={`text-name-${t.id}`}>
+                      {t.name}
+                    </p>
+                    <p className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                      {t.date} · {t.mode}
+                    </p>
+                  </td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300 lg:table-cell">{t.pool}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                    <TruncatedList value={t.subjects} />
+                    <span className="block max-w-[16rem] truncate text-xs text-slate-500 dark:text-slate-400 xl:hidden" title={t.systems}>
+                      {t.systems}
+                    </span>
+                  </td>
+                  <td className="hidden px-4 py-3 text-slate-700 dark:text-slate-300 xl:table-cell">
+                    <TruncatedList value={t.systems} />
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">{t.questionCount}</td>
+                  <td className="sticky right-0 bg-white px-2 py-2 group-hover:bg-slate-50 dark:bg-zinc-900 dark:group-hover:bg-zinc-800">
+                    {actions(t)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p className="hidden items-center gap-1 text-xs text-slate-500 dark:text-slate-400 md:flex">
+        <ChevronRight className="h-3.5 w-3.5" /> Click a test to resume it, or to see its results once finished.
+      </p>
+    </>
   );
 }

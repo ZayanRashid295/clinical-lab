@@ -4,6 +4,7 @@ import Head from "next/head";
 import { Construction, ArrowLeft, Home } from "lucide-react";
 import MenuSystem from "@/shared/components/MenuSystem";
 import { authService } from "@/shared/services/auth.service";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 import { getMenuItemsForRole, MenuItem } from "@/app/types/menu";
 import type { ContentRegistry } from "@/app/types/dashboard";
 
@@ -17,6 +18,7 @@ export default function CatchAllPage() {
   const [bootstrapped, setBootstrapped] = useState(false);
   const [menuItem, setMenuItem] = useState<MenuItem | null>(null);
   const { slug } = router.query;
+  const { t } = useLanguage();
 
   const findMenuItemByPath = useCallback(
     (items: MenuItem[], path: string): MenuItem | null => {
@@ -79,7 +81,7 @@ export default function CatchAllPage() {
     !!contentRegistry.content[currentPath];
 
   const pageTitle =
-    menuItem?.label ||
+    (menuItem?.label ? t(menuItem.label) : "") ||
     (hasContentRegistry ? "Content Available" : "Page Under Construction");
   const menuId =
     menuItem?.id || (hasContentRegistry ? currentPath : "under-construction");
