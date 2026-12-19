@@ -1322,6 +1322,29 @@ export const HERO_CINEMATIC_CSS = `
     }
   }
 
+  /* Shorter desktop screens (e.g. 100% zoom at 125% display scaling): keep the
+     product hero's CTAs above the fold. */
+  @media (min-width: 1024px) and (max-height: 900px) {
+    .hero-cinematic--program {
+      --lp-h1-size: clamp(2.25rem, 4.2vw, 3.25rem);
+      --lp-hero-sub-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+      --lp-hero-sub-max-w: min(46rem, 94vw);
+    }
+
+    .hero-cinematic--program .hero-brand-title--center {
+      margin-bottom: 0.5rem !important;
+    }
+
+    .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup,
+    .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup-trigger {
+      max-width: min(80vw, 340px);
+    }
+
+    .hero-cinematic--program .hero-brand-subtitle--center {
+      margin-bottom: 0.625rem !important;
+    }
+  }
+
   @media (max-width: 768px) {
     .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup,
     .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup-trigger {
