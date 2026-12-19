@@ -87,7 +87,15 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
       const raw = path || window.location.pathname;
       const currentPathValue = pathWithoutQueryAndHash(raw);
       setCurrentPath(currentPathValue);
-      const menuId = findMenuIdByPath(menuItems, currentPathValue);
+      // Detail pages without their own menu entry highlight their parent page.
+      const PARENT_ROUTES: Array<[string, string]> = [
+        ["/test-results/", "/previous-tests"],
+        ["/test-analysis/", "/previous-tests"],
+      ];
+      const parentPath = PARENT_ROUTES.find(([prefix]) => currentPathValue.startsWith(prefix))?.[1];
+      const menuId =
+        findMenuIdByPath(menuItems, currentPathValue) ||
+        (parentPath ? findMenuIdByPath(menuItems, parentPath) : null);
 
       if (menuId && menuId !== activeMenu) {
         setActiveMenu(menuId);

@@ -2,25 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
-import { Badge } from "@/shared/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-import { CheckCircle, XCircle, Circle, ChevronLeft, TrendingUp, Activity } from "lucide-react";
+import { CheckCircle, XCircle, Circle, ChevronLeft, ChevronRight, Play, BarChart3 } from "lucide-react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
 import {
@@ -91,13 +74,13 @@ export default function TestResultsPage() {
 
   if (isLoading) {
     return (
-      <div className="w-full min-h-screen bg-background dark:bg-gray-900">
-        <div className="w-full px-6 lg:px-8 xl:px-12 py-8 space-y-8">
+      <div className="w-full">
+        <div className="w-full space-y-6 px-4 py-5 sm:px-6 lg:px-8">
           <Skeleton className="h-8 w-64" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Skeleton className="h-40" />
-            <Skeleton className="h-40" />
-            <Skeleton className="h-40" />
+          <div className="grid grid-cols-3 gap-4">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
           </div>
           <Skeleton className="h-96" />
         </div>
@@ -107,8 +90,8 @@ export default function TestResultsPage() {
 
   if (error || !results) {
     return (
-      <div className="w-full min-h-screen bg-background dark:bg-gray-900">
-        <div className="w-full px-6 lg:px-8 xl:px-12 py-8">
+      <div className="w-full">
+        <div className="w-full px-4 py-5 sm:px-6 lg:px-8">
           <h1 className="text-2xl font-bold text-foreground dark:text-white">Test Results Not Found</h1>
           <p className="text-muted-foreground dark:text-gray-400 mt-2">{error}</p>
           <Button onClick={() => router.push("/previous-tests")} className="mt-4">
@@ -120,238 +103,211 @@ export default function TestResultsPage() {
   }
 
   const { questionPaper, results: stats, questions } = results;
-  const score = stats.percentage;
+  const totalCount = stats.totalQuestions || questions.length;
   const correctCount = stats.correctAnswers;
-  const totalCount = stats.totalQuestions;
   const incorrectCount = stats.incorrectAnswers;
-  const unansweredCount = stats.unansweredQuestions;
+  const answeredCount = stats.answeredQuestions;
+  const omittedCount = stats.unansweredQuestions ?? Math.max(0, totalCount - answeredCount);
+  const markedCount = questions.filter((q) => q.markedForReview).length;
+  const score = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
+  const completion = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
+  const finished = totalCount > 0 && answeredCount >= totalCount;
 
-  // Filter questions based on showFilter
   const filteredQuestions = questions.filter((q) => {
     if (showFilter === "All") return true;
-    if (showFilter === "Correct" && q.isCorrect === true) return true;
-    if (showFilter === "Incorrect" && q.isCorrect === false) return true;
-    if (showFilter === "Omitted" && !q.userAnswer) return true;
-    if (showFilter === "Marked" && q.markedForReview) return true;
+    if (showFilter === "Correct") return q.isCorrect === true;
+    if (showFilter === "Incorrect") return q.isCorrect === false;
+    if (showFilter === "Omitted") return !q.userAnswer;
+    if (showFilter === "Marked") return q.markedForReview;
     return false;
   });
 
   const getStatusIcon = (q: QuestionPaperQuestion) => {
-    if (q.isCorrect === true) {
-      return <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />;
-    } else if (q.isCorrect === false) {
-      return <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />;
-    } else if (!q.userAnswer) {
-      return <Circle className="h-5 w-5 text-blue-600 dark:text-blue-400" />;
-    }
-    return null;
+    if (q.isCorrect === true) return <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" aria-label="Correct" />;
+    if (q.isCorrect === false) return <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" aria-label="Incorrect" />;
+    return <Circle className="h-5 w-5 text-slate-300 dark:text-slate-600" aria-label="Not answered" />;
   };
 
   const formatTimeSpent = (seconds?: number) => {
-    if (!seconds) return "0s";
+    if (!seconds) return "—";
     if (seconds < 60) return `${seconds}s`;
     const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
   };
 
+  const openQuestion = (q: QuestionPaperQuestion) => {
+    const qid = q.questionId || q.question?.id;
+    router.push(qid ? `/test-session/${id}?question=${encodeURIComponent(qid)}` : `/test-session/${id}`);
+  };
+
+  const card =
+    "rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md";
+  const bar = (pct: number, tone: string) => (
+    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+      <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+    </div>
+  );
+  const filters: { key: string; label: string; count: number }[] = [
+    { key: "All", label: "All", count: questions.length },
+    { key: "Correct", label: "Correct", count: correctCount },
+    { key: "Incorrect", label: "Incorrect", count: incorrectCount },
+    { key: "Omitted", label: "Not answered", count: omittedCount },
+    { key: "Marked", label: "Marked", count: markedCount },
+  ];
+
   return (
-    <div className="w-full min-h-screen bg-background dark:bg-gray-900">
-      <div className="border-b border-border dark:border-gray-700 bg-card/50 dark:bg-gray-800/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="w-full px-6 lg:px-8 xl:px-12 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => router.push("/previous-tests")} className="gap-2">
-                <ChevronLeft className="h-4 w-4" />
-                Previous Tests
-              </Button>
-              <div className="h-4 w-px bg-border dark:bg-gray-700" />
-              <div>
-                <h1 className="text-lg font-semibold text-balance text-foreground dark:text-white">{questionPaper.name}</h1>
-                <p className="text-xs text-muted-foreground dark:text-gray-400">Test Results Overview</p>
-              </div>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => router.push(`/test-analysis/${id}`)}>
-              View Analytics
+    <div className="w-full space-y-5 px-4 py-5 sm:px-6 lg:px-8" data-testid="page-test-results">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={() => router.push("/previous-tests")}
+            className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          >
+            <ChevronLeft className="h-4 w-4" /> Previous Tests
+          </button>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            {questionPaper.name}
+          </h1>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            {finished ? "Test results" : `In progress · ${answeredCount} of ${totalCount} answered`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {!finished && (
+            <Button
+              onClick={() => router.push(`/test-session/${id}`)}
+              className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
+              data-testid="button-resume-test"
+            >
+              <Play className="mr-1.5 h-4 w-4" /> Resume test
             </Button>
+          )}
+          <Button
+            variant="outline"
+            onClick={() => router.push(`/test-analysis/${id}`)}
+            className="border-slate-200/90 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
+          >
+            <BarChart3 className="mr-1.5 h-4 w-4" /> Analysis
+          </Button>
+        </div>
+      </div>
+
+      {/* Summary */}
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <div className={`${card} p-4 sm:p-5`}>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Score</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            {score}
+            <span className="text-base font-normal text-slate-400">%</span>
+          </p>
+          {bar(score, "bg-primary-600")}
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            {correctCount} of {totalCount} correct
+          </p>
+        </div>
+        <div className={`${card} p-4 sm:p-5`}>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Accuracy</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            {accuracy === null ? "—" : accuracy}
+            {accuracy !== null && <span className="text-base font-normal text-slate-400">%</span>}
+          </p>
+          {bar(accuracy ?? 0, "bg-green-600")}
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="hidden sm:inline">Of answered · </span>
+            {correctCount} right, {incorrectCount} wrong
+          </p>
+        </div>
+        <div className={`${card} p-4 sm:p-5`}>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Completed</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            {answeredCount}
+            <span className="text-base font-normal text-slate-400">/{totalCount}</span>
+          </p>
+          {bar(completion, "bg-slate-400 dark:bg-slate-500")}
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{completion}% answered</p>
+        </div>
+      </div>
+
+      {/* Questions */}
+      <section className={`${card} overflow-hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-white/10 sm:px-5">
+          <h2 className="font-semibold text-slate-900 dark:text-white">Questions</h2>
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter questions">
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                role="tab"
+                aria-selected={showFilter === f.key}
+                onClick={() => setShowFilter(f.key)}
+                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                  showFilter === f.key
+                    ? "border-primary-600 bg-primary-600 text-white"
+                    : "border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:text-slate-300 dark:hover:border-white/20"
+                }`}
+              >
+                {f.label} <span className="tabular-nums opacity-70">{f.count}</span>
+              </button>
+            ))}
           </div>
         </div>
-      </div>
 
-      <div className="w-full px-6 lg:px-8 xl:px-12 py-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="border-border dark:border-gray-700 bg-card dark:bg-gray-800">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground dark:text-gray-400">Overall Score</p>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-foreground dark:text-white">{score}</span>
-                    <span className="text-lg text-muted-foreground dark:text-gray-400">%</span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <div className="h-1.5 rounded-full bg-muted dark:bg-gray-700 w-32">
-                      <div
-                        className="h-1.5 rounded-full bg-primary dark:bg-primary"
-                        style={{ width: `${score}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="rounded-lg bg-primary/10 dark:bg-primary/20 p-2">
-                  <TrendingUp className="h-4 w-4 text-primary dark:text-primary" />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground dark:text-gray-400 mt-3">
-                {correctCount} / {totalCount} correct
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border dark:border-gray-700 bg-card dark:bg-gray-800">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground dark:text-gray-400">Questions Answered</p>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-foreground dark:text-white">{stats.answeredQuestions}</span>
-                  </div>
-                  <div className="mt-2 flex gap-3 text-xs">
-                    <div className="flex items-center gap-1">
-                      <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400" />
-                      <span className="text-muted-foreground dark:text-gray-400">{correctCount} correct</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="h-2 w-2 rounded-full bg-destructive dark:bg-destructive" />
-                      <span className="text-muted-foreground dark:text-gray-400">{incorrectCount} wrong</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="rounded-lg bg-green-600/10 dark:bg-green-400/20 p-2">
-                  <Activity className="h-4 w-4 text-green-600 dark:text-green-400" />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground dark:text-gray-400 mt-3">{totalCount} total questions</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border dark:border-gray-700 bg-card dark:bg-gray-800">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground dark:text-gray-400">Performance</p>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-foreground dark:text-white">{score}</span>
-                    <span className="text-lg text-muted-foreground dark:text-gray-400">%</span>
-                  </div>
-                  <div className="mt-3">
-                    <Badge variant={score >= 70 ? "default" : "secondary"} className="text-xs">
-                      {score >= 70 ? "Strong Performance" : "Needs Review"}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground dark:text-gray-400 mt-3">Test completion rate</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card className="border-border dark:border-gray-700 bg-card dark:bg-gray-800">
-          <CardHeader className="border-b border-border dark:border-gray-700 bg-card dark:bg-gray-800">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <CardTitle className="text-base font-semibold text-foreground dark:text-white">Question History</CardTitle>
-                <p className="text-xs text-muted-foreground dark:text-gray-400 mt-1">
-                  {filteredQuestions.length} {filteredQuestions.length === 1 ? "question" : "questions"}
-                </p>
-              </div>
-              <div className="flex gap-2 w-full sm:w-auto">
-                <Select value={showFilter} onValueChange={setShowFilter}>
-                  <SelectTrigger className="w-[140px] h-9 bg-muted/50 dark:bg-gray-700/50 border-border dark:border-gray-700">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card dark:bg-gray-800 border-border dark:border-gray-700">
-                    <SelectItem value="All" className="text-foreground dark:text-white">All</SelectItem>
-                    <SelectItem value="Correct" className="text-foreground dark:text-white">Correct</SelectItem>
-                    <SelectItem value="Incorrect" className="text-foreground dark:text-white">Incorrect</SelectItem>
-                    <SelectItem value="Omitted" className="text-foreground dark:text-white">Omitted</SelectItem>
-                    <SelectItem value="Marked" className="text-foreground dark:text-white">Marked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+        {filteredQuestions.length === 0 ? (
+          <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No questions match this filter.</p>
+        ) : (
+          <>
+            <div className="hidden grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,12rem)_4.5rem_1.25rem] gap-3 border-b border-slate-100 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/5 dark:text-slate-400 md:grid">
+              <span>#</span>
+              <span />
+              <span>Topic</span>
+              <span>Category</span>
+              <span className="text-right">Time</span>
+              <span />
             </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-border dark:border-gray-700 hover:bg-transparent dark:hover:bg-transparent">
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400">Status</TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400">ID</TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400" title="Product / exam (e.g. USMLE)">
-                      Subject
-                    </TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400" title="Organ system">
-                      System
-                    </TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400" title="Discipline category">
-                      Category
-                    </TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400" title="Topic · subtopic">
-                      Topic
-                    </TableHead>
-                    <TableHead className="h-10 px-4 text-xs font-medium text-muted-foreground dark:text-gray-400">Time</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredQuestions.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="h-32 text-center text-sm text-muted-foreground dark:text-gray-400">
-                        No questions match your filters
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredQuestions.map((q, index) => {
-                      const question = q.question;
-                      const cols = getQuestionHierarchyColumns(question);
-                      const questionId = `${index + 1}-${question?.id?.slice(-4) || "XXXX"}`;
-
-                      return (
-                        <TableRow
-                          key={q.id}
-                          className="border-border dark:border-gray-700 hover:bg-muted/50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors"
-                          onClick={() => {
-                            // TODO: Navigate to question detail view
-                            // View question
-                          }}
-                        >
-                          <TableCell className="px-4 py-3 text-foreground dark:text-white">{getStatusIcon(q)}</TableCell>
-                          <TableCell className="px-4 py-3 font-mono text-sm text-foreground dark:text-white">{questionId}</TableCell>
-                          <TableCell className="px-4 py-3 text-sm text-foreground dark:text-white">{cols.subject}</TableCell>
-                          <TableCell className="px-4 py-3 text-sm text-foreground dark:text-white">{cols.system}</TableCell>
-                          <TableCell className="px-4 py-3 text-sm text-foreground dark:text-white">{cols.category}</TableCell>
-                          <TableCell className="px-4 py-3">
-                            {cols.topic !== "—" ? (
-                              <Badge variant="outline" className="text-xs font-normal text-foreground dark:text-white border-border dark:border-gray-600">
-                                {cols.topic}
-                              </Badge>
-                            ) : (
-                              <span className="text-sm text-muted-foreground dark:text-gray-400">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-4 py-3 text-xs text-muted-foreground dark:text-gray-400 font-mono">
-                            {formatTimeSpent(q.timeSpent)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            <ul>
+              {filteredQuestions.map((q) => {
+                const cols = getQuestionHierarchyColumns(q.question);
+                const number = questions.indexOf(q) + 1;
+                const topic = cols.topic !== "—" ? cols.topic : cols.system;
+                return (
+                  <li key={q.id} className="border-b border-slate-100 last:border-0 dark:border-white/5">
+                    <button
+                      type="button"
+                      onClick={() => openQuestion(q)}
+                      className="group grid w-full grid-cols-[2.5rem_1.5rem_minmax(0,1fr)_1.25rem] items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5 md:grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,12rem)_4.5rem_1.25rem] md:px-5"
+                      data-testid={`row-question-${number}`}
+                      title={q.userAnswer ? "Review this question" : "Answer this question"}
+                    >
+                      <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">Q{number}</span>
+                      <span>{getStatusIcon(q)}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-slate-900 dark:text-white" title={topic}>
+                          {topic}
+                        </span>
+                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                          {cols.subject} · {cols.system}
+                          {q.markedForReview && <span className="ml-1.5 text-amber-600 dark:text-amber-400">· Marked</span>}
+                        </span>
+                      </span>
+                      <span className="hidden truncate text-sm text-slate-600 dark:text-slate-300 md:block" title={cols.category}>
+                        {cols.category}
+                      </span>
+                      <span className="hidden text-right text-sm tabular-nums text-slate-500 dark:text-slate-400 md:block">
+                        {formatTimeSpent(q.timeSpent)}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-primary-600 dark:text-slate-600" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }

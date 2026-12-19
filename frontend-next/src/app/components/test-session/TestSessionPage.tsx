@@ -234,6 +234,13 @@ export default function TestSessionPage() {
           }
           setQuestions(fetchedQuestions);
 
+          // Deep link from the results page: /test-session/<id>?question=<questionId>
+          const wanted = typeof router.query.question === "string" ? router.query.question : null;
+          if (wanted) {
+            const wantedIdx = fetchedQuestions.findIndex((fq) => fq.id === wanted);
+            if (wantedIdx >= 0) setCurrentQuestionIndex(wantedIdx);
+          }
+
           // Restore answers and marked questions by index
           const restoredAnswers: Record<number, string> = {};
           const restoredMarked = new Set<number>();
