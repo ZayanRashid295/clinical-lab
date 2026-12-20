@@ -83,18 +83,19 @@ export default function CatchAllPage() {
   const pageTitle =
     (menuItem?.label ? t(menuItem.label) : "") ||
     (hasContentRegistry ? "Content Available" : "Page Under Construction");
+  const fullTitle = pageTitle === "MedPrepAI" ? pageTitle : `${pageTitle} - MedPrepAI`;
   const menuId =
     menuItem?.id || (hasContentRegistry ? currentPath : "under-construction");
 
   return (
     <>
       <Head>
-        <title>{pageTitle === "MedPrepAI" ? pageTitle : `${pageTitle} - MedPrepAI`}</title>
+        <title>{fullTitle}</title>
         <meta
           name="description"
           content={
             menuItem || hasContentRegistry
-              ? `${pageTitle} on MedPrepAI`
+              ? fullTitle
               : `${pageTitle} page is under construction`
           }
         />
