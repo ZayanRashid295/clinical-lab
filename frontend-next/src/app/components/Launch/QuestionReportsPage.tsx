@@ -159,14 +159,14 @@ export default function QuestionReportsPage() {
       </div>
 
       {!isStaff && (
-        <Card className="border-blue-200 bg-blue-50/40 dark:border-blue-500/20 dark:bg-blue-950/25 dark:backdrop-blur-md">
+        <Card className="border-[rgba(var(--color-primary-500-rgb),0.25)] bg-[rgba(var(--color-primary-500-rgb),0.06)] dark:bg-[rgba(var(--color-primary-500-rgb),0.1)]">
           <CardContent className="p-4 flex items-start gap-3 text-sm">
-            <ShieldQuestion className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+            <ShieldQuestion className="h-5 w-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
             <div>
-              <p className="font-medium text-blue-900 dark:text-blue-200">
+              <p className="font-medium text-foreground">
                 Spotted an issue with a question?
               </p>
-              <p className="text-blue-800/80 dark:text-blue-200/80 mt-0.5">
+              <p className="text-muted-foreground mt-0.5">
                 Click the flag icon next to any question in the question bank or
                 test session to report it. Our content team reviews every
                 report.

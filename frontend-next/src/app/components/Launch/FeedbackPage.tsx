@@ -328,7 +328,9 @@ function TicketList() {
               </div>
               {STATUSES.map((s) => (
                 <div key={s} className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{s.replace("_", " ")}</span>
+                  <span className="text-muted-foreground">
+                    {(s.charAt(0) + s.slice(1).toLowerCase()).replace(/_/g, " ")}
+                  </span>
                   <span className="font-semibold">{counts[s] ?? 0}</span>
                 </div>
               ))}
