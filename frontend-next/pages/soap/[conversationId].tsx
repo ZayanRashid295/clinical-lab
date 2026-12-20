@@ -50,7 +50,7 @@ export default function SoapConversationPage() {
   return (
     <>
       <Head>
-        <title>SOAP Note — MedPrepAI</title>
+        <title>SOAP Note - MedPrepAI</title>
         <meta name="description" content="Document and submit your SOAP note for this case." />
       </Head>
       <MenuSystem

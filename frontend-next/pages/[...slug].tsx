@@ -64,10 +64,10 @@ export default function CatchAllPage() {
 
   if (!bootstrapped || !contentRegistry) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-100 dark:bg-gray-950 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading…</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+          <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
         </div>
       </div>
     );
@@ -89,10 +89,14 @@ export default function CatchAllPage() {
   return (
     <>
       <Head>
-        <title>{pageTitle} - MedPrepAI</title>
+        <title>{pageTitle === "MedPrepAI" ? pageTitle : `${pageTitle} - MedPrepAI`}</title>
         <meta
           name="description"
-          content={`${pageTitle} page is under construction`}
+          content={
+            menuItem || hasContentRegistry
+              ? `${pageTitle} on MedPrepAI`
+              : `${pageTitle} page is under construction`
+          }
         />
       </Head>
 

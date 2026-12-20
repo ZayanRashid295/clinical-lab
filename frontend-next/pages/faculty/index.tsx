@@ -7,7 +7,7 @@ export default function FacultyHomePage() {
   return (
     <>
       <Head>
-        <title>Faculty Command Center — MedPrepAI</title>
+        <title>Faculty Command Center - MedPrepAI</title>
       </Head>
       <FacultyGate>
         <FacultyLayout

@@ -33,6 +33,11 @@ import {
   CalendarDays,
   Inbox,
   Flag,
+  GraduationCap,
+  Mail,
+  Brain,
+  Eye,
+  User,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -85,4 +90,9 @@ export const iconMap: Record<string, LucideIcon> = {
   "📅": CalendarDays,
   "📨": Inbox,
   "🚩": Flag,
+  "✉️": Mail,
+  "🎓": GraduationCap,
+  "👁️": Eye,
+  "👤": User,
+  "🧠": Brain,
 };
