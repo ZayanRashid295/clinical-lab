@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { ScrollArea } from "@/shared/ui/scroll-area";
-import { ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 
 interface SubtopicItem {

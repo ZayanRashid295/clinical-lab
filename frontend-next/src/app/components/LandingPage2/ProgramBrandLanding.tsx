@@ -8,7 +8,6 @@ import { ProgramCinematicBody } from "./ProgramCinematicBody";
 import {
   CinematicHero,
   CinematicHeroContent,
-  Monitor3DScene,
 } from "../hero-sequence";
 import { MonitorMockup, PROGRAM_HERO_SCREEN } from "./monitor-mockup";
 import { demoPackForTrack } from "./landing-demo-lead";

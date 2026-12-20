@@ -104,7 +104,7 @@ export type ReviewQuestion = {
 
 export const questionReviewService = {
   getBundle(slug: string): Promise<ReviewBundleMeta> {
-    return reviewRequest(`/question-review/bundles/${slug}`);
+    return reviewRequest(`/question-review/bundles/${slug}`) as Promise<ReviewBundleMeta>;
   },
 
   startAttempt(slug: string, body: { reviewerName: string; reviewerEmail?: string }) {

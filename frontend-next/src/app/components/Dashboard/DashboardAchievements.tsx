@@ -20,7 +20,6 @@ import {
   Star,
   Award,
   Lock,
-  Loader2,
   CheckCircle2,
   Crown,
   Radio,

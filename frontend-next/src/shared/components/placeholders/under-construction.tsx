@@ -12,7 +12,6 @@ import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import {
   Construction,
-  Wrench,
   Hammer,
   Cog,
   Lightbulb,

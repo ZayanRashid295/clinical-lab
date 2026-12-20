@@ -3,11 +3,8 @@
 import { type CSSProperties, type ReactNode } from "react";
 import {
   ArrowRight,
-  BookOpen,
-  Eye,
   LayoutDashboard,
   Play,
-  Stethoscope,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { APP_DISPLAY_NAME } from "@/app/config/brand";

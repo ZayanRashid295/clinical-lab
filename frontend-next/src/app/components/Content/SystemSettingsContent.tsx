@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Settings,
   Save,
@@ -11,7 +11,6 @@ import {
   Smartphone,
   CreditCard,
   AlertTriangle,
-  CheckCircle,
   Info,
   Palette,
 } from "lucide-react";

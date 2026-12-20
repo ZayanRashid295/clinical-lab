@@ -29,7 +29,6 @@ import {
   TypeSelector,
   FieldUpdates,
   AnchorKey,
-  AnchorSide,
   Point,
 } from "@/app/components/DbViewer/db-types/db-model";
 import { initialData } from "@/app/components/DbViewer/project-db";

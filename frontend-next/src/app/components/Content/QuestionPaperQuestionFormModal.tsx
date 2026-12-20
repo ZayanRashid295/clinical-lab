@@ -6,7 +6,6 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
-  FileText,
   Hash,
 } from "lucide-react";
 import {

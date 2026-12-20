@@ -12,7 +12,6 @@ import {
 import { qaAdminService, type QaIssueCard } from "@/app/services/question-review/qa-admin.service";
 import { IssueCard } from "./IssueCard";
 import { InboxSummaryBar } from "./InboxSummaryBar";
-import { QA_ISSUE_STATUSES, formatStatus } from "./qa-admin-utils";
 
 export function QAInbox() {
   const router = useRouter();

@@ -7,7 +7,6 @@ import {
   CheckCircle,
   Loader2,
   Hash,
-  HelpCircle,
 } from "lucide-react";
 import {
   QuestionChoice,

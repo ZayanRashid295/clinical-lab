@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import GenericDataTable from "./GenericDataTable";
 import GenericFilters from "./GenericFilters";
-import { DataManagementContentProps, Pagination } from "./types";
+import { DataManagementContentProps } from "./types";
 import PaginationComponent from "../../../app/components/Users/Pagination";
 
 /**

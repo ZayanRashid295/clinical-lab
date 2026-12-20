@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import ConfirmDialog, { ConfirmDialogProps } from '../components/Modal/ConfirmDialog';
+import ConfirmDialog from '../components/Modal/ConfirmDialog';
 
 interface ConfirmOptions {
   title?: string;

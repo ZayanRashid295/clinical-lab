@@ -2,15 +2,8 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/router";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, AlertCircle, Play } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import { MedicalCase, LearningSession } from "@/lib/medprep-shadow/learning-types";
 import { learningService } from "@/lib/medprep-shadow/shadow-learning-client";
 import { sampleCases } from "@/lib/fyp/data-models";
@@ -168,7 +161,8 @@ export default function ShadowModeContent({
   }, []);
 
   const persistShadowSessionNow = useCallback(async (session: LearningSession) => {
-    if (!session.conversationId) return;
+    const conversationId = session.conversationId;
+    if (!conversationId) return;
     const uid = await waitForClinicalUserId(() => authService.getCurrentUser(), {
       maxMs: 8000,
       stepMs: 50,
@@ -177,13 +171,13 @@ export default function ShadowModeContent({
 
     const working = { ...session };
     await appendShadowMedprepConversationMessages({
-      conversationId: working.conversationId,
+      conversationId,
       userId: uid,
       session: working,
     });
     const shadowStore = useShadowModeStore.getState();
     await patchShadowMedprepConversationProgress({
-      conversationId: working.conversationId,
+      conversationId,
       userId: uid,
       session: working,
       shadowProgressExtras: {

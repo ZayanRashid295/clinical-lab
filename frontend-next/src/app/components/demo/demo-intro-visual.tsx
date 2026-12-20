@@ -11,7 +11,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/shared/utils/cn";
 import { APP_DISPLAY_NAME } from "@/app/config/brand";
 import {
   AI_SIMULATION_MODULE,

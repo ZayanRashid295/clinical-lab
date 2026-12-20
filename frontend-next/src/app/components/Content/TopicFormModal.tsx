@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { X, FileText, Save, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
-import { Topic, System, CreateTopicDto, UpdateTopicDto } from "../../types/content";
+import { Topic, System, CreateTopicDto } from "../../types/content";
 import { TopicsService } from "../../services/content/topics.service";
 import { SystemsService } from "../../services/systems/systems.service";
 import { CreateResponse } from "../../services/base/api-types";

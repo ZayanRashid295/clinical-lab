@@ -165,11 +165,11 @@ export default function MedPrepOverviewPage() {
   const [sessions, setSessions] = useState<MedprepSession[]>([]);
   const [caseLimits, setCaseLimits] = useState<CaseLimitsPayload | null>(null);
   const { entitlements, loading } = useBillingFeatures();
-  const hasAccess = Boolean(
-    entitlements["medprepai.access"]?.enabled ??
-      entitlements["medprepai.access"] ??
-      false
-  );
+  const medprepAccess = entitlements["medprepai.access"];
+  const hasAccess =
+    typeof medprepAccess === "object" && medprepAccess !== null
+      ? Boolean(medprepAccess.enabled)
+      : Boolean(medprepAccess);
 
   const accessOk =
     caseLimits !== null ? caseLimits.hasMedprepAccess : hasAccess;

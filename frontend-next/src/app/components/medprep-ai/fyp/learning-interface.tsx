@@ -5,20 +5,19 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { LearningSession, LearningConversationMessage } from "@/lib/fyp/learning-service"
 import { sampleCases } from "@/lib/fyp/data-models"
 import { learningService } from "@/lib/fyp/learning-service"
 import { getClinicalUserId } from "@/lib/fyp/medprep-user"
 import { authService } from "@/shared/services/auth.service"
-import { databaseConversationService } from "@/lib/fyp/database-conversation-service"
 import { 
   ArrowLeft, Play, Pause, MessageCircle, FileText, User, Users, Stethoscope, 
-  HelpCircle, Clock, CheckCircle, AlertCircle, AlertTriangle, Sparkles, BookOpen, 
-  Brain, Star, GraduationCap, Heart, Activity, Target, Zap, 
-  ChevronRight, Lightbulb, Award, TrendingUp, Mic, Video, 
-  Share, Download, RefreshCw, Eye, EyeOff, Send, X, Minimize2, 
+  Clock, CheckCircle, AlertCircle, AlertTriangle, Sparkles, BookOpen, 
+  Brain, GraduationCap, Activity, Target, 
+  Lightbulb, TrendingUp, 
+  Eye, EyeOff, Send, X, Minimize2, 
   ChevronDown, ChevronUp
 } from "lucide-react"
 import ReactMarkdown from "react-markdown"

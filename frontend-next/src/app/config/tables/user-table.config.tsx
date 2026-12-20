@@ -1,11 +1,10 @@
 import React from "react";
 import Image from "next/image";
-import { Users, Mail, Phone, Shield } from "lucide-react";
+import { Users } from "lucide-react";
 import {
   TableConfig,
   ColumnConfig,
   FilterConfig,
-  StatsCardConfig,
   StatsConfig,
 } from "../../../shared/components/DataTable/types";
 import { User, UserFilters } from "../../types/user";

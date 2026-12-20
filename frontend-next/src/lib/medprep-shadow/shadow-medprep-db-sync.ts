@@ -258,7 +258,7 @@ export function dedupeShadowConversationMessages(
 
 type ShadowTurnEntry = {
   doctorThought?: string
-  differentialDiagnosis?: unknown[]
+  differentialDiagnosis?: Array<Record<string, unknown>>
 }
 
 export function formatSessionDoctorThoughts(
@@ -753,7 +753,7 @@ export function hydrateShadowSessionFromMedprepMetadata(
     (sp?.initialSessionSnapshot && sp.initialMessageCount != null
       ? "follow-up"
       : undefined)
-  if (hydratedPhase === "follow-up") {
+  if (hydratedPhase === "follow-up" && sp) {
     session.shadowPhase = "follow-up"
     session.shadowInitialMessageCount = sp.initialMessageCount
     session.shadowInitialSnapshot = sp.initialSessionSnapshot

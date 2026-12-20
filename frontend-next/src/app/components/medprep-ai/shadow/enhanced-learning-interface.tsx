@@ -4,18 +4,14 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTheme } from "@/hooks/useTheme";
 import type {
   LearningSession,
   ChatMessage,
   LearningConversationMessage,
 } from "@/lib/medprep-shadow/learning-types";
-import { learningService } from "@/lib/medprep-shadow/shadow-learning-client";
 import { sampleCases } from "@/lib/fyp/data-models";
 import { MedicalReportModal } from "@/app/components/medprep-ai/shadow/medical-report-modal";
 import { ReportTypeSelectionModal } from "@/app/components/medprep-ai/shadow/report-type-selection-modal";
@@ -23,10 +19,9 @@ import { ReportManagementModal } from "@/app/components/medprep-ai/shadow/report
 import { SmartReportPopup } from "@/app/components/medprep-ai/shadow/smart-report-popup";
 import { AnimatedReportCards } from "@/app/components/medprep-ai/shadow/animated-report-cards";
 import { reportDetectionService, type DetectedTest } from "@/lib/medprep-shadow/services/report-detection.service";
-import { parallelReportGenerationService, type ReportGenerationResult, type GenerationProgress } from "@/lib/medprep-shadow/services/parallel-report-generation.service";
+import { parallelReportGenerationService, type GenerationProgress } from "@/lib/medprep-shadow/services/parallel-report-generation.service";
 import { duplicateTestPreventionService } from "@/lib/medprep-shadow/services/duplicate-test-prevention.service";
 import { 
-  differentialDiagnosisService,
   type DifferentialDiagnosisItem,
 } from "@/lib/medprep-shadow/services/differential-diagnosis.service";
 import { useShadowModeStore, type Report, type ReplayState } from "@/lib/medprep-shadow/shadowModeStore";
@@ -64,44 +59,23 @@ import {
   MessageCircle,
   FileText,
   User,
-  Users,
   Stethoscope,
-  HelpCircle,
   Clock,
   CheckCircle,
   AlertCircle,
   AlertTriangle,
-  Sparkles,
   Pill,
   FlaskConical,
   BookOpen,
   Brain,
-  Star,
   GraduationCap,
-  Heart,
   Activity,
   Target,
-  Zap,
   ChevronRight,
-  Lightbulb,
-  Award,
-  TrendingUp,
-  Mic,
-  Video,
-  Share,
-  Download,
   RefreshCw,
-  Eye,
-  EyeOff,
   Send,
   X,
-  Minimize2,
-  ChevronDown,
-  ChevronUp,
-  PauseCircle,
   PlayCircle,
-  Sun,
-  Moon,
   Shield,
   Loader2,
   ClipboardList,
@@ -409,7 +383,7 @@ export function EnhancedLearningInterface({
           const intervention = findInterventionForMessage(
             supervisorInterventions,
             message,
-            message.role === "student" ? "student" : message.role === "patient" ? "patient" : "doctor",
+            "doctor",
           );
           
           // State: Doctor Question + Thought + Differential Diagnosis (all together)
@@ -4109,7 +4083,7 @@ Do NOT ask any more questions. This is a conclusion statement only.`,
       
       if (evaluation.shouldIntervene) {
         const speakerRole: ShadowSupervisorIntervention["role"] =
-          role === "student" ? "student" : role === "patient" ? "patient" : "doctor"
+          role === "student" ? "student" : "doctor"
         return recordSupervisorIntervention({
           role: speakerRole,
           question,

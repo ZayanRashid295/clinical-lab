@@ -161,7 +161,18 @@ export default function DocxUploader({ onQuestionParsed }: DocxUploaderProps) {
       // Step 5: Parse Markdown using existing parser
       setProgress("Parsing Markdown content...");
       const parsed = parseMarkdown(processedMarkdown);
-      
+      const hierarchy = mergeParsedHierarchy(
+        {
+          category: parsed.category,
+          product: parsed.product,
+          system: parsed.system,
+          topic: parsed.topic,
+          subtopic: parsed.subtopic,
+          mcqTitle: parsed.title,
+        },
+        hierarchyFromHtml,
+      );
+
       // Yield before final processing
       await yieldToBrowser();
 

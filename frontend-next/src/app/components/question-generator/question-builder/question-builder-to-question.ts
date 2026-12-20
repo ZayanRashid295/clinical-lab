@@ -1,5 +1,5 @@
 import { convertMarkdownToExplanationBlocks } from "../markdown-parser-utils";
-import { generateBlockId } from "../rich-editor/types";
+import { generateBlockId, type ContentBlock } from "../rich-editor/types";
 import { coerceLabelString } from "../metadata-label-utils";
 import { buildTableHtmlFromRows } from "./table-html-utils";
 import type { Choice } from "../choice-system/types";

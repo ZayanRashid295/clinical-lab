@@ -18,11 +18,11 @@ type MedPrepSlugGateProps = {
  */
 export function MedPrepSlugGate({ slug, modeLabel, children }: MedPrepSlugGateProps) {
   const { entitlements, loading } = useBillingFeatures();
-  const hasMedprepModuleAccess = Boolean(
-    entitlements["medprepai.access"]?.enabled ??
-      entitlements["medprepai.access"] ??
-      false
-  );
+  const medprepAccess = entitlements["medprepai.access"];
+  const hasMedprepModuleAccess =
+    typeof medprepAccess === "object" && medprepAccess !== null
+      ? Boolean(medprepAccess.enabled)
+      : Boolean(medprepAccess);
   const modeAllowed = isMedprepSlugAllowed(
     entitlements as Record<string, unknown>,
     slug,

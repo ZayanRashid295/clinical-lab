@@ -4,7 +4,6 @@ import {
   TableConfig,
   ColumnConfig,
   FilterConfig,
-  StatsCardConfig,
   StatsConfig,
 } from "../../../shared/components/DataTable/types";
 import { Role, RoleFilters } from "../../types/user";

@@ -16,7 +16,6 @@ import {
   Timer,
   Play,
   History,
-  Trophy,
   Loader2,
   ListChecks,
   CheckCircle2,

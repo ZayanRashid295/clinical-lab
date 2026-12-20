@@ -18,7 +18,7 @@ import QuestionBuilderUploader, {
 import AdminQuestionView from "./admin-question-view"
 import QuestionCreator from "./question-creator/QuestionCreator"
 import { QuestionCreatorData } from "./question-creator/types"
-import { convertOldQuestionToNew, convertNewQuestionToOld, convertNewBlocksToOld, convertChoicesToOldOptions, convertNewPerAnswerExplanationsToOld } from "./migration-utils"
+import { convertOldQuestionToNew, convertNewQuestionToOld, convertNewBlocksToOld, convertNewPerAnswerExplanationsToOld } from "./migration-utils"
 import { blocksToHTML } from "./unified-editor/content-utils"
 import { QuestionsService } from "@/app/services/questions/questions.service"
 import { QuestionChoice } from "@/app/types/question"

@@ -5,9 +5,8 @@ import { useState, useEffect, useRef } from "react"
 import type { MedicalCase, ChatMessage, ConversationContext } from "@/lib/fyp/data-models"
 import type { User } from "@/lib/fyp/medprep-user"
 import { databaseConversationService } from "@/lib/fyp/database-conversation-service"
-import { caseInstanceService } from "@/lib/fyp/case-instance-service"
 import { aiHintTrackingService } from "@/lib/fyp/ai-hint-tracking-service"
-import { practiceGradingService, type PracticeSessionGrade } from "@/lib/fyp/practice-grading-service"
+import { type PracticeSessionGrade } from "@/lib/fyp/practice-grading-service"
 import { PracticeGradeModal } from "./practice-grade-modal"
 import { MedPrepConversationBlockedModal } from "./MedPrepConversationBlockedModal"
 import {
@@ -35,34 +34,18 @@ import {
   Brain,
   BookOpen,
   Target,
-  Clock,
   TrendingUp,
-  Heart,
-  Eye,
   Zap,
-  Sparkles,
-  Crown,
-  Gem,
   Star,
   CheckCircle,
   Lightbulb,
   BarChart3,
   Activity,
-  Award,
   Timer,
-  Shield,
-  Flame,
-  Rocket,
-  Wand2,
-  ChevronRight,
-  ArrowRight,
   MessageCircle,
-  BookMarked,
-  Users,
   Settings
 } from "lucide-react"
 import { AskQuestions } from "./ask-questions"
-import { AvatarConfig } from "./avatar-config"
 import { DiagnosisSubmission } from "./diagnosis-submission"
 import Link from "next/link"
 // import HeyGenAvatar, { type HeyGenAvatarRef } from "@/components/heygen-avatar"

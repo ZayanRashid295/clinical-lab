@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, useEffect, useCallback, useMemo } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
 import { 
   HelpCircle, 
   Lightbulb, 
@@ -13,22 +12,9 @@ import {
   Sparkles,
   Brain,
   Zap,
-  Target,
-  Clock,
-  Star,
   ChevronRight,
   ArrowRight,
-  BookOpen,
-  Heart,
-  AlertTriangle,
-  CheckCircle,
-  Flame,
-  Crown,
-  Gem,
-  Rocket,
-  Wand2,
-  Sparkle
-} from "lucide-react"
+  AlertTriangle} from "lucide-react"
 import type { ConversationContext } from "@/lib/fyp/data-models"
 import { aiHintTrackingService } from "@/lib/fyp/ai-hint-tracking-service"
 import { cn } from "@/shared/utils/cn"

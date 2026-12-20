@@ -9,7 +9,6 @@ import {
   Activity,
   Bell,
   AlertTriangle,
-  Clock,
   Users,
   Shield,
   BookOpen,

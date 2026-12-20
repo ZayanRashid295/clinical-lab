@@ -1,6 +1,5 @@
 import type { ConversationContext } from "./data-models"
 import {
-  BEST_GEMINI_MODEL,
   GEMINI_TURN_MODEL,
   hasGeminiApiKey,
   runNewGemini,

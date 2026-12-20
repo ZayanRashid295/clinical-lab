@@ -1,6 +1,6 @@
 import React from "react";
 import Modal, { ModalProps } from "./Modal";
-import { typography, spacing, interactive } from "../../utils/responsive";
+import { spacing, interactive } from "../../utils/responsive";
 
 export interface FormModalProps extends Omit<ModalProps, "children"> {
   children: React.ReactNode;

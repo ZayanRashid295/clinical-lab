@@ -7,7 +7,7 @@ import {
   type MutableRefObject,
   type CSSProperties,
 } from "react";
-import { HERO_COLORS, HERO_PERFORMANCE } from "./constants";
+import { HERO_COLORS } from "./constants";
 import { FrameLoader } from "./FrameLoader";
 import { CanvasRenderer } from "./CanvasRenderer";
 import { SECTION_SEQUENCE, type SectionTheme } from "./section-constants";

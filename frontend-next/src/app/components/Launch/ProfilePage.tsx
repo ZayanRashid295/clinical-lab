@@ -13,7 +13,6 @@ import {
   Shield,
   User as UserIcon,
   Hash,
-  Phone,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

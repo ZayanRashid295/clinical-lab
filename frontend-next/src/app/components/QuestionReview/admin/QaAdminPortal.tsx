@@ -25,7 +25,10 @@ function UatLinksPanel() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   useEffect(() => {
-    qaAdminService.listBundles().then(setBundles).catch(() => {});
+    qaAdminService
+      .listBundles()
+      .then((list) => setBundles(Array.isArray(list) ? list : []))
+      .catch(() => {});
   }, []);
 
   return (

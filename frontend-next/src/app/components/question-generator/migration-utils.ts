@@ -4,6 +4,7 @@ import { coerceLabelString } from "./metadata-label-utils";
 import { Choice } from "./choice-system/types"
 import { QuestionCreatorData } from "./question-creator/types"
 import { stemStringToStemBlocks } from "./stem-blocks-utils"
+import type { ContentBlock } from "./rich-editor/types"
 
 /**
  * Convert old format blocks to new format ContentBlocks

@@ -5,7 +5,6 @@ import {
   Calendar,
   CheckCircle,
   Award,
-  Tag,
   BookOpen,
 } from "lucide-react";
 import { Question } from "../../types/question";

@@ -185,7 +185,7 @@ export class BillingService extends BaseApiService {
   }
 
   async getMyFeatures(): Promise<string[]> {
-    const res = await this.get<{ features: string[] }>("/billing/me/features");
+    const res: { features: string[] } = await this.get("/billing/me/features");
     return res.features;
   }
 
@@ -220,7 +220,7 @@ export class BillingService extends BaseApiService {
 
   async getPromotions(params?: Record<string, string>) {
     const qs = params ? `?${new URLSearchParams(params)}` : "";
-    return this.get<{ data: BillingPromotion[]; total: number }>(`/billing/promotions${qs}`);
+    return this.get(`/billing/promotions${qs}`) as Promise<{ data: BillingPromotion[]; total: number }>;
   }
 
   async createPromotion(data: Partial<BillingPromotion>) {

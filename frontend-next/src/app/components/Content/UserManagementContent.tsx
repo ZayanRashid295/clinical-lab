@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useTheme } from "../../../hooks/useTheme";
 import useUsers from "../../../hooks/useUsers";
 import useUserStats from "../../../hooks/useUserStats";

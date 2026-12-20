@@ -14,7 +14,7 @@ import { TopicsService } from "@/app/services/content/topics.service";
 import { SubtopicsService } from "@/app/services/content/subtopics.service";
 import { CategoriesService } from "@/app/services/categories/categories.service";
 import { ProductsService } from "@/app/services/products/products.service";
-import { normalizeName, pickByName } from "./metadata-auto-match";
+import { pickByName } from "./metadata-auto-match";
 import {
   buildBulkMetadataValidationReport,
   formatBulkMetadataValidationErrors,
@@ -31,7 +31,6 @@ import {
   Loader2,
   FileText,
   FolderOpen,
-  Image as ImageIcon,
   Edit,
   ChevronDown,
   ChevronUp,

@@ -15,8 +15,6 @@ import {
   Star,
   Crown,
   Gem,
-  Flame,
-  Zap,
   Brain,
   BookOpen,
   MessageCircle,

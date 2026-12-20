@@ -181,7 +181,7 @@ export async function fetchSoapDraft(
     response,
   )
   if (!response.ok || !data?.success || !data.soapNote) return null
-  const n = data.soapNote
+  const n = data.soapNote as Record<string, any>
   return {
     id: n.id,
     conversationId: n.conversationId || conversationId,

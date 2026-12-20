@@ -80,6 +80,8 @@ export interface LearningSession {
     occupation: string
   }
   conversation: LearningConversationMessage[]
+  /** True once the session has moved into the follow-up visit. */
+  isFollowUp?: boolean
   soapNote?: LearningSOAPNote
   isComplete: boolean
   createdAt: string

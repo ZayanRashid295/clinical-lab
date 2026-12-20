@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/shared/ui/dialog"
 import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
-import { Loader2, Upload, X } from "lucide-react"
+import { Loader2, Upload } from "lucide-react"
 
 interface ImageUploadModalProps {
   isOpen: boolean

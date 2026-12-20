@@ -6,7 +6,6 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
-  BookOpen,
   Award,
 } from "lucide-react";
 import {

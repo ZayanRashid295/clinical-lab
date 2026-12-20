@@ -6,13 +6,10 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
-  Tag,
-  X as XIcon,
 } from "lucide-react";
 import {
   Product,
   CreateProductDto,
-  UpdateProductDto,
 } from "../../types/product";
 import { ProductsService } from "../../services/products/products.service";
 import { CategoriesService } from "../../services/categories/categories.service";

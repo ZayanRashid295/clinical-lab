@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { QuestionsService } from "@/app/services/questions/questions.service";
-import { Loader2 } from "lucide-react";
 
 interface SystemItem {
   id: string;

@@ -1,5 +1,5 @@
 import React from "react";
-import { typography, interactive, spacing } from "../../utils/responsive";
+import { typography } from "../../utils/responsive";
 
 export interface FormFieldProps {
   label?: string;

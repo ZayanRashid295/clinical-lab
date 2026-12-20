@@ -72,12 +72,13 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
       path: string
     ): string | null => {
       for (const item of items) {
-        if (item.path === path) {
-          return item.id;
-        }
+        // A child sharing its group's path (e.g. Billing → Plans) is the more specific match.
         if (item.submenu) {
           const subId = findMenuIdByPath(item.submenu, path);
           if (subId) return subId;
+        }
+        if (item.path === path) {
+          return item.id;
         }
       }
       return null;
@@ -107,9 +108,9 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
         if (parentItem && !expandedMenus.includes(parentItem.id)) {
           setExpandedMenus((prev) => [...prev, parentItem.id]);
         }
-      } else if (!menuId && currentPathValue === "/") {
-        // Default to dashboard for root path
-        setActiveMenu("dashboard");
+      } else if (!menuId) {
+        // Root shows the dashboard; pages outside this role's menu highlight nothing.
+        setActiveMenu(currentPathValue === "/" ? "dashboard" : "");
       }
     };
 

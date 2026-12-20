@@ -9,7 +9,6 @@ import {
   Award, 
   AlertTriangle, 
   TrendingUp, 
-  TrendingDown, 
   Lightbulb, 
   Target,
   CheckCircle,
@@ -17,16 +16,11 @@ import {
   Star,
   Crown,
   Gem,
-  Flame,
-  Zap,
   Brain,
-  BookOpen,
   MessageCircle,
   BarChart3,
   Eye,
   EyeOff,
-  Download,
-  Share2,
   RefreshCw
 } from "lucide-react"
 import type { PracticeSessionGrade } from "@/lib/fyp/practice-grading-service"

@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
   X,
-  Shield,
   Save,
   AlertCircle,
   CheckCircle,
   Loader2,
   Plus,
   Edit,
-  Key,
 } from "lucide-react";
 import { Role, CreateRoleDto, UpdateRoleDto } from "../../types/user";
 import { RolesService } from "../../services/roles/roles.service";

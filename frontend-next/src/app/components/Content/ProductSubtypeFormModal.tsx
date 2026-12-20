@@ -6,7 +6,6 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
-  Package,
 } from "lucide-react";
 import {
   ProductSubtype,

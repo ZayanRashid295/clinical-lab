@@ -5,6 +5,7 @@ import { SystemsService } from "@/app/services/systems/systems.service";
 import { TopicsService } from "@/app/services/content/topics.service";
 import { SubtopicsService } from "@/app/services/content/subtopics.service";
 import { coerceLabelString } from "./metadata-label-utils";
+import type { QuestionMetadata } from "./question-creator/types";
 
 function unwrapList<T>(response: T[] | { data?: T[] }): T[] {
   return Array.isArray(response) ? response : response?.data || [];
@@ -112,10 +113,10 @@ export async function resolveCreatorMetadataIds(
   };
 }
 
-export function mergeResolvedMetadata(
-  metadata: QuestionMetadata,
+export function mergeResolvedMetadata<T extends QuestionMetadata>(
+  metadata: T,
   resolved: ResolvedMetadataIds,
-): QuestionMetadata {
+): T {
   return {
     ...metadata,
     categoryId: resolved.categoryId || metadata.categoryId,

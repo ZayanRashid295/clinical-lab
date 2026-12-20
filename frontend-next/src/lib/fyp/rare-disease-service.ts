@@ -1,4 +1,4 @@
-import { MedicalCase, rareDiseases } from "./data-models"
+import { MedicalCase } from "./data-models"
 
 export interface RareDiseaseClue {
   type: "symptom" | "history" | "lab" | "physical" | "family"

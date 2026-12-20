@@ -3,7 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Play, RotateCcw } from "lucide-react";
+import { AlertCircle, Play, RotateCcw } from "lucide-react";
 import { MedicalCase, LearningSession } from "@/lib/medprep-shadow/learning-types";
 
 interface CaseCompletionPopupProps {

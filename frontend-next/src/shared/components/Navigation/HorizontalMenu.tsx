@@ -3,7 +3,7 @@ import { MenuItem } from "../../../app/types/menu";
 import { iconMap } from "../Common/IconMap";
 import { useTheme } from "../../../hooks/useTheme";
 import { useLanguage } from "../../contexts/LanguageContext";
-import { Home, ChevronDown, ChevronRight } from "lucide-react";
+import { Home, ChevronDown } from "lucide-react";
 
 interface HorizontalMenuProps {
   menuItems: MenuItem[];

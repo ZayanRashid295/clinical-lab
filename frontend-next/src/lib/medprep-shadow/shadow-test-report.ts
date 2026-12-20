@@ -66,7 +66,7 @@ function normalizeFlag(raw: unknown): LabResultFlag {
 export function normalizeLabRows(rows: unknown): LabResultRow[] {
   if (!Array.isArray(rows)) return []
   return rows
-    .map((row) => {
+    .map((row): LabResultRow | null => {
       if (!row || typeof row !== "object") return null
       const r = row as Record<string, unknown>
       const analyte = String(r.analyte ?? r.test ?? r.name ?? "").trim()

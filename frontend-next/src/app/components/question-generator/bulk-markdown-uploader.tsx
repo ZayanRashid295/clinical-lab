@@ -13,13 +13,13 @@ import { TopicsService } from "@/app/services/content/topics.service"
 import { SubtopicsService } from "@/app/services/content/subtopics.service"
 import { CategoriesService } from "@/app/services/categories/categories.service"
 import { ProductsService } from "@/app/services/products/products.service"
-import { runAutoMatch, fuzzyMatch, normalizeName, pickByName } from "./metadata-auto-match"
+import { runAutoMatch, normalizeName, pickByName } from "./metadata-auto-match"
 import {
   buildBulkMetadataValidationReport,
   formatBulkMetadataValidationErrors,
 } from "./question-metadata-validation"
 import { BulkMetadataValidationPanel } from "./bulk-metadata-validation-panel"
-import { CheckCircle2, XCircle, AlertCircle, Loader2, FileText, FolderOpen, Image as ImageIcon, Edit, ChevronDown, ChevronUp, Plus, X } from "lucide-react"
+import { CheckCircle2, XCircle, AlertCircle, Loader2, FileText, FolderOpen, Edit, ChevronDown, ChevronUp, Plus, X } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,

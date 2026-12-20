@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import {
   Bell,
-  BellOff,
   Check,
   CheckCheck,
   Trash2,
-  Filter,
   Search,
   Car,
   CreditCard,
@@ -13,7 +11,6 @@ import {
   Clock,
   AlertCircle,
   Info,
-  X,
 } from "lucide-react";
 import { Notification } from "../../types/chat";
 import { MOCK_NOTIFICATIONS } from "../../../data/mockData";

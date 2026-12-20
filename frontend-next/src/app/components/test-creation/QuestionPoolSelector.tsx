@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
-import { Sparkles, XCircle, CircleDashed, CheckCircle, Loader2, Layers } from "lucide-react";
+import { Sparkles, XCircle, CircleDashed, CheckCircle } from "lucide-react";
 
 interface QuestionPool {
   id: string;

@@ -1,6 +1,6 @@
 "use client"
 
-import type { Conversation, MedicalCase, ChatMessage } from "./data-models"
+import type { Conversation, MedicalCase } from "./data-models"
 import { diagnosisService } from "./diagnosis-service"
 import { aiHintTrackingService, type HintGradeImpact } from "./ai-hint-tracking-service"
 import { BEST_GEMINI_MODEL, runNewGemini } from "./llm-gemini"

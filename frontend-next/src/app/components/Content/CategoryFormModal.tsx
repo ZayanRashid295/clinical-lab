@@ -10,7 +10,6 @@ import {
 import {
   Category,
   CreateCategoryDto,
-  UpdateCategoryDto,
 } from "../../types/category";
 import { CategoriesService } from "../../services/categories/categories.service";
 import { CreateResponse } from "../../services/base/api-types";
