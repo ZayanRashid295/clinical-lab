@@ -22,18 +22,20 @@ export const NAV_SIDEBAR_SECTIONS: readonly NavSidebarSectionDef[] = [
     id: "overview",
     labelKey: "nav.section.overview",
     /** Dashboard + student entry points; keep students from an empty Overview section */
-    menuItemIds: ["dashboard", "billing"],
+    menuItemIds: ["dashboard", "faculty-workspace", "billing"],
   },
   {
     id: "content",
     labelKey: "nav.section.content",
-    menuItemIds: ["content", "subscriptions"],
+    menuItemIds: ["content", "billing-admin", "subscriptions"],
   },
   {
     id: "learning",
     labelKey: "nav.section.learning",
     menuItemIds: [
       "study",
+      "institution-assignments",
+      "faculty-messages-student",
       "test-creation",
       "ai-tutor",
       "medprep-ai",
