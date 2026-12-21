@@ -39,21 +39,22 @@ export class NotificationsScheduler {
   // ────────────────────────── jobs ──────────────────────────
 
   /**
-   * STREAK_RISK — daily at 18:00. Any user with a current streak > 0 who
-   * hasn't recorded any activity today gets a nudge. We check both the
+   * STREAK_RISK — daily at 18:00. Any user whose streak is still alive (last
+   * active yesterday) and who hasn't recorded any activity today gets a nudge. We check both the
    * `UserStreak` table and the absence of any AchievementActivity row today.
    */
   @Cron("0 18 * * *", { name: "streak:risk" })
   async runStreakRisk(): Promise<void> {
     const today = this.startOfDay();
+    const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 
+    // Only streaks that are still alive: last active yesterday, nothing yet
+    // today. Someone last active before yesterday has already lost the streak,
+    // and nudging them would repeat every single day indefinitely.
     const atRisk = await this.prisma.userStreak.findMany({
       where: {
         currentStreak: { gt: 0 },
-        OR: [
-          { lastActiveDate: null },
-          { lastActiveDate: { lt: today } },
-        ],
+        lastActiveDate: { gte: yesterday, lt: today },
       },
       take: 5000,
     });
