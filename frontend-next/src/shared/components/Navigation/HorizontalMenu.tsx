@@ -114,18 +114,20 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
 
   useEffect(() => {
     if (!openId) return;
-    const onDown = (e: MouseEvent) => {
+    // pointerdown in the capture phase: other menus (e.g. the user menu) cancel
+    // the mouse events that follow, which left two menus open at once.
+    const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (dropdownRef.current?.contains(target)) return;
       if (triggerRefs.current[openId]?.contains(target)) return;
       closeDropdown();
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDropdown();
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", closeDropdown);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", closeDropdown);
     };
