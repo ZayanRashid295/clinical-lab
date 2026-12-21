@@ -31,13 +31,13 @@ export default function App() {
   return (
     <>
       <Head>
-        <title>App - MedPrepAI</title>
+        <title>App - UScorly</title>
         <meta name="description" content="Main application interface" />
       </Head>
 
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

@@ -130,12 +130,12 @@ export function medprepRouteForAssignmentItem(
   const q = new URLSearchParams({ assignmentId });
   switch (mode) {
     case "LEARNING":
-      return `/medprep-ai/learning-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
+      return `/ai-simulation/learning-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
     case "EVALUATION":
-      return `/medprep-ai/evaluation-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
+      return `/ai-simulation/evaluation-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
     case "SHADOW":
-      return `/medprep-ai/shadow-cases?${q}&highlightCase=${encodeURIComponent(caseId)}`;
+      return `/ai-simulation/shadow-cases?${q}&highlightCase=${encodeURIComponent(caseId)}`;
     default:
-      return `/medprep-ai/practice-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
+      return `/ai-simulation/practice-nurse-report?caseId=${encodeURIComponent(caseId)}&${q}`;
   }
 }

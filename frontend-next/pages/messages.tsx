@@ -26,11 +26,11 @@ export default function MessagesPage() {
   return (
     <>
       <Head>
-        <title>Faculty Messages - MedPrepAI</title>
+        <title>Faculty Messages - UScorly</title>
       </Head>
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

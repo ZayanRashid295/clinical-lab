@@ -5,7 +5,7 @@ import CheckoutPage from "../src/app/components/Billing/CheckoutPage";
 const Page: NextPage = () => (
   <>
     <Head>
-      <title>Checkout - MedPrepAI</title>
+      <title>Checkout - UScorly</title>
     </Head>
     <CheckoutPage />
   </>

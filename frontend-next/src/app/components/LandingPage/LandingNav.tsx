@@ -129,7 +129,7 @@ export function LandingNav({ onLoginClick, onSignupClick }: LandingNavProps) {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 shadow-lg shadow-primary-900/40">
               <Stethoscope className="h-5 w-5 text-white" />
             </div>
-            <span className="text-lg font-bold text-white">MedPrepAI</span>
+            <span className="text-lg font-bold text-white">UScorly</span>
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">

@@ -31,13 +31,13 @@ export default function Notifications() {
   return (
     <>
       <Head>
-        <title>Notifications - MedPrepAI</title>
+        <title>Notifications - UScorly</title>
         <meta name="description" content="View and manage your notifications" />
       </Head>
 
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

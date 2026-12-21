@@ -6,7 +6,7 @@ export default function MenuManagerPage() {
   return (
     <MenuSystem
       contentRegistry={appContentRegistry}
-      applicationTitle="MedPrepAI"
+      applicationTitle="UScorly"
     />
   );
 }

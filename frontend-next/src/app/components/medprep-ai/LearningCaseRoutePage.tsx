@@ -192,7 +192,7 @@ function LearningCaseRoutePageInner() {
           <p className="mb-6 text-gray-600 dark:text-slate-400">
             Open a case from Learning (Q&amp;A) to start a session.
           </p>
-          <Link href="/medprep-ai/qa">
+          <Link href="/ai-simulation/qa">
             <Button>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Learning
@@ -234,7 +234,7 @@ function LearningCaseRoutePageInner() {
           <p className="mb-6 text-gray-600 dark:text-slate-400">
             The requested learning case could not be found.
           </p>
-          <Link href="/medprep-ai/qa">
+          <Link href="/ai-simulation/qa">
             <Button>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Learning

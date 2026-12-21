@@ -1,6 +1,6 @@
-# Clinical Lab
+# UScorly
 
-Medical education platform: QBank, assessments, subscriptions, MedPrep AI, and admin tooling.
+Medical education platform: QBank, assessments, subscriptions, AI Simulation, and admin tooling.
 
 ## Structure
 

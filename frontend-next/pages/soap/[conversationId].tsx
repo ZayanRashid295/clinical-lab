@@ -50,12 +50,12 @@ export default function SoapConversationPage() {
   return (
     <>
       <Head>
-        <title>SOAP Note - MedPrepAI</title>
+        <title>SOAP Note - UScorly</title>
         <meta name="description" content="Document and submit your SOAP note for this case." />
       </Head>
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
         customContent={customContent}
       />
     </>

@@ -11,7 +11,7 @@ const DEFAULT_FEATURES = {
     { key: "qbank.access", name: "QBank Access", enabled: true },
     { key: "study.planner", name: "Study Planner", enabled: true },
     { key: "aitutor.chat", name: "AI Tutor", enabled: true, limit: 500 },
-    { key: "medprepai.modes", name: "MedPrep AI Modes", enabled: true },
+    { key: "medprepai.modes", name: "AI Simulation Modes", enabled: true },
     { key: "api.access", name: "API Access", enabled: true },
   ],
 };

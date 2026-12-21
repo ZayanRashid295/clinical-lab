@@ -31,7 +31,7 @@ export class QueryUserDto {
   status?: "ACTIVE" | "INACTIVE";
 
   @ApiProperty({
-    description: "Filter by user role (MedPrepAI)",
+    description: "Filter by user role (UScorly)",
     enum: [
       "SUPERADMIN",
       "ADMIN",

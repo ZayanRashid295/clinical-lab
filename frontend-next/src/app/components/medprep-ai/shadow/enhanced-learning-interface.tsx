@@ -87,7 +87,7 @@ interface LearningInterfaceProps {
   medicalCase?: any;
   isFullHeight?: boolean;
   onEndCase?: () => void;
-  /** Marks the shadow case COMPLETED in MedPrep (follow-up only) before leaving. */
+  /** Marks the shadow case COMPLETED in AI Simulation (follow-up only) before leaving. */
   onFinalizeShadowCase?: () => Promise<void>;
   /** Opens replay UI after states are built (avoids double-click / stale event listener). */
   onShowReplay?: () => void;

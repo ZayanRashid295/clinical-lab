@@ -33,9 +33,9 @@ export function MedPrepAILanding({ actions }: { actions: MedPrepLandingActions }
 
   return (
     <LandingV2Chrome activePage="home" actions={actions} cinematicNav>
-      <CinematicHero ariaLabel="MedPrepAI — intelligent exam preparation">
+      <CinematicHero ariaLabel="UScorly — intelligent exam preparation">
         <CinematicHeroContent
-          kicker="MedPrepAI"
+          kicker="UScorly"
           title="We Make Complex Stuff Easier to Understand."
           subtitle="Learning Tools Designed for High-Stakes Exams"
           primaryCta={{

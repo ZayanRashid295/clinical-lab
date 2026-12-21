@@ -39,10 +39,10 @@ export default function TestAnalysis() {
   return (
     <>
       <Head>
-        <title>Test Analysis - MedPrepAI</title>
+        <title>Test Analysis - UScorly</title>
         <meta name="description" content="Analyze your test performance" />
       </Head>
-      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="MedPrepAI" customContent={customContent} />
+      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="UScorly" customContent={customContent} />
     </>
   );
 }

@@ -23,13 +23,13 @@ export function ShadowCasesPage() {
           casePurpose: "shadow",
           casePurposeLabel: "Shadow Mode",
           backToModeLabel: "Back to Shadow Mode",
-          backToModeRoute: "/medprep-ai/shadow-mode",
+          backToModeRoute: "/ai-simulation/shadow-mode",
           routeForGeneratedCase: (caseId) =>
-            `/medprep-ai/shadow-play?caseId=${encodeURIComponent(caseId)}&generated=true`,
+            `/ai-simulation/shadow-play?caseId=${encodeURIComponent(caseId)}&generated=true`,
           routeForSelectedCase: (caseId) =>
-            `/medprep-ai/shadow-play?caseId=${encodeURIComponent(caseId)}`,
+            `/ai-simulation/shadow-play?caseId=${encodeURIComponent(caseId)}`,
           routeForChatbotGeneratedCase: (caseId) =>
-            `/medprep-ai/shadow-play?caseId=${encodeURIComponent(caseId)}&generated=true`,
+            `/ai-simulation/shadow-play?caseId=${encodeURIComponent(caseId)}&generated=true`,
           accent: {
             pageGradient: "bg-gradient-to-br from-slate-50 via-zinc-50 to-slate-100",
             overlayGradient: "bg-gradient-to-r from-slate-400/15 to-zinc-500/15",

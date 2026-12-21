@@ -41,7 +41,7 @@ export interface LearningConversationMessage {
   explanation?: string
   timestamp: string
   /**
-   * Shadow / MedPrep: stored in `medprep_conversation_messages.metadata.shadowTurn`
+   * Shadow / AI Simulation: stored in `medprep_conversation_messages.metadata.shadowTurn`
    * and rebuilt on resume so doctor thought + DD align with this chat row.
    */
   shadowTurn?: {
@@ -69,7 +69,7 @@ export interface LearningSession {
   caseId: string
   disease: string
   studentId?: string
-  /** Backend Medprep conversation id (cuid). */
+  /** Backend AI Simulation conversation id (cuid). */
   conversationId?: string
   /** Number of conversation messages already POSTed to the backend (idempotent sync). */
   lastSyncedMessageCount?: number
@@ -720,7 +720,7 @@ Provide an educational response about this ${disease} case.`,
     return session
   }
 
-  /** @deprecated Learning sessions persist to MedPrep DB only — no browser storage. */
+  /** @deprecated Learning sessions persist to AI Simulation DB only — no browser storage. */
   private persistLocal(_session: LearningSession): void {
     // Intentionally empty: all learning state is stored in medprep_conversations (+ soap_notes).
   }
@@ -749,7 +749,7 @@ Provide an educational response about this ${disease} case.`,
   }
 
   /**
-   * Maps a Medprep session payload (from GET /medprep-ai/sessions/:id) into a LearningSession.
+   * Maps an AI Simulation session payload (from GET /medprep-ai/sessions/:id) into a LearningSession.
    */
   hydrateLearningSessionFromBackend(
     conv: any,

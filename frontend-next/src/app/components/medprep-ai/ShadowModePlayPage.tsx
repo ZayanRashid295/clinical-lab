@@ -3,7 +3,7 @@
 import { MedPrepSlugGate } from "./MedPrepSlugGate"
 import ShadowModeContent from "./shadow/shadow-mode-content"
 
-/** Active shadow simulation (case flow, replay, etc.). Landing lives at `/medprep-ai/shadow-mode`. */
+/** Active shadow simulation (case flow, replay, etc.). Landing lives at `/ai-simulation/shadow-mode`. */
 export function ShadowModePlayPage() {
   return (
     <MedPrepSlugGate slug="shadow-mode" modeLabel="Shadow Mode">

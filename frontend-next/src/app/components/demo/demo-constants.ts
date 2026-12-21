@@ -1,6 +1,6 @@
 /** Display names for demo copy (module labels in the UI). */
 export const AI_SIMULATION_MODULE = "AI Simulation";
-export const CLINICAL_LAB_MODULE = "Clinical Lab";
+export const CLINICAL_LAB_MODULE = "QBank";
 
 /** Intro slide — short feature lines (paired with icons in title hero). */
 export const DEMO_INTRO_FEATURES = [
@@ -13,7 +13,7 @@ export const DEMO_INTRO_FEATURES = [
     line: "AI encounters with coaching and SOAP feedback",
   },
   {
-    title: "Clinical Lab QBank",
+    title: "QBank",
     line: "High-yield MCQs, mocks, and progress analytics",
   },
 ] as const;
@@ -28,7 +28,7 @@ export const DEMO_MODES_HUB_UI_IMAGE = "/demo/medprepai-modes.png";
 /** Generate New Case / Browse Cases UI (dynamic case generation). */
 export const DEMO_CASE_GENERATION_UI_IMAGE = "/demo/case-generation-ui.png";
 
-/** Clinical Lab Create Test UI screenshot. */
+/** QBank Create Test UI screenshot. */
 export const DEMO_CLINICAL_LAB_CREATE_UI_IMAGE = "/demo/create-test-reference.png";
 
 /** Full image visible below header + demo player chrome */

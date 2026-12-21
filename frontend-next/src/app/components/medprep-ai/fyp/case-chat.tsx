@@ -268,7 +268,7 @@ export function CaseChat({
               variant: "generic",
               title: "Couldn't resume this session",
               description:
-                "We couldn't load your saved conversation. Check your connection, or the session may have expired or been removed. Try MedPrep home and open your case again from Resume or Practice.",
+                "We couldn't load your saved conversation. Check your connection, or the session may have expired or been removed. Try AI Simulation home and open your case again from Resume or Practice.",
             })
             return
           }

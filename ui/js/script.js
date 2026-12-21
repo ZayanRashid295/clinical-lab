@@ -1,5 +1,5 @@
 // ============================================================
-// MedPrepAI — shared interactions
+// UScorly — shared interactions
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

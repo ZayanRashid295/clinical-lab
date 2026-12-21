@@ -95,7 +95,7 @@ function PoolStat({
 export function ClinicalLabCreateTestSnapshot({ style }: { style?: CSSProperties }) {
   return (
     <SnapshotFrame
-      title="Clinical Lab · Create Test"
+      title="QBank · Create Test"
       titleClassName={MODE_SNAPSHOT_FRAME_TITLE}
       style={style}
       scale="large"
@@ -264,7 +264,7 @@ export function ClinicalLabCreateTestSnapshot({ style }: { style?: CSSProperties
 export function ClinicalLabSessionSnapshot({ style }: { style?: CSSProperties }) {
   return (
     <SnapshotFrame
-      title="Clinical Lab · Tutor mode session"
+      title="QBank · Tutor mode session"
       titleClassName={MODE_SNAPSHOT_FRAME_TITLE}
       style={style}
       scale="large"
@@ -331,7 +331,7 @@ export function ClinicalLabSessionSnapshot({ style }: { style?: CSSProperties })
 
 export function ClinicalLabPerformanceSnapshot({ style }: { style?: CSSProperties }) {
   return (
-    <SnapshotFrame title="Clinical Lab · Performance" style={style} scale="large">
+    <SnapshotFrame title="QBank · Performance" style={style} scale="large">
       <div
         className={cn(
           "grid grid-cols-3 gap-4 rounded-lg bg-zinc-950 p-4 sm:p-5 lg:p-6",

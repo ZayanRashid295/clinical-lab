@@ -480,7 +480,7 @@ export class MedprepAiService {
     const entitlements = await this.billingService.getUserEntitlementsMap(userId);
     if (!this.medprepAccessEnabled(entitlements)) {
       throw new ForbiddenException(
-        "MedPrepAI is not included in your subscription. Upgrade to unlock case practice.",
+        "AI Simulation is not included in your subscription. Upgrade to unlock case practice.",
       );
     }
     const policy = this.resolveMedprepModesPolicy(entitlements);
@@ -488,7 +488,7 @@ export class MedprepAiService {
     const slug = modeToSlug(mode);
     if (policy.allowedSlugs.size === 0) {
       throw new ForbiddenException(
-        "No MedPrep modes are enabled on your current subscription package.",
+        "No AI Simulation modes are enabled on your current subscription package.",
       );
     }
     if (!policy.allowedSlugs.has(slug)) {
@@ -531,7 +531,7 @@ export class MedprepAiService {
     }
   }
 
-  /** Student dashboard: limits + usage per MedPrep mode (slug = frontend route id). */
+  /** Student dashboard: limits + usage per AI Simulation mode (slug = frontend route id). */
   async getMyCaseLimitSummary(userId: string | undefined) {
     this.ensureUserId(userId);
     const entitlements = await this.billingService.getUserEntitlementsMap(userId!);

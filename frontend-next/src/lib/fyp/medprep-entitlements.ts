@@ -41,7 +41,7 @@ export function medprepSessionModeToSlug(
   return "let-me-drive";
 }
 
-/** Whether the user may open this MedPrep route slug (e.g. `qa` for Learning). */
+/** Whether the user may open this AI Simulation route slug (e.g. `qa` for Learning). */
 export function isMedprepSlugAllowed(
   entitlements: Record<string, unknown>,
   slug: string,

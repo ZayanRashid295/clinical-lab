@@ -362,7 +362,7 @@ export default function StudentDashboardPage() {
         <div className="w-full max-w-none space-y-1.5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
           <div className="flex items-start justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              MedPrepAI
+              UScorly
             </p>
             <div className="flex shrink-0 items-center gap-2">
               {loading && (
@@ -515,7 +515,7 @@ export default function StudentDashboardPage() {
           <AchievementsRecentUnlocks overview={achievementsOverview} />
         ) : null}
 
-        {/* MedPrep — resume active simulations */}
+        {/* AI Simulation — resume active simulations */}
         {(medprepSessionsLoading || activeMedprepSessions.length > 0) && (
           <section aria-labelledby="dash-medprep-resume-heading">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -527,7 +527,7 @@ export default function StudentDashboardPage() {
                   Resume clinical simulations
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Active MedPrepAI sessions—continue where you stopped
+                  Active AI Simulation sessions—continue where you stopped
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -547,7 +547,7 @@ export default function StudentDashboardPage() {
                   Sync sessions
                 </Button>
                 <Button variant="outline" size="sm" asChild>
-                  <Link href="/medprep-ai">MedPrep hub</Link>
+                  <Link href="/ai-simulation">AI Simulation hub</Link>
                 </Button>
               </div>
             </div>
@@ -868,15 +868,15 @@ export default function StudentDashboardPage() {
                 <Stethoscope className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="font-semibold text-slate-900 dark:text-white">MedPrepAI clinical simulations</p>
+                <p className="font-semibold text-slate-900 dark:text-white">AI Simulation cases</p>
                 <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
                   Practice, learning, shadow, and evaluation modes—access follows your plan.
                 </p>
               </div>
             </div>
             <Button asChild className="shrink-0">
-              <Link href="/medprep-ai">
-                Open MedPrep hub
+              <Link href="/ai-simulation">
+                Open AI Simulation hub
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>

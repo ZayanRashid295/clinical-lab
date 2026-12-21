@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seed dummy data across MedPrep (4 modes), dashboard, study, achievements,
+# Seed dummy data across AI Simulation (4 modes), dashboard, study, achievements,
 # community, study groups, and help/feedback.
 #
 # Usage:

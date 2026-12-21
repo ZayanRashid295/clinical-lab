@@ -56,7 +56,7 @@ export const SPLIT_HEADER = cn(
 /** Bump micro copy inside UI mock frames */
 export const SNAPSHOT_FRAME_TITLE = "text-base font-medium sm:text-lg";
 
-/** Slides 6–11: mode scenes + Clinical Lab — larger copy above visuals */
+/** Slides 6–11: mode scenes + QBank — larger copy above visuals */
 export const modeSlideType = {
   tag: "text-base font-bold uppercase tracking-[0.2em] sm:text-lg [&_svg]:!h-5 [&_svg]:!w-5 sm:[&_svg]:!h-5 sm:[&_svg]:!w-5",
   headline:

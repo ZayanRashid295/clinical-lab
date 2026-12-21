@@ -35,7 +35,7 @@ function caseIdFromPathname(pathname: string): string | null {
   return m ? decodeURIComponent(m[1]) : null
 }
 
-/** `/medprep-ai/case` supports `?mode=evaluation` (evaluation UX on practice route) — gate by evaluation entitlement in that case. */
+/** `/ai-simulation/case` supports `?mode=evaluation` (evaluation UX on practice route) — gate by evaluation entitlement in that case. */
 function PracticeCaseEntitlementGate({ children }: { children: ReactNode }) {
   const router = useRouter()
   if (!router.isReady) {
@@ -173,7 +173,7 @@ function CasePageInner() {
             <CardDescription>Open a case from Practice (Let me drive) to start a session.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/medprep-ai/let-me-drive">
+            <Link href="/ai-simulation/let-me-drive">
               <Button>
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to Practice
@@ -207,7 +207,7 @@ function CasePageInner() {
             <CardDescription>{error || "The requested case could not be found."}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/medprep-ai/let-me-drive">
+            <Link href="/ai-simulation/let-me-drive">
               <Button>
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to Practice

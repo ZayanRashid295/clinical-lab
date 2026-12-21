@@ -58,9 +58,9 @@ async function bootstrap() {
 
   // Swagger configuration
   const config = new DocumentBuilder()
-    .setTitle("MedPrepAI API")
+    .setTitle("UScorly API")
     .setDescription(
-      "MedPrepAI backend API with multi-file Prisma schema"
+      "UScorly backend API with multi-file Prisma schema"
     )
     .setVersion("1.0")
     .addBearerAuth()

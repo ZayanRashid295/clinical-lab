@@ -14,7 +14,7 @@ type MedPrepSlugGateProps = {
 };
 
 /**
- * Blocks MedPrep routes when the subscription omits `medprepai.access` or the mode slug in `medprepai.modes`.
+ * Blocks AI Simulation routes when the subscription omits `medprepai.access` or the mode slug in `medprepai.modes`.
  */
 export function MedPrepSlugGate({ slug, modeLabel, children }: MedPrepSlugGateProps) {
   const { entitlements, loading } = useBillingFeatures();
@@ -43,13 +43,13 @@ export function MedPrepSlugGate({ slug, modeLabel, children }: MedPrepSlugGatePr
         <div className="max-w-lg space-y-4 rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-xl font-semibold text-gray-900">
             {!hasMedprepModuleAccess
-              ? "MedPrepAI isn’t included on your current plan"
+              ? "AI Simulation isn’t included on your current plan"
               : `${modeLabel} isn’t included on your current plan`}
           </h1>
           <p className="text-sm leading-relaxed text-gray-600">
             {!hasMedprepModuleAccess
-              ? "Upgrade to unlock MedPrepAI modes and case practice."
-              : `Your subscription lists other MedPrep modes, but not ${modeLabel}. Choose an included mode from MedPrep home, or upgrade your plan.`}
+              ? "Upgrade to unlock AI Simulation modes and case practice."
+              : `Your subscription lists other AI Simulation modes, but not ${modeLabel}. Choose an included mode from AI Simulation home, or upgrade your plan.`}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <Link href="/billing">
@@ -57,8 +57,8 @@ export function MedPrepSlugGate({ slug, modeLabel, children }: MedPrepSlugGatePr
                 View plans and subscription
               </Button>
             </Link>
-            <Link href="/medprep-ai">
-              <Button variant="outline">MedPrep home</Button>
+            <Link href="/ai-simulation">
+              <Button variant="outline">AI Simulation home</Button>
             </Link>
           </div>
         </div>

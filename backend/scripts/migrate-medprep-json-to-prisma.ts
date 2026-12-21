@@ -228,12 +228,12 @@ async function main() {
     "medprep-migration-report.json"
   );
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2), "utf-8");
-  console.log("MedPrep migration complete:", report);
+  console.log("AI Simulation migration complete:", report);
 }
 
 main()
   .catch((error) => {
-    console.error("MedPrep migration failed:", error);
+    console.error("AI Simulation migration failed:", error);
     process.exitCode = 1;
   })
   .finally(async () => {

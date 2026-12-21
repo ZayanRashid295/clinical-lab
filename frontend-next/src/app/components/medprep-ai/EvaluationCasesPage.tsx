@@ -16,13 +16,13 @@ export function EvaluationCasesPage() {
             "Browse existing cases for AI evaluation. Get detailed scoring (A-F grades), feedback on question quality, and diagnostic reasoning assessment.",
           casePurpose: "evaluation",
           backToModeLabel: "Back to Evaluation Mode",
-          backToModeRoute: "/medprep-ai/evaluation-mode",
+          backToModeRoute: "/ai-simulation/evaluation-mode",
           routeForGeneratedCase: (caseId) =>
-            `/medprep-ai/evaluation-nurse-report?caseId=${caseId}&generated=true`,
+            `/ai-simulation/evaluation-nurse-report?caseId=${caseId}&generated=true`,
           routeForSelectedCase: (caseId) =>
-            `/medprep-ai/evaluation-nurse-report?caseId=${caseId}`,
+            `/ai-simulation/evaluation-nurse-report?caseId=${caseId}`,
           routeForChatbotGeneratedCase: (caseId) =>
-            `/medprep-ai/evaluation-nurse-report?caseId=${caseId}&generated=true`,
+            `/ai-simulation/evaluation-nurse-report?caseId=${caseId}&generated=true`,
           accent: {
             pageGradient: "bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-100",
             overlayGradient: "bg-gradient-to-r from-blue-400/20 to-indigo-400/20",

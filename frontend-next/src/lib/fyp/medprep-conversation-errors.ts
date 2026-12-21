@@ -92,7 +92,7 @@ export function mapConversationFailureToModal(error: unknown): ConversationBlock
       return {
         variant: "subscription",
         title: "Sign-in required",
-        description: "Please sign in again to continue using MedPrep.",
+        description: "Please sign in again to continue using UScorly.",
       }
     }
     return {

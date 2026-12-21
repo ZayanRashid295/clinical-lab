@@ -40,14 +40,14 @@ export class MedprepAiController {
   }
 
   @Get("modes")
-  @ApiOperation({ summary: "List MedPrep modes" })
+  @ApiOperation({ summary: "List AI Simulation modes" })
   getModes() {
     return this.medprepAiService.getModes();
   }
 
   @Get("me/case-limits")
   @ApiOperation({
-    summary: "Subscription case quotas vs usage per MedPrep mode",
+    summary: "Subscription case quotas vs usage per AI Simulation mode",
   })
   getMyCaseLimits(@Request() req: any) {
     return this.medprepAiService.getMyCaseLimitSummary(this.resolveUserId(req));
@@ -60,7 +60,7 @@ export class MedprepAiController {
   }
 
   @Get("sessions")
-  @ApiOperation({ summary: "List my MedPrep sessions" })
+  @ApiOperation({ summary: "List my AI Simulation sessions" })
   listSessions(
     @Request() req,
     @Query("mode") mode?: MedprepMode,

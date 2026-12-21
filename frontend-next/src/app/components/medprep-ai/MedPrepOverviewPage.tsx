@@ -234,7 +234,7 @@ export default function MedPrepOverviewPage() {
                 Clinical simulation
               </p>
               <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100">
-                MedPrepAI
+                AI Simulation
               </h1>
               <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
                 Pick how you want to work through cases—solo practice, guided
@@ -312,7 +312,7 @@ export default function MedPrepOverviewPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                    MedPrepAI isn&apos;t on your current plan
+                    AI Simulation isn&apos;t on your current plan
                   </h2>
                   <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     Upgrade to unlock simulations, case generation, and usage
@@ -472,7 +472,7 @@ export default function MedPrepOverviewPage() {
                     <div className="mt-auto flex flex-col gap-2 border-t border-slate-200/80 pt-6 dark:border-white/10">
                       {!linkDisabled ? (
                         <Link
-                          href={`/medprep-ai/${mode.id}`}
+                          href={`/ai-simulation/${mode.id}`}
                           className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition-all ${t.activeCta} ${t.activeCtaHover}`}
                         >
                           {mode.ctaLabel}

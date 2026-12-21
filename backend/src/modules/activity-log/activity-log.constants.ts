@@ -67,7 +67,7 @@ export const ACTIVITY_COMPONENT_LABELS: Record<string, string> = {
   user: "User Management",
   role: "Role Management",
   content: "Content",
-  medprep: "MedPrep AI",
+  medprep: "AI Simulation",
   mock_exam: "Mock Exam",
   question_report: "Question Report",
   admin: "Administration",

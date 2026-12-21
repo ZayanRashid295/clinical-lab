@@ -15,7 +15,7 @@ export function LandingPage2() {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>MedPrepAI — Exam preparation for FCPS-1 and MDMS/JCAT</title>
+        <title>UScorly — Exam preparation for FCPS-1 and MDMS/JCAT</title>
       </Head>
       <LenisScrollProvider>
         <MedPrepAILanding actions={homeActions} />
@@ -38,7 +38,7 @@ export function LandingPage2Program({ track }: { track: ExamTrack }) {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>{`${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} Medicine and Allied | MedPrepAI`}</title>
+        <title>{`${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} Medicine and Allied | UScorly`}</title>
       </Head>
       <LenisScrollProvider>
         <ProgramBrandLanding track={track} actions={programActions()} />

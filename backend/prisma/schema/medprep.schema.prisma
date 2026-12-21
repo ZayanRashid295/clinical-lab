@@ -1,4 +1,4 @@
-// MedPrep AI module schema
+// AI Simulation module schema
 // Stores clinical conversation sessions, diagnosis submissions, SOAP notes,
 // and AI hint usage telemetry for grading and analytics.
 
@@ -153,6 +153,6 @@ enum MedprepMode {
   PRACTICE
   LEARNING
   EVALUATION
-  /// AI doctor / shadow observation + replay (MedPrep route slug: shadow-mode)
+  /// AI doctor / shadow observation + replay (AI Simulation route slug: shadow-mode)
   SHADOW
 }

@@ -140,7 +140,7 @@ export function AuthScreen({
             <span className="mkt-auth-brand-mark">
               <img src={LOGO_ICON} alt="" width={22} height={22} />
             </span>
-            <span className="mkt-auth-brand-name">MedPrepAI</span>
+            <span className="mkt-auth-brand-name">UScorly</span>
           </Link>
 
           <h1 className="mkt-auth-card-title">
@@ -368,7 +368,7 @@ export function AuthScreen({
             </>
           ) : (
             <>
-              New to MedPrepAI?{" "}
+              New to UScorly?{" "}
               <button type="button" className="mkt-auth-link" onClick={() => goToView("signup")}>
                 Create an account
               </button>

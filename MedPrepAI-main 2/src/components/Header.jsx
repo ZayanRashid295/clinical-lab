@@ -16,8 +16,8 @@ export default function Header({ page, setPage }) {
     <header className="site-header">
       <nav>
         <button className="brand" onClick={() => go("home")}>
-          <span className="brand-mark"><img src={logo} alt="MedPrepAI" /></span>
-          MedPrepAI
+          <span className="brand-mark"><img src={logo} alt="UScorly" /></span>
+          UScorly
         </button>
 
         <div className="nav-links">

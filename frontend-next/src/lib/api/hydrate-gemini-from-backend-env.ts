@@ -1,7 +1,7 @@
 import fs from "fs"
 import path from "path"
 
-/** Mirrors other MedPrep `/pages/api/learning/*` routes: allow key from repo `backend/.env`. */
+/** Mirrors other AI Simulation `/pages/api/learning/*` routes: allow key from repo `backend/.env`. */
 export function hydrateGeminiApiKeyFromBackendEnv(): void {
   if (
     process.env.GOOGLE_API_KEY ||

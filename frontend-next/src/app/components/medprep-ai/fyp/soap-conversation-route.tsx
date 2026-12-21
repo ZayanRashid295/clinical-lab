@@ -152,7 +152,7 @@ export function SoapConversationRoute({ conversationId }: { conversationId: stri
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/medprep-ai/practice-cases">
+            <Link href="/ai-simulation/practice-cases">
               <Button>
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Practice Cases

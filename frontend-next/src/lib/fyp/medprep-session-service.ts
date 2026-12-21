@@ -48,11 +48,11 @@ class MedprepSessionService {
 
   getContinueUrl(session: MedprepSession): string {
     const caseId = session.caseId || "unknown"
-    if (session.mode === "LEARNING") return `/medprep-ai/learn/${encodeURIComponent(caseId)}?conversationId=${encodeURIComponent(session.id)}`
-    if (session.mode === "EVALUATION") return `/medprep-ai/evaluation?conversationId=${encodeURIComponent(session.id)}&caseId=${encodeURIComponent(caseId)}`
+    if (session.mode === "LEARNING") return `/ai-simulation/learn/${encodeURIComponent(caseId)}?conversationId=${encodeURIComponent(session.id)}`
+    if (session.mode === "EVALUATION") return `/ai-simulation/evaluation?conversationId=${encodeURIComponent(session.id)}&caseId=${encodeURIComponent(caseId)}`
     if (session.mode === "SHADOW")
-      return `/medprep-ai/shadow-play?conversationId=${encodeURIComponent(session.id)}&caseId=${encodeURIComponent(caseId)}`
-    return `/medprep-ai/case/${encodeURIComponent(caseId)}?conversationId=${encodeURIComponent(session.id)}`
+      return `/ai-simulation/shadow-play?conversationId=${encodeURIComponent(session.id)}&caseId=${encodeURIComponent(caseId)}`
+    return `/ai-simulation/case/${encodeURIComponent(caseId)}?conversationId=${encodeURIComponent(session.id)}`
   }
 }
 

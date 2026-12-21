@@ -23,7 +23,7 @@ function planFeatures(plan: BillingPlan): string[] {
   const features = Array.isArray(plan.featuresJson) ? plan.featuresJson : [];
   if (features.length > 0) return features.map((f) => f.name).slice(0, 8);
   return [
-    "Full MedPrepAI platform access",
+    "Full UScorly platform access",
     "AI patient simulations",
     "Progress tracking & analytics",
   ];

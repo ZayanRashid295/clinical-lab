@@ -31,7 +31,7 @@ export default function TestSession() {
   return (
     <>
       <Head>
-        <title>Test Session - MedPrepAI</title>
+        <title>Test Session - UScorly</title>
         <meta
           name="description"
           content="Take your test session"

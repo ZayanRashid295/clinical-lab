@@ -102,13 +102,13 @@ export function MedPrepConversationBlockedModal({
               >
                 Close
               </Button>
-              <Link href="/medprep-ai" className="block min-w-0" onClick={onClose}>
+              <Link href="/ai-simulation" className="block min-w-0" onClick={onClose}>
                 <Button
                   type="button"
                   variant="outline"
                   className="h-auto min-h-10 w-full whitespace-normal border-emerald-200 px-3 py-2.5 text-center text-emerald-800 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-200 dark:hover:bg-emerald-950/30"
                 >
-                  MedPrep home
+                  AI Simulation home
                 </Button>
               </Link>
               {(state.variant === "case_limit" || state.variant === "subscription") && (

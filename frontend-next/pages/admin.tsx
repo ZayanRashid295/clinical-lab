@@ -289,7 +289,7 @@ export default function AdminPage() {
   return (
     <>
       <Head>
-        <title>Administration - MedPrepAI</title>
+        <title>Administration - UScorly</title>
         <meta
           name="description"
           content="System administration and management"
@@ -297,7 +297,7 @@ export default function AdminPage() {
       </Head>
 
       <MenuSystem
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
         customContent={customContent}
         contentRegistry={appContentRegistry}
       />

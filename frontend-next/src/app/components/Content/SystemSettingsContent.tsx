@@ -30,7 +30,7 @@ export default function SystemSettingsContent() {
 
   const [settings, setSettings] = useState({
     // General Settings
-    appName: "MedPrepAI",
+    appName: "UScorly",
     appVersion: "2.1.0",
     timezone: "America/New_York",
     language: "en",

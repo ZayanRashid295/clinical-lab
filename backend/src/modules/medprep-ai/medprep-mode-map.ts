@@ -19,5 +19,5 @@ export function modeToSlug(mode: MedprepMode): string {
   return MEDPREP_MODE_TO_SLUG[mode];
 }
 
-/** Valid MedPrep route slugs from entitlement `items` arrays (strict allow-list). */
+/** Valid AI Simulation route slugs from entitlement `items` arrays (strict allow-list). */
 export const MEDPREP_ENTITLEMENT_SLUGS = new Set(Object.keys(MEDPREP_SLUG_TO_MODE));

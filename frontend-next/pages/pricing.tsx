@@ -5,7 +5,7 @@ import PricingPage from "../src/app/components/Billing/PricingPage";
 const Page: NextPage = () => (
   <>
     <Head>
-      <title>Pricing - MedPrepAI</title>
+      <title>Pricing - UScorly</title>
     </Head>
     <PricingPage />
   </>

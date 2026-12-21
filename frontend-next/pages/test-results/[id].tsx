@@ -39,10 +39,10 @@ export default function TestResults() {
   return (
     <>
       <Head>
-        <title>Test Results - MedPrepAI</title>
+        <title>Test Results - UScorly</title>
         <meta name="description" content="View your test results" />
       </Head>
-      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="MedPrepAI" customContent={customContent} />
+      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="UScorly" customContent={customContent} />
     </>
   );
 }

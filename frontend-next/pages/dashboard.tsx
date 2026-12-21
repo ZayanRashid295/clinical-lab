@@ -35,7 +35,7 @@ function DashboardContent() {
   return (
     <>
       <Head>
-        <title>Dashboard - MedPrepAI</title>
+        <title>Dashboard - UScorly</title>
         <meta name="description" content="Main dashboard with key metrics and insights" />
       </Head>
 
@@ -61,7 +61,7 @@ function DashboardContent() {
         </div>
       )}
 
-      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="MedPrepAI" />
+      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="UScorly" />
     </>
   );
 }

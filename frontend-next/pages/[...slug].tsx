@@ -83,7 +83,7 @@ export default function CatchAllPage() {
   const pageTitle =
     (menuItem?.label ? t(menuItem.label) : "") ||
     (hasContentRegistry ? "Content Available" : "Page Under Construction");
-  const fullTitle = pageTitle === "MedPrepAI" ? pageTitle : `${pageTitle} - MedPrepAI`;
+  const fullTitle = pageTitle === "UScorly" ? pageTitle : `${pageTitle} - UScorly`;
   const menuId =
     menuItem?.id || (hasContentRegistry ? currentPath : "under-construction");
 
@@ -103,7 +103,7 @@ export default function CatchAllPage() {
 
       <MenuSystem
         contentRegistry={contentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
         customContent={
           menuId === "under-construction"
             ? {

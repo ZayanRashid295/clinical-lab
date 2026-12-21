@@ -1,6 +1,6 @@
 # Hero sequence frames
 
-Cinematic scroll-scrub frames for the MedPrepAI landing hero.
+Cinematic scroll-scrub frames for the UScorly landing hero.
 
 ## Replace with production assets
 

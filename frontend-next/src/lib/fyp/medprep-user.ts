@@ -1,5 +1,5 @@
 /**
- * FYP MedPrep CaseChat expects this User shape. Map from clinical auth when needed.
+ * FYP AI Simulation CaseChat expects this User shape. Map from clinical auth when needed.
  */
 export interface User {
   id: string
@@ -23,7 +23,7 @@ export function getClinicalUserId(clinicalUser: unknown): string | null {
 }
 
 /**
- * MedPrep session POST must not run before auth hydrates (same issue as PracticeCaseRoutePage).
+ * AI Simulation session POST must not run before auth hydrates (same issue as PracticeCaseRoutePage).
  * Polls the getter until a non-anonymous id exists or maxMs elapses.
  */
 export async function waitForClinicalUserId(

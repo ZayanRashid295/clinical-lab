@@ -20,11 +20,11 @@ export function LearningModePage() {
           highlight3Subtitle: "Detailed explanations",
           startLabel: "Start Learning",
           startingLabel: "Starting Learning...",
-          startRoute: "/medprep-ai/learn-cases",
+          startRoute: "/ai-simulation/learn-cases",
           directStartSuccessRoute: (caseId, specialty) =>
-            `/medprep-ai/learn/${caseId}?specialty=${specialty}&generated=true`,
+            `/ai-simulation/learn/${caseId}?specialty=${specialty}&generated=true`,
           directStartFallbackRoute: (caseId, specialty) =>
-            `/medprep-ai/learn/${caseId}?specialty=${specialty}`,
+            `/ai-simulation/learn/${caseId}?specialty=${specialty}`,
           accent: {
             pageGradient: "bg-gradient-to-br from-emerald-50 via-teal-50 to-green-100",
             overlayGradient: "bg-gradient-to-r from-green-400/20 to-teal-400/20",

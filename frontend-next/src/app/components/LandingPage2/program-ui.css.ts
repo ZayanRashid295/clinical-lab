@@ -1,7 +1,7 @@
 /** Scoped clinical program-page styles (ported from ui/css/style.css). */
 export const PROGRAM_UI_CSS = `
 /* ============================================================
-   MedPrepAI — Design tokens
+   UScorly — Design tokens
    A clinical-exam aesthetic: chart-navy, ECG-teal, mono data type.
    ============================================================ */
 .program-ui{

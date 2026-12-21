@@ -34,10 +34,10 @@ export default function Billing() {
   return (
     <>
       <Head>
-        <title>Billing - MedPrepAI</title>
+        <title>Billing - UScorly</title>
         <meta name="description" content="Manage your subscription, payment method, and invoices" />
       </Head>
-      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="MedPrepAI" customContent={customContent} />
+      <MenuSystem contentRegistry={appContentRegistry} applicationTitle="UScorly" customContent={customContent} />
     </>
   );
 }

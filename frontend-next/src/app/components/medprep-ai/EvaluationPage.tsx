@@ -654,7 +654,7 @@ function EvaluationPageContent({
     setCurrentUserId(user?.id ? String(user.id) : "anonymous")
   }, [])
 
-  // Handle URL parameters for evaluation mode (FYP logic; Pages Router + optional MedPrep embed)
+  // Handle URL parameters for evaluation mode (FYP logic; Pages Router + optional AI Simulation embed)
   useEffect(() => {
     if (!router.isReady) return
     if (hasResumedFromSession) return

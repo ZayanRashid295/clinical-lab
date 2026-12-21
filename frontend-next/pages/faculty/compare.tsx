@@ -10,7 +10,7 @@ export default function FacultyCompareRoute() {
         <title>Compare students — Faculty</title>
       </Head>
       <FacultyGate>
-        <FacultyLayout title="Compare students" subtitle="Side-by-side MedPrep metrics">
+        <FacultyLayout title="Compare students" subtitle="Side-by-side AI Simulation metrics">
           <FacultyComparePage />
         </FacultyLayout>
       </FacultyGate>

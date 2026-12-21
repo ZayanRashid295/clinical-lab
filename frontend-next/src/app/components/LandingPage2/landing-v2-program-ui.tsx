@@ -457,7 +457,7 @@ export function DemoModal({
           <span className="brand-mark" aria-hidden>
             <img src={LOGO_ICON} alt="" />
           </span>
-          <span style={{ fontFamily: "Georgia, serif", fontWeight: 600 }}>MedPrepAI</span>
+          <span style={{ fontFamily: "Georgia, serif", fontWeight: 600 }}>UScorly</span>
         </div>
         <DemoLeadFormFields
           badge={badge}

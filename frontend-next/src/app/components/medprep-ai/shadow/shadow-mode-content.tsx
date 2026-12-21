@@ -194,7 +194,7 @@ export default function ShadowModeContent({
     });
   }, []);
 
-  /** Follow-up finished: mark COMPLETED in MedPrep so the case leaves “Resume a session”. */
+  /** Follow-up finished: mark COMPLETED in AI Simulation so the case leaves “Resume a session”. */
   const handleFinalizeShadowCase = useCallback(async () => {
     const latest = latestSessionForMedprepSyncRef.current ?? currentSession;
     if (!latest?.conversationId) return;
@@ -400,13 +400,13 @@ export default function ShadowModeContent({
           newSession.conversationId = created.conversationId;
         } else {
           console.warn(
-            "[Shadow] Register MedPrep session failed:",
+            "[Shadow] Register AI Simulation session failed:",
             created.status,
             created.message,
           );
           setError(
             created.status === 403
-              ? "Your plan does not allow saving this Shadow session, or MedPrep access was denied."
+              ? "Your plan does not allow saving this Shadow session, or AI Simulation access was denied."
               : `Could not save session to the server: ${created.message}`,
           );
         }
@@ -433,7 +433,7 @@ export default function ShadowModeContent({
   };
 
   const handleBackToSelection = () => {
-    void router.push("/medprep-ai/shadow-cases");
+    void router.push("/ai-simulation/shadow-cases");
   };
 
   const handleStartSimulation = async () => {
@@ -580,7 +580,7 @@ export default function ShadowModeContent({
     reset();
     
     setShowIncompleteCasePopup(false);
-    void router.push("/medprep-ai/shadow-cases");
+    void router.push("/ai-simulation/shadow-cases");
   };
   const generateNurseReport = async (medicalCase: any) => {
     setIsGeneratingNurseReport(true);
@@ -663,13 +663,13 @@ export default function ShadowModeContent({
           newSession.conversationId = created.conversationId;
         } else {
           console.warn(
-            "[Shadow] Register MedPrep session failed:",
+            "[Shadow] Register AI Simulation session failed:",
             created.status,
             created.message,
           );
           setError(
             created.status === 403
-              ? "Your plan does not allow saving this Shadow session, or MedPrep access was denied."
+              ? "Your plan does not allow saving this Shadow session, or AI Simulation access was denied."
               : `Could not save session to the server: ${created.message}`,
           );
         }
@@ -790,13 +790,13 @@ export default function ShadowModeContent({
                 );
               } else if (!created.ok) {
                 console.warn(
-                  "[Shadow] MedPrep session create (nurse step) failed:",
+                  "[Shadow] AI Simulation session create (nurse step) failed:",
                   created.status,
                   created.message,
                 );
                 setError(
                   created.status === 403
-                    ? "Your plan does not allow saving this Shadow session, or MedPrep access was denied."
+                    ? "Your plan does not allow saving this Shadow session, or AI Simulation access was denied."
                     : `Could not save session to the server: ${created.message}`,
                 );
               }
@@ -832,7 +832,7 @@ export default function ShadowModeContent({
     const caseId = typeof router.query.caseId === "string" ? router.query.caseId : undefined;
     if (caseId) return;
     if (hasIncompleteCase()) return;
-    void router.replace("/medprep-ai/shadow-cases");
+    void router.replace("/ai-simulation/shadow-cases");
   }, [router, router.isReady, router.query.caseId, viewMode, hasIncompleteCase]);
 
   // Check for incomplete cases on component mount AND auto-restore if coming from learning interface
@@ -972,7 +972,7 @@ export default function ShadowModeContent({
           <div className="text-center space-y-4 mb-8">
             <button
               type="button"
-              onClick={() => void router.push("/medprep-ai/shadow-cases")}
+              onClick={() => void router.push("/ai-simulation/shadow-cases")}
               className="text-blue-600 hover:text-blue-700 font-medium flex items-center gap-2"
             >
               ← Back to Options

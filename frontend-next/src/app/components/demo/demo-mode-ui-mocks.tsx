@@ -38,7 +38,7 @@ function MockSidebar({ active }: { active: ActiveMode }) {
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-hidden p-1 sm:p-1.5">
         <span className="px-1 text-xl font-bold uppercase tracking-wider text-red-300/50 sm:text-2xl">
-          MedPrepAI
+          AI Simulation
         </span>
         {SIDEBAR_MODES.map((m) => (
           <span

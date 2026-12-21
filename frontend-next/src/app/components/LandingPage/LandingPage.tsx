@@ -176,7 +176,7 @@ function HowItWorksSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Workflow"
-          title="How MedPrepAI works"
+          title="How UScorly works"
           description="A clear path from first login to confident patient encounters."
         />
         <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -244,7 +244,7 @@ function TestimonialsSection() {
         <SectionHeading
           eyebrow="Testimonials"
           title="Trusted by learners and educators"
-          description="See why programs adopt MedPrepAI for scalable clinical skills training."
+          description="See why programs adopt UScorly for scalable clinical skills training."
         />
         <div className="mt-14 grid gap-6 md:grid-cols-3">
           {TESTIMONIALS.map((t) => (
@@ -462,7 +462,7 @@ export function LandingPage() {
               Ready to practice like a doctor?
             </h2>
             <p className="mt-4 text-lg text-slate-300">
-              Join students and institutions using MedPrepAI for safer, smarter
+              Join students and institutions using UScorly for safer, smarter
               clinical training.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">

@@ -1,5 +1,5 @@
 /**
- * In-memory persistence for MedPrep practice/learning API routes.
+ * In-memory persistence for AI Simulation practice/learning API routes.
  * Survives for the lifetime of the Node dev server process (resets on restart).
  */
 export type MedprepMessageRole = "STUDENT" | "PATIENT" | "DOCTOR"

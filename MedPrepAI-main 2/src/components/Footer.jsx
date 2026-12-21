@@ -6,8 +6,8 @@ export default function Footer({ setPage }) {
       <div className="footer-grid">
         <div>
           <div className="footer-brand">
-            <span className="brand-mark"><img src={logo} alt="MedPrepAI" /></span>
-            <strong style={{ fontFamily: "Georgia, serif" }}>MedPrepAI</strong>
+            <span className="brand-mark"><img src={logo} alt="UScorly" /></span>
+            <strong style={{ fontFamily: "Georgia, serif" }}>UScorly</strong>
           </div>
           <p style={{ color: "var(--slate)", fontSize: "0.88rem", lineHeight: 1.7, maxWidth: 320 }}>
             Postgraduate medical examination preparation for FCPS-1 and JCAT (MDMS). Every option explained. Built for clinical excellence.
@@ -25,7 +25,7 @@ export default function Footer({ setPage }) {
         </div>
       </div>
       <div className="footer-bottom">
-        © 2026 MedPrepAI. All rights reserved. · Trusted for FCPS-1 & JCAT Preparation · Pakistan
+        © 2026 UScorly. All rights reserved. · Trusted for FCPS-1 & JCAT Preparation · Pakistan
       </div>
     </footer>
   );

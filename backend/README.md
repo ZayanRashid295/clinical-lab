@@ -1,6 +1,6 @@
-# MedPrepAI Backend API
+# UScorly Backend API
 
-Backend API for MedPrepAI — clinical education, case practice, and AI tutoring — built with NestJS, Prisma, and Swagger.
+Backend API for UScorly — clinical education, case practice, and AI tutoring — built with NestJS, Prisma, and Swagger.
 
 ## 🚀 Features
 

@@ -158,7 +158,7 @@ export function DemoLeadFormFields({
   return (
     <form onSubmit={onSubmit}>
       <h3 className="modal-title">
-        Complete the form to explore MedPrepAI&apos;s {badge} demo
+        Complete the form to explore UScorly&apos;s {badge} demo
       </h3>
       {error ? (
         <p style={{ color: "#c23b3b", marginBottom: 12, fontSize: "0.9rem" }}>{error}</p>

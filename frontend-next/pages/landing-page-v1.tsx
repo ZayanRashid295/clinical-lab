@@ -6,7 +6,7 @@ export default function LandingPageV1Route() {
   return (
     <>
       <Head>
-        <title>MedPrepAI</title>
+        <title>UScorly</title>
       </Head>
       <LandingPage />
     </>

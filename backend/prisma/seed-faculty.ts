@@ -11,7 +11,7 @@ import {
 } from "@prisma/client";
 import { ChatRole } from "@prisma/client";
 
-const INSTITUTION_NAME = "MedPrep Clinical College";
+const INSTITUTION_NAME = "UScorly Clinical College";
 const EMAIL_DOMAIN = "clinicallab.test";
 
 export async function seedFaculty(prisma: PrismaClient) {
@@ -23,14 +23,14 @@ export async function seedFaculty(prisma: PrismaClient) {
       emailDomains: [EMAIL_DOMAIN],
       requireInstitutionMatch: false,
       isActive: true,
-      description: "Demo institution for MedPrepAI faculty dashboard",
+      description: "Demo institution for UScorly faculty dashboard",
     },
     create: {
       name: INSTITUTION_NAME,
       emailDomains: [EMAIL_DOMAIN],
       requireInstitutionMatch: false,
       isActive: true,
-      description: "Demo institution for MedPrepAI faculty dashboard",
+      description: "Demo institution for UScorly faculty dashboard",
       email: `admin@${EMAIL_DOMAIN}`,
     },
   });
@@ -265,7 +265,7 @@ export async function seedFaculty(prisma: PrismaClient) {
   });
 
   const welcomePreview =
-    "Welcome to MedPrep Clinical College. Reach out anytime about assignments or cases.";
+    "Welcome to UScorly Clinical College. Reach out anytime about assignments or cases.";
   const dueLabel = dueAt.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -355,7 +355,7 @@ export async function seedFaculty(prisma: PrismaClient) {
               {
                 senderId: facultyUser.id,
                 content:
-                  "Welcome to MedPrep Clinical College. Reach out anytime about assignments or cases.",
+                  "Welcome to UScorly Clinical College. Reach out anytime about assignments or cases.",
               },
               ...(student.email === "student@clinicallab.test"
                 ? [

@@ -8,7 +8,7 @@ import AdaptiveLayout from "./Layout/AdaptiveLayout";
 import ContentRenderer from "./Content/ContentRenderer";
 import { APP_DISPLAY_NAME } from "../../app/config/brand";
 
-/** Registry keys are pathnames only. Router `routeChangeComplete` passes `?query` which would break lookups and fall back to parent paths (e.g. `/medprep-ai`). */
+/** Registry keys are pathnames only. Router `routeChangeComplete` passes `?query` which would break lookups and fall back to parent paths (e.g. `/ai-simulation`). */
 function pathWithoutQueryAndHash(path: string): string {
   if (!path) return "/";
   let s = path;

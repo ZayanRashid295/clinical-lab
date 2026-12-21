@@ -84,7 +84,7 @@ const METRIC_LABEL: Record<AchievementMetric, string> = {
   AI_TUTOR_MESSAGES: "AI tutor",
   STUDY_TASKS_COMPLETED: "Planner tasks",
   STUDY_GROUP_POSTS: "Study groups",
-  MEDPREP_CONVERSATIONS: "MedPrep cases",
+  MEDPREP_CONVERSATIONS: "AI Simulation cases",
   QUESTION_REPORTS_SUBMITTED: "Question reports",
   FEEDBACK_TICKETS_SUBMITTED: "Feedback tickets",
   MOCK_EXAMS_COMPLETED: "Mock exams completed",

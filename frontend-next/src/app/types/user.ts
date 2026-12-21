@@ -40,7 +40,7 @@ export interface Role {
   updatedAt: string;
 }
 
-/** Roles seeded for MedPrepAI (education). */
+/** Roles seeded for UScorly (education). */
 export type AppUserRole =
   | "SUPERADMIN"
   | "ADMIN"

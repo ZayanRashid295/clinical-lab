@@ -176,40 +176,40 @@ export const appContentRegistry: ContentRegistry = {
     "/study": () => <StudyIndexPage />,
     "/study-planner": () => <StudyPlannerPage />,
 
-    // MedPrepAI learning modes
-    "/medprep-ai": () => <MedPrepOverviewPage />,
-    "/medprep-ai/let-me-drive": () => <LetMeDriveModePage />,
-    "/medprep-ai/practice-mode": () => <LetMeDriveModePage />,
-    "/medprep-ai/practice-cases": () => <PracticeCasesPage />,
-    "/medprep-ai/practice-nurse-report": () => <PracticeNurseReportPage />,
-    "/medprep-ai/qa": () => <QaModePage />,
-    "/medprep-ai/learning-mode": () => <LearningModePage />,
-    "/medprep-ai/learn-cases": () => <LearnCasesPage />,
-    "/medprep-ai/learning-nurse-report": () => <LearningNurseReportPage />,
-    "/medprep-ai/evaluation-mode": () => <EvaluationModePage />,
-    "/medprep-ai/evaluation-cases": () => <EvaluationCasesPage />,
-    "/medprep-ai/evaluation-nurse-report": () => <EvaluationNurseReportPage />,
-    "/medprep-ai/evaluation": () => (
+    // UScorly learning modes
+    "/ai-simulation": () => <MedPrepOverviewPage />,
+    "/ai-simulation/let-me-drive": () => <LetMeDriveModePage />,
+    "/ai-simulation/practice-mode": () => <LetMeDriveModePage />,
+    "/ai-simulation/practice-cases": () => <PracticeCasesPage />,
+    "/ai-simulation/practice-nurse-report": () => <PracticeNurseReportPage />,
+    "/ai-simulation/qa": () => <QaModePage />,
+    "/ai-simulation/learning-mode": () => <LearningModePage />,
+    "/ai-simulation/learn-cases": () => <LearnCasesPage />,
+    "/ai-simulation/learning-nurse-report": () => <LearningNurseReportPage />,
+    "/ai-simulation/evaluation-mode": () => <EvaluationModePage />,
+    "/ai-simulation/evaluation-cases": () => <EvaluationCasesPage />,
+    "/ai-simulation/evaluation-nurse-report": () => <EvaluationNurseReportPage />,
+    "/ai-simulation/evaluation": () => (
       <MedPrepSlugGate slug="ai-evaluation" modeLabel="AI Evaluation Mode">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <EvaluationPage initialCopilotMode={false} embedInAppShell skipExternalRedirects />
         </div>
       </MedPrepSlugGate>
     ),
-    "/medprep-ai/case": () => (
+    "/ai-simulation/case": () => (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <PracticeCaseRoutePage />
       </div>
     ),
-    "/medprep-ai/learn": () => (
+    "/ai-simulation/learn": () => (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <LearningCaseRoutePage />
       </div>
     ),
-    "/medprep-ai/ai-evaluation": () => <EvaluationModePage />,
-    "/medprep-ai/shadow-mode": () => <ShadowModePage />,
-    "/medprep-ai/shadow-cases": () => <ShadowCasesPage />,
-    "/medprep-ai/shadow-play": () => <ShadowModePlayPage />,
+    "/ai-simulation/ai-evaluation": () => <EvaluationModePage />,
+    "/ai-simulation/shadow-mode": () => <ShadowModePage />,
+    "/ai-simulation/shadow-cases": () => <ShadowCasesPage />,
+    "/ai-simulation/shadow-play": () => <ShadowModePlayPage />,
 
     "/test-creation": () => <StudyCreateTestPage />,
     "/test-creation/new": () => <StudyCreateTestPage />,

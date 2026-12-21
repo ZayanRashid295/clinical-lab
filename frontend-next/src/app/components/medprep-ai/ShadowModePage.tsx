@@ -21,13 +21,13 @@ export function ShadowModePage() {
           highlight3Subtitle: "Step through the encounter",
           startLabel: "Start Shadow Mode",
           startingLabel: "Opening Shadow Mode...",
-          startRoute: "/medprep-ai/shadow-cases",
+          startRoute: "/ai-simulation/shadow-cases",
           topIcon: Eye,
           highlightIcons: [Eye, Brain, History],
           directStartSuccessRoute: (caseId, specialty) =>
-            `/medprep-ai/shadow-play?caseId=${encodeURIComponent(caseId)}&specialty=${encodeURIComponent(specialty)}&generated=true`,
+            `/ai-simulation/shadow-play?caseId=${encodeURIComponent(caseId)}&specialty=${encodeURIComponent(specialty)}&generated=true`,
           directStartFallbackRoute: (caseId, specialty) =>
-            `/medprep-ai/shadow-play?caseId=${encodeURIComponent(caseId)}&specialty=${encodeURIComponent(specialty)}`,
+            `/ai-simulation/shadow-play?caseId=${encodeURIComponent(caseId)}&specialty=${encodeURIComponent(specialty)}`,
           accent: {
             pageGradient: "bg-gradient-to-br from-slate-50 via-zinc-50 to-slate-100",
             overlayGradient: "bg-gradient-to-r from-slate-400/15 to-zinc-500/15",

@@ -13,7 +13,7 @@ export default function CTASection({
       <div className="wrap">
         {image && (
           <div className="cta-preview">
-            <ZoomableImage src={image} alt={imageAlt || "MedPrepAI preview"} />
+            <ZoomableImage src={image} alt={imageAlt || "UScorly preview"} />
           </div>
         )}
         <span className="eyebrow center">Start Preparing</span>

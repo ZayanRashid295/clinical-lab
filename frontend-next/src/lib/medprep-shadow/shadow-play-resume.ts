@@ -35,7 +35,7 @@ export function applyShadowZustandPhaseFromMetadata(convMetadata: unknown): void
 }
 
 /**
- * When `/medprep-ai/shadow-play` has `conversationId` + `caseId`, load that SHADOW row and build UI state.
+ * When `/ai-simulation/shadow-play` has `conversationId` + `caseId`, load that SHADOW row and build UI state.
  * Restores follow-up phase, initial-session snapshot, and follow-up-only transcript from metadata.
  */
 export async function tryResumeShadowPlayFromUrl(opts: {

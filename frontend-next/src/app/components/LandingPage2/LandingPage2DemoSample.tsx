@@ -34,7 +34,7 @@ export function LandingPage2DemoSample({ track = "fcps" }: { track?: ExamTrack }
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>{`Sample questions — ${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} | MedPrepAI`}</title>
+        <title>{`Sample questions — ${track === "jcat" ? "MDMS/JCAT" : "FCPS-1"} | UScorly`}</title>
       </Head>
       <SampleInner track={track} />
     </MarketingThemeShell>

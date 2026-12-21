@@ -62,7 +62,7 @@ export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="dark:border-white/10 dark:bg-white/5">
           <CardHeader>
-            <CardTitle className="text-lg">MedPrep sessions</CardTitle>
+            <CardTitle className="text-lg">AI Simulation sessions</CardTitle>
           </CardHeader>
           <CardContent className="max-h-96 space-y-2 overflow-y-auto">
             {(data?.sessions ?? []).map((s: any) => (

@@ -24,7 +24,7 @@ export type DemoSceneDef = {
   notes: string;
 };
 
-/** ~113s: platform (2 modules) → AI Simulation (hub, case gen, 4 modes) → Clinical Lab → CTA */
+/** ~113s: platform (2 modules) → AI Simulation (hub, case gen, 4 modes) → QBank → CTA */
 export const DEMO_SCENES: DemoSceneDef[] = [
   {
     id: "title",
@@ -32,7 +32,7 @@ export const DEMO_SCENES: DemoSceneDef[] = [
     duration: 9000,
     Component: TitleScene,
     notes:
-      "Full-bleed intro with hero photo, ideal for open-house projection. MedPrepAI is one platform: AI Simulation (four modes) plus Clinical Lab (MCQs). Press H to hide chrome for a clean fullscreen slide.",
+      "Full-bleed intro with hero photo, ideal for open-house projection. UScorly is one platform: AI Simulation (four modes) plus QBank (MCQs). Press H to hide chrome for a clean fullscreen slide.",
   },
   {
     id: "problem",
@@ -40,7 +40,7 @@ export const DEMO_SCENES: DemoSceneDef[] = [
     duration: 7000,
     Component: ProblemScene,
     notes:
-      "Students need bedside reps and board-style MCQs, but tools are fragmented. Faculty can't scale observation across simulations and question banks. MedPrepAI unifies both under one login.",
+      "Students need bedside reps and board-style MCQs, but tools are fragmented. Faculty can't scale observation across simulations and question banks. UScorly unifies both under one login.",
   },
   {
     id: "platform",
@@ -48,7 +48,7 @@ export const DEMO_SCENES: DemoSceneDef[] = [
     duration: 9000,
     Component: PlatformOverviewScene,
     notes:
-      "Show the two pillars: AI Simulation (four simulation modes with AI patients and OSCE rubrics). Clinical Lab (Create Test, question pools, tutor/timed modes, and performance analytics). Same institution, same dashboard.",
+      "Show the two pillars: AI Simulation (four simulation modes with AI patients and OSCE rubrics). QBank (Create Test, question pools, tutor/timed modes, and performance analytics). Same institution, same dashboard.",
   },
   {
     id: "medprep-hub",
@@ -56,7 +56,7 @@ export const DEMO_SCENES: DemoSceneDef[] = [
     duration: 9000,
     Component: ModesHubScene,
     notes:
-      "Inside the AI Simulation module, learners pick Practice, Learning, AI Evaluation, or Shadow, the same four cards they see on /medprep-ai. Resume sessions appear above the mode grid.",
+      "Inside the AI Simulation module, learners pick Practice, Learning, AI Evaluation, or Shadow, the same four cards they see on /ai-simulation. Resume sessions appear above the mode grid.",
   },
   {
     id: "case-generation",
@@ -100,15 +100,15 @@ export const DEMO_SCENES: DemoSceneDef[] = [
   },
   {
     id: "clinical-lab-create",
-    title: "Clinical Lab · Create Test",
+    title: "QBank · Create Test",
     duration: 9000,
     Component: ClinicalLabCreateTestScene,
     notes:
-      "Clinical Lab is the QBank module. Create Test lets students pick tutor or timed mode, filter unused/incorrect/marked pools, and select systems and topics (cardiovascular, neuro, and more), then generate a custom block.",
+      "QBank is the question-bank module. Create Test lets students pick tutor or timed mode, filter unused/incorrect/marked pools, and select systems and topics (cardiovascular, neuro, and more), then generate a custom block.",
   },
   {
     id: "clinical-lab-session",
-    title: "Clinical Lab · MCQs",
+    title: "QBank · MCQs",
     duration: 9000,
     Component: ClinicalLabSessionScene,
     notes:

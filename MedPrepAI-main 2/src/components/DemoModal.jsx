@@ -8,9 +8,9 @@ export default function DemoModal({ badge, onClose }) {
         <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         <div className="modal-brand">
           <span className="brand-mark" />
-          <span style={{ fontFamily: "Georgia, serif", fontWeight: 600 }}>MedPrepAI</span>
+          <span style={{ fontFamily: "Georgia, serif", fontWeight: 600 }}>UScorly</span>
         </div>
-        <h3 className="modal-title">Complete the form to explore MedPrepAI's {badge} demo</h3>
+        <h3 className="modal-title">Complete the form to explore UScorly's {badge} demo</h3>
 
         <div className="field-row">
           <label className="field">First Name <span className="required">*</span><input /></label>

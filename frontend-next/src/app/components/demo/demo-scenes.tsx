@@ -219,7 +219,7 @@ export function PlatformOverviewScene() {
             )}
             style={anim("demo-fade-up", 700)}
           >
-            {AI_SIMULATION_MODULE} for encounters. Clinical Lab for high-yield MCQs with shared login,
+            {AI_SIMULATION_MODULE} for encounters. QBank for high-yield MCQs with shared login,
             institution, and analytics.
           </p>
         </div>
@@ -363,7 +363,7 @@ export function ClinicalLabCreateTestScene() {
   return (
     <ModeSceneLayout
       tagIcon={FlaskConical}
-      tagLabel="Clinical Lab module"
+      tagLabel="QBank module"
       headline="Build the perfect block"
       description="Create custom MCQ tests from systems and topics. Filter by unused, incorrect, or marked questions. Tutor mode for explanations or timed mode for exam pace."
       bullets={[
@@ -380,7 +380,7 @@ export function ClinicalLabSessionScene() {
   return (
     <ModeSceneLayout
       tagIcon={BookOpen}
-      tagLabel="Clinical Lab · QBank"
+      tagLabel="QBank"
       headline="High yield MCQs with feedback"
       description="Run tests in the question generator with instant tutor feedback, mark questions for review, and track accuracy by system on your performance dashboard."
       bullets={[
@@ -473,7 +473,7 @@ export function CtaScene() {
       <GlowBurst delayMs={400} />
       <WordReveal text="Train cases and MCQs" baseDelay={300} gradientFrom={2} />
       <p className={cn("mt-4 max-w-2xl text-center", demoType.bodyMuted, demoTheme.muted)} style={anim("demo-fade-up", 900)}>
-        {AI_SIMULATION_MODULE} for encounters · Clinical Lab for boards, one subscription, one dashboard.
+        {AI_SIMULATION_MODULE} for encounters · QBank for boards, one subscription, one dashboard.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3" style={anim("demo-fade-up", 1100)}>
         <span className={cn("rounded-lg", demoType.pill, demoTheme.pillPrimary)}>{AI_SIMULATION_MODULE}</span>

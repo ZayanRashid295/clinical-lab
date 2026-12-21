@@ -135,7 +135,7 @@
   transform: scaleX(1) rotate(-90deg);
 }
 
-/* Semantic surfaces for MedPrep and other large surfaces (incremental adoption). */
+/* Semantic surfaces for AI Simulation and other large surfaces (incremental adoption). */
 .medprep-app-shell {
   background-color: var(--app-bg);
   color: var(--app-text);

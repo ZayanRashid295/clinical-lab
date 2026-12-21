@@ -20,11 +20,11 @@ export function EvaluationModePage() {
           highlight3Subtitle: "Personalized suggestions",
           startLabel: "Start Evaluation",
           startingLabel: "Starting Evaluation...",
-          startRoute: "/medprep-ai/evaluation-cases",
+          startRoute: "/ai-simulation/evaluation-cases",
           directStartSuccessRoute: (caseId, specialty) =>
-            `/medprep-ai/evaluation?caseId=${caseId}&specialty=${specialty}&generated=true`,
+            `/ai-simulation/evaluation?caseId=${caseId}&specialty=${specialty}&generated=true`,
           directStartFallbackRoute: (caseId, specialty) =>
-            `/medprep-ai/evaluation?caseId=${caseId}&specialty=${specialty}`,
+            `/ai-simulation/evaluation?caseId=${caseId}&specialty=${specialty}`,
           accent: {
             pageGradient: "bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-100",
             overlayGradient: "bg-gradient-to-r from-blue-400/20 to-indigo-400/20",

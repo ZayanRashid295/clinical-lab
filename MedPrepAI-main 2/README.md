@@ -1,4 +1,4 @@
-# MedPrepAI — v2 file structure, asset table & merge guide
+# UScorly — v2 file structure, asset table & merge guide
 
 This update adds, per your latest instructions:
 1. Dedicated (non-shared) images for FCPS-1 and JCAT (MDMS)

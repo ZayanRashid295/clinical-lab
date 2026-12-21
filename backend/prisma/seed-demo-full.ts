@@ -1,8 +1,8 @@
 /**
- * Full demo / dummy data for MedPrepAI + Clinical Lab learner features.
+ * Full demo / dummy data for UScorly + QBank learner features.
  *
  * Populates (for the primary student by default):
- * - All 4 MedPrep modes (Practice, Learning, Evaluation, Shadow)
+ * - All 4 AI Simulation modes (Practice, Learning, Evaluation, Shadow)
  * - Dashboard stats (QBank papers, answered questions, study plan progress)
  * - Study (study tasks)
  * - Achievements (unlocks + points + streak)
@@ -140,7 +140,7 @@ async function cleanupDemoData(prisma: PrismaClient, userId: string) {
 }
 
 async function seedMedPrepAllModes(prisma: PrismaClient, userId: string) {
-  console.log("   🩺 MedPrep AI — 4 modes…");
+  console.log("   🩺 AI Simulation — 4 modes…");
 
   const modes: {
     mode: MedprepMode;
@@ -493,7 +493,7 @@ async function seedAchievementsAndGamification(
       },
       {
         amount: 75,
-        reason: "MedPrep case completed",
+        reason: "AI Simulation case completed",
         source: "MEDPREP",
       },
       {
@@ -526,7 +526,7 @@ async function seedCommunity(
       ],
     },
     {
-      title: `${DEMO_PREFIX} MedPrep Practice vs Learning mode`,
+      title: `${DEMO_PREFIX} AI Simulation Practice vs Learning mode`,
       body: "When do you switch from Learning to Practice for clerkship prep?",
       replies: [
         "Learning until I can hit 70% on hints-off cases, then Practice for speed.",
@@ -587,9 +587,9 @@ async function seedStudyGroupsDemo(
       color: "bg-primary-600",
     },
     {
-      name: `${DEMO_PREFIX} MedPrep case club`,
+      name: `${DEMO_PREFIX} AI Simulation case club`,
       description: "Debrief AI cases together after Practice and Shadow sessions.",
-      category: "MedPrep",
+      category: "AI Simulation",
       icon: "🩺",
       color: "bg-emerald-500",
     },
@@ -644,7 +644,7 @@ async function seedStudyGroupsDemo(
         data: {
           groupId: group.id,
           authorId: memberIds[0],
-          body: "Aiming for 40 questions/day and one MedPrep case in Practice mode.",
+          body: "Aiming for 40 questions/day and one AI Simulation case in Practice mode.",
         },
       });
     }
@@ -728,7 +728,7 @@ async function seedStudyTaskDemo(prisma: PrismaClient, userId: string) {
     data: {
       studyPlanId: plan.id,
       userId,
-      title: `${DEMO_PREFIX} MedPrep Practice case debrief`,
+      title: `${DEMO_PREFIX} AI Simulation Practice case debrief`,
       description: "Review SOAP feedback from demo chest pain case",
       type: "REVIEW",
       scheduledFor: daysAgo(-1),
@@ -833,7 +833,7 @@ export async function seedDemoFull(
   });
   if (demoConvoCount > 0 && !reset) {
     console.log(
-      `   ⏭ MedPrep demo already present (${demoConvoCount} sessions). Use --reset to replace.`,
+      `   ⏭ AI Simulation demo already present (${demoConvoCount} sessions). Use --reset to replace.`,
     );
   } else {
     await seedMedPrepAllModes(prisma, student.id);
@@ -865,7 +865,7 @@ export async function seedDemoFull(
 
   console.log("\n✅ Full demo seed complete.");
   console.log(`   Log in as: ${email} / password123`);
-  console.log("   Look for [Demo] labels in MedPrep, discussions, groups, and feedback.\n");
+  console.log("   Look for [Demo] labels in AI Simulation, discussions, groups, and feedback.\n");
 }
 
 async function main() {

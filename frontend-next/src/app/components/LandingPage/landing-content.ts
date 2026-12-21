@@ -75,7 +75,7 @@ export const TESTIMONIALS = [
     quote:
       "We assigned COPD and cardiology cases across the cohort and tracked completion in one dashboard.",
     name: "Course director",
-    role: "MedPrep Clinical College",
+    role: "UScorly Clinical College",
   },
   {
     quote:
@@ -87,12 +87,12 @@ export const TESTIMONIALS = [
 
 export const FAQ_ITEMS = [
   {
-    q: "What is MedPrepAI?",
-    a: "MedPrepAI is an AI-powered clinical education platform for medical students and institutions. Practice interviews, shadow expert reasoning, complete assignments, and receive OSCE-style feedback.",
+    q: "What is UScorly?",
+    a: "UScorly is an AI-powered clinical education platform for medical students and institutions. Practice interviews, shadow expert reasoning, complete assignments, and receive OSCE-style feedback.",
   },
   {
     q: "Do I need an institution email?",
-    a: "Students can sign up individually. If your school uses MedPrepAI, sign in with your institution email to unlock faculty assignments, cases, and messaging.",
+    a: "Students can sign up individually. If your school uses UScorly, sign in with your institution email to unlock faculty assignments, cases, and messaging.",
   },
   {
     q: "Is there a free trial?",

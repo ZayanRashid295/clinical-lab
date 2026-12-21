@@ -112,7 +112,7 @@ const PILLAR_CARDS = [
 ];
 
 const FAQ_DATA = [
-  { q: "Which examinations does MedPrepAI cover?", a: "MedPrepAI currently covers FCPS-1 (Medicine & Allied) and JCAT (MDMS) (Medicine & Allied). Both programmes are specialty-focused and designed for postgraduate candidates in Pakistan." },
+  { q: "Which examinations does UScorly cover?", a: "UScorly currently covers FCPS-1 (Medicine & Allied) and JCAT (MDMS) (Medicine & Allied). Both programmes are specialty-focused and designed for postgraduate candidates in Pakistan." },
   { q: "What does 'Every Option Explained' mean?", a: "For every MCQ, we provide a detailed explanation not only for the correct answer but for each incorrect option as well. This method builds genuine conceptual understanding rather than encouraging surface-level memorisation." },
   { q: "How many questions are available in the question bank?", a: "The question bank contains over 3,000 options-explained questions, all set at exam-level difficulty and covering the complete syllabus for both FCPS-1 and JCAT (MDMS)." },
   { q: "Is a free trial available?", a: "Yes. You may access a curated selection of questions from both the FCPS-1 and JCAT tracks at no cost before committing to a full subscription plan." },
@@ -331,7 +331,7 @@ export default function Home({ setPage }) {
             padding: "6px 14px", borderRadius: 100, marginBottom: 28,
           }}>
             <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--teal)" }} />
-            MedPrepAI
+            UScorly
           </span>
           <h1 className="hp-hero-title">We Make Complex Stuff Easier to Understand</h1>
           <p className="hp-hero-subtitle" style={{ color: "var(--slate)", maxWidth: 560, margin: "0 auto 40px", lineHeight: 1.7 }}>
@@ -394,7 +394,7 @@ export default function Home({ setPage }) {
           <div style={{ textAlign: "center", marginBottom: 56 }}>
             <SectionEyebrow center>Our Distinction</SectionEyebrow>
             <h2 className="hp-section-title" style={{ fontSize: "2.4rem", margin: "0 auto 14px", maxWidth: 640 }}>
-              What Sets <span style={{ color: "var(--teal)" }}>MedPrepAI</span> Apart
+              What Sets <span style={{ color: "var(--teal)" }}>UScorly</span> Apart
             </h2>
             <p style={{ color: "var(--slate)", fontSize: "1.02rem", maxWidth: 560, margin: "0 auto" }}>
               Built to make the hard parts clear.
@@ -448,7 +448,7 @@ export default function Home({ setPage }) {
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "80px 32px" }}>
           <div style={{ textAlign: "center", marginBottom: 56 }}>
             <SectionEyebrow center>Preparation Workflow</SectionEyebrow>
-            <h2 className="hp-section-title" style={{ fontSize: "2.4rem", margin: "0 auto 14px" }}>How <span style={{ color: "var(--teal)" }}>MedPrepAI</span> Works</h2>
+            <h2 className="hp-section-title" style={{ fontSize: "2.4rem", margin: "0 auto 14px" }}>How <span style={{ color: "var(--teal)" }}>UScorly</span> Works</h2>
             <p style={{ color: "var(--slate)", fontSize: "1.02rem", maxWidth: 500, margin: "0 auto" }}>
               A clear, structured path from your first login to confident examination performance.
             </p>

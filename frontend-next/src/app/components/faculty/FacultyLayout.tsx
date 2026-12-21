@@ -49,7 +49,7 @@ export function FacultyLayout({
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950/80 lg:flex">
         <div className="border-b border-slate-200 px-5 py-6 dark:border-white/10">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-            MedPrepAI
+            UScorly
           </p>
           <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
             Faculty Workspace

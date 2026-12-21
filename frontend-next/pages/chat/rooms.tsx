@@ -31,7 +31,7 @@ export default function ChatRooms() {
   return (
     <>
       <Head>
-        <title>Chat Rooms - MedPrepAI</title>
+        <title>Chat Rooms - UScorly</title>
         <meta
           name="description"
           content="Manage chat conversations and messages"
@@ -40,7 +40,7 @@ export default function ChatRooms() {
 
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

@@ -26,11 +26,11 @@ export default function AssignmentsPage() {
   return (
     <>
       <Head>
-        <title>Assignments - MedPrepAI</title>
+        <title>Assignments - UScorly</title>
       </Head>
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

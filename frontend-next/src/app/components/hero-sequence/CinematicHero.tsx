@@ -37,7 +37,7 @@ export function CinematicHero({
   layout = "brand",
   className = "",
   sectionId = "home",
-  ariaLabel = "MedPrepAI brand introduction",
+  ariaLabel = "UScorly brand introduction",
   scrollHeightVh = HERO_SEQUENCE.scrollHeightVh,
 }: CinematicHeroProps) {
   const sectionRef = useRef<HTMLElement>(null);

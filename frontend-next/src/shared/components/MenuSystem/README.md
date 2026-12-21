@@ -87,7 +87,7 @@ function App() {
     <MenuSystem
       contentRegistry={transportationContentRegistry}
       customDashboard={TransportationDashboard}
-      applicationTitle="MedPrepAI"
+      applicationTitle="UScorly"
     />
   );
 }

@@ -139,7 +139,7 @@ function LogoBadge({ size = 34 }: { size?: number }) {
         flexShrink: 0,
       }}
     >
-      <img src={logoIcon} alt="MedPrepAI" style={{ width: "62%", height: "62%", objectFit: "contain" }} />
+      <img src={logoIcon} alt="UScorly" style={{ width: "62%", height: "62%", objectFit: "contain" }} />
     </div>
   );
 }
@@ -507,7 +507,7 @@ export function LandingV2Chrome({
             onClick={closeMobile}
             style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: "1.0625rem", color: T.ink, textDecoration: "none" }}
           >
-            <LogoBadge size={32} /> MedPrepAI
+            <LogoBadge size={32} /> UScorly
           </Link>
 
           <div className="nav-desktop" style={{ display: "flex", gap: 28, fontSize: "1rem", alignItems: "center" }}>
@@ -620,7 +620,7 @@ export function LandingV2Chrome({
             <div>
               <div className="lp-footer-brand" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, color: "var(--mkt-text)", fontSize: "1.0625rem" }}>
                 <LogoBadge size={28} />
-                MedPrepAI
+                UScorly
               </div>
               <p style={{ fontSize: "1rem", maxWidth: 360, color: "var(--mkt-footer-muted)", lineHeight: 1.65 }}>
                 {footerBlurb}
@@ -685,7 +685,7 @@ export function LandingV2Chrome({
               color: "var(--mkt-footer-dim)",
             }}
           >
-            <span>© 2026 MedPrepAI. All rights reserved.</span>
+            <span>© 2026 UScorly. All rights reserved.</span>
             <span>{footerBottomNote}</span>
           </div>
         </Container>

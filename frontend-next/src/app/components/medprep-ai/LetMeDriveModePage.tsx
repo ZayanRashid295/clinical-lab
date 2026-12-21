@@ -20,11 +20,11 @@ export function LetMeDriveModePage() {
           highlight3Subtitle: "Develop clinical abilities",
           startLabel: "Start Practice",
           startingLabel: "Starting Practice...",
-          startRoute: "/medprep-ai/practice-cases",
+          startRoute: "/ai-simulation/practice-cases",
           directStartSuccessRoute: (caseId, specialty) =>
-            `/medprep-ai/practice-nurse-report?caseId=${caseId}&specialty=${specialty}&generated=true`,
+            `/ai-simulation/practice-nurse-report?caseId=${caseId}&specialty=${specialty}&generated=true`,
           directStartFallbackRoute: (caseId, specialty) =>
-            `/medprep-ai/practice-nurse-report?caseId=${caseId}&specialty=${specialty}`,
+            `/ai-simulation/practice-nurse-report?caseId=${caseId}&specialty=${specialty}`,
           accent: {
             pageGradient: "bg-gradient-to-br from-primary-50 via-primary-100/80 to-primary-100",
             overlayGradient: "bg-gradient-to-r from-primary-400/20 to-primary-600/15",

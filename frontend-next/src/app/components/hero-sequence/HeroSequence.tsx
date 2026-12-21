@@ -181,7 +181,7 @@ export function HeroSequence({
         ref={canvasRef}
         className="hero-sequence-canvas"
         role="img"
-        aria-label="Decorative MedPrepAI brand animation"
+        aria-label="Decorative UScorly brand animation"
       />
     </div>
   );

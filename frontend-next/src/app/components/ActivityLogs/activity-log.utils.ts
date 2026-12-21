@@ -72,7 +72,7 @@ const COMPONENT_META: Record<string, ComponentMeta> = {
     dotClass: "bg-teal-500",
   },
   medprep: {
-    label: "MedPrep AI",
+    label: "AI Simulation",
     icon: GraduationCap,
     badgeClass: "bg-rose-100 text-rose-900 border-rose-200",
     dotClass: "bg-rose-500",

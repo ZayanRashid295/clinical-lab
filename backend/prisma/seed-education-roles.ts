@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 
-/** Canonical roles for MedPrepAI (education). */
+/** Canonical roles for UScorly (education). */
 export const EDUCATION_ROLE_NAMES = [
   "SUPERADMIN",
   "ADMIN",

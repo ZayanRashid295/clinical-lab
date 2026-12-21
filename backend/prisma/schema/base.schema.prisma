@@ -42,7 +42,7 @@ model User {
   // LMS module
   questionPapers QuestionPaper[]
 
-  // MedPrep AI module
+  // AI Simulation module
   medprepConversations      MedprepConversation[]
   medprepDiagnosisSubmissions MedprepDiagnosisSubmission[]
   medprepSoapNotes          MedprepSoapNote[]

@@ -19,7 +19,7 @@ export function LandingFooter({ onLogin, onSignup }: LandingFooterProps) {
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600">
                 <Stethoscope className="h-5 w-5 text-white" />
               </div>
-              <span className="text-lg font-bold text-white">MedPrepAI</span>
+              <span className="text-lg font-bold text-white">UScorly</span>
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
               AI-powered clinical training for students and institutions. Practice
@@ -81,7 +81,7 @@ export function LandingFooter({ onLogin, onSignup }: LandingFooterProps) {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-500 sm:flex-row">
-          <p>&copy; {year} MedPrepAI. All rights reserved.</p>
+          <p>&copy; {year} UScorly. All rights reserved.</p>
           <p>Built for medical education · HIPAA-aware architecture</p>
         </div>
       </div>

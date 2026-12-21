@@ -37,6 +37,9 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/login", destination: "/", permanent: true },
+      // Module renamed MedPrepAI → AI Simulation; keep old links working.
+      { source: "/medprep-ai", destination: "/ai-simulation", permanent: true },
+      { source: "/medprep-ai/:path*", destination: "/ai-simulation/:path*", permanent: true },
     ];
   },
   typescript: {

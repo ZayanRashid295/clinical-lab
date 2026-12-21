@@ -1,6 +1,6 @@
 export const FAQS = {
   home: [
-    { q: "Which examinations does MedPrepAI cover?", a: "MedPrepAI currently covers FCPS-1 (Medicine & Allied) and JCAT (MDMS) (Medicine & Allied). Both programmes are specialty-focused and designed for postgraduate candidates in Pakistan." },
+    { q: "Which examinations does UScorly cover?", a: "UScorly currently covers FCPS-1 (Medicine & Allied) and JCAT (MDMS) (Medicine & Allied). Both programmes are specialty-focused and designed for postgraduate candidates in Pakistan." },
     { q: "What does 'Every Option Explained' mean?", a: "Each MCQ includes reasoning for every answer choice, not just the correct one, so you understand why the wrong options are wrong too." },
     { q: "How many questions are available in the question bank?", a: "Each track — FCPS-1 and JCAT (MDMS) — includes 3,000+ questions written at or above real exam difficulty." },
     { q: "Is a free trial available?", a: "Yes. Tap \"View Demo\" on either track page and fill in the short form to get instant access to a sample set of questions." },

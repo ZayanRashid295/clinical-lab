@@ -38,7 +38,7 @@ const TESTIMONIALS = [
 ];
 
 const FAQ_DATA = [
-  { q: "What is MedPrepAI?", a: "MedPrepAI is an AI-powered exam preparation platform. We combine scenario-based question banks with full option-level explanations and performance analytics — so you understand the material, not just the answers." },
+  { q: "What is UScorly?", a: "UScorly is an AI-powered exam preparation platform. We combine scenario-based question banks with full option-level explanations and performance analytics — so you understand the material, not just the answers." },
   { q: "What does 'Every Option Explained' mean?", a: "For every question, we explain not only the correct answer but each incorrect option as well. You learn why something is wrong — not just what to pick." },
   { q: "How many questions are available?", a: "Our question banks contain over 3,000 fully explained questions, all set at exam-level difficulty and organised by subject and topic." },
   { q: "Is a free trial available?", a: "Yes. You can access a curated selection of sample questions at no cost before committing to a full subscription plan." },
@@ -92,12 +92,12 @@ export function MedPrepCinematicBody({
         </div>
       </CinematicSection>
 
-      <CinematicSection id="why-us" theme="distinction" align="left" ariaLabel="What sets MedPrepAI apart">
+      <CinematicSection id="why-us" theme="distinction" align="left" ariaLabel="What sets UScorly apart">
         <CinematicSectionHead
           kicker="Our Distinction"
           title={
             <>
-              What Sets <span>MedPrepAI</span> Apart
+              What Sets <span>UScorly</span> Apart
             </>
           }
           lead="Four reasons learners switch — and stay."
@@ -112,12 +112,12 @@ export function MedPrepCinematicBody({
         </div>
       </CinematicSection>
 
-      <CinematicSection id="how-it-works" theme="workflow" align="left" ariaLabel="How MedPrepAI works">
+      <CinematicSection id="how-it-works" theme="workflow" align="left" ariaLabel="How UScorly works">
         <CinematicSectionHead
           kicker="Preparation Workflow"
           title={
             <>
-              How <span>MedPrepAI</span> Works
+              How <span>UScorly</span> Works
             </>
           }
           lead="Four steps from sign-up to exam-day confidence."

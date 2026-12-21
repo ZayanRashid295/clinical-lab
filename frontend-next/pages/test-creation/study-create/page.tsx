@@ -31,7 +31,7 @@ export default function StudyCreateTestPage() {
   return (
     <>
       <Head>
-        <title>Study Create Test - MedPrepAI</title>
+        <title>Study Create Test - UScorly</title>
         <meta
           name="description"
           content="Create custom tests with configurable parameters"
@@ -40,7 +40,7 @@ export default function StudyCreateTestPage() {
 
       <MenuSystem
         contentRegistry={appContentRegistry}
-        applicationTitle="MedPrepAI"
+        applicationTitle="UScorly"
       />
     </>
   );

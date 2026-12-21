@@ -1,5 +1,5 @@
 /**
- * MedPrepAI — database-backed persistence (via Nest `/medprep-ai/*` through Next API proxies).
+ * UScorly — database-backed persistence (via Nest `/ai-simulation/*` through Next API proxies).
  * All modes share `medprep_conversations`, messages, SOAP notes, diagnosis, and hint sessions.
  */
 

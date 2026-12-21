@@ -37,7 +37,7 @@ export function FacultyComparePage() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        Select up to 8 students to compare MedPrep completion and scores.
+        Select up to 8 students to compare AI Simulation completion and scores.
       </p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {students.map((s) => (

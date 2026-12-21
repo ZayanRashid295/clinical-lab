@@ -10,10 +10,10 @@ export function EvaluationNurseReportPage() {
         config={{
           modeLabel: "AI Evaluation Mode",
           backLabel: "Back to Evaluation Cases",
-          backRoute: "/medprep-ai/evaluation-cases",
+          backRoute: "/ai-simulation/evaluation-cases",
           startRoute: (caseId, options) => {
             const generatedSuffix = options?.generated ? "&generated=true" : ""
-            return `/medprep-ai/evaluation?mode=evaluation&caseId=${caseId}${generatedSuffix}`
+            return `/ai-simulation/evaluation?mode=evaluation&caseId=${caseId}${generatedSuffix}`
           },
           startButtonLabel: "Begin Evaluation",
           startingButtonLabel: "Starting Evaluation...",

@@ -30,7 +30,7 @@ export default function Users() {
   return (
     <MenuSystem
       contentRegistry={appContentRegistry}
-      applicationTitle="MedPrepAI"
+      applicationTitle="UScorly"
     />
   );
 }

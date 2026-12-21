@@ -326,7 +326,7 @@ export function SOAPNoteEditor({ conversation, medicalCase, student }: SOAPNoteE
     setIsFinishingConsultation(true)
     try {
       await markConsultationComplete(grading?.overallGrade)
-      router.push("/medprep-ai/practice-cases")
+      router.push("/ai-simulation/practice-cases")
     } catch (finishErr) {
       setError(
         finishErr instanceof Error
@@ -540,7 +540,7 @@ export function SOAPNoteEditor({ conversation, medicalCase, student }: SOAPNoteE
                   if (window.history.length > 1) {
                     router.back()
                   } else {
-                    router.push("/medprep-ai/practice-cases")
+                    router.push("/ai-simulation/practice-cases")
                   }
                 }}
               >

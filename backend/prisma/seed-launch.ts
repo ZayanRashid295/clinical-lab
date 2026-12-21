@@ -224,11 +224,11 @@ async function seedAchievements(prisma: PrismaClient) {
       threshold: 20,
       metric: "STUDY_GROUP_POSTS",
     },
-    // MedPrep AI
+    // AI Simulation
     {
       code: "MEDPREP_FIRST_CASE",
       title: "White Coat",
-      description: "Start your first MedPrep clinical case.",
+      description: "Start your first AI Simulation clinical case.",
       category: "MASTERY",
       icon: "🩺",
       points: 15,
@@ -238,7 +238,7 @@ async function seedAchievements(prisma: PrismaClient) {
     {
       code: "MEDPREP_CASE_LOAD",
       title: "Case Load",
-      description: "Engage with 15 MedPrep cases.",
+      description: "Engage with 15 AI Simulation cases.",
       category: "MASTERY",
       icon: "📋",
       points: 75,

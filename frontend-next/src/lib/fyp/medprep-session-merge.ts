@@ -1,5 +1,5 @@
 /**
- * Shared MedPrep session helpers (Practice / Learning / Evaluation / Shadow).
+ * Shared AI Simulation session helpers (Practice / Learning / Evaluation / Shadow).
  * Keeps `conversationId` stable when child components merge partial session updates.
  */
 export type SessionWithConversationId = { conversationId?: string }

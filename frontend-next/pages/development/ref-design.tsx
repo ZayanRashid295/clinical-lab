@@ -6,7 +6,7 @@ export default function RefDesignPage() {
   return (
     <MenuSystem
       contentRegistry={appContentRegistry}
-      applicationTitle="MedPrepAI"
+      applicationTitle="UScorly"
     />
   );
 }

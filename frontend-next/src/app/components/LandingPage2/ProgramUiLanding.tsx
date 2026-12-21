@@ -328,7 +328,7 @@ export function ProgramUiLanding({
   return (
     <div className="program-ui" ref={setRootEl}>
       <Head>
-        <title>{`${p.badge} Preparation | MedPrepAI`}</title>
+        <title>{`${p.badge} Preparation | UScorly`}</title>
         <meta
           name="description"
           content={`Scenario-based ${p.badge} QBank with 3,000+ exam-level questions, full option-level explanations, and live performance analytics.`}
@@ -357,7 +357,7 @@ export function ProgramUiLanding({
         <div className="container nav-inner">
           <Link href="/landing-page" className="brand" onClick={() => setMobileOpen(false)}>
             <BrandMark />
-            <span className="brand-name">MedPrepAI</span>
+            <span className="brand-name">UScorly</span>
           </Link>
 
           <nav className={`main-nav${mobileOpen ? " is-open" : ""}`} id="mainNav">
@@ -664,7 +664,7 @@ export function ProgramUiLanding({
           <div className="footer-brand">
             <span className="brand">
               <BrandMark size={28} />
-              <span className="brand-name">MedPrepAI</span>
+              <span className="brand-name">UScorly</span>
             </span>
             <p>
               Postgraduate medical examination preparation for FCPS-1 and MDMS/ JCAT. Every option explained. Built for
@@ -718,7 +718,7 @@ export function ProgramUiLanding({
             </ul>
           </div>
         </div>
-        <div className="footer-bottom container">© 2026 MedPrepAI. All rights reserved.</div>
+        <div className="footer-bottom container">© 2026 UScorly. All rights reserved.</div>
       </footer>
     </div>
   );

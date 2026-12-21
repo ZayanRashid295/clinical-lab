@@ -118,7 +118,7 @@ export function userFacingApiMessage(
     return "That isn’t available on your account.";
   }
 
-  // MedPrep / quotas
+  // AI Simulation / quotas
   if (/no case quota/i.test(lower)) {
     return "You’ve used your case quota for this mode. Upgrade your plan or try again later.";
   }

@@ -25,7 +25,7 @@ export type CreateShadowMedprepSessionResult =
   | { ok: false; status: number; message: string }
 
 /**
- * Creates (or resumes) an ACTIVE SHADOW MedPrep row via Next `/api/conversations` → Nest `POST /medprep-ai/sessions`.
+ * Creates (or resumes) an ACTIVE SHADOW AI Simulation row via Next `/api/conversations` → Nest `POST /medprep-ai/sessions`.
  * Always stringifies `caseId` so numeric/generated ids match MySQL and the API contract.
  */
 export async function createShadowMedprepSession(opts: {
@@ -340,7 +340,7 @@ export function buildShadowTurnSnapshotUpToIndex(
   return { thoughts, diagnosis }
 }
 
-/** Rebuild manual Back/Next history from a resumed MedPrep transcript. */
+/** Rebuild manual Back/Next history from a resumed AI Simulation transcript. */
 export function buildManualConversationStatesFromSession(
   session: LearningSession,
   opts?: { skipEmptyInitialState?: boolean },
@@ -869,7 +869,7 @@ function collapseAdjacentDuplicateMessages(messages: unknown[]): unknown[] {
   return out
 }
 
-/** Maps MedPrep `messages` from GET session → shadow `LearningSession.conversation` (doctor/patient/student). */
+/** Maps AI Simulation `messages` from GET session → shadow `LearningSession.conversation` (doctor/patient/student). */
 export function mapMedprepApiMessagesToShadowConversation(
   rawMessages: unknown[],
 ): LearningConversationMessage[] {
@@ -991,7 +991,7 @@ export async function appendShadowMedprepConversationMessages(opts: {
     if (!msgRes.ok) {
       const errText = await msgRes.text().catch(() => "")
       if (process.env.NODE_ENV === "development") {
-        console.warn("[Shadow] MedPrep message append failed:", msgRes.status, errText.slice(0, 240))
+        console.warn("[Shadow] AI Simulation message append failed:", msgRes.status, errText.slice(0, 240))
       }
       break
     }
@@ -1095,7 +1095,7 @@ export async function patchShadowMedprepConversationProgress(opts: {
   if (!res.ok) {
     const err = await res.text().catch(() => "")
     if (process.env.NODE_ENV === "development") {
-      console.warn("[Shadow] MedPrep session sync failed:", res.status, err)
+      console.warn("[Shadow] AI Simulation session sync failed:", res.status, err)
     }
     return
   }

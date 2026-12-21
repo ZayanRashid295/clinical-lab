@@ -10,7 +10,7 @@ export type MarkdownVariant =
   | "default"
   | "assistant"
   | "muted"
-  /** MedPrep / brand-primary tinted panels. */
+  /** AI Simulation / brand-primary tinted panels. */
   | "primary"
   | "bubbleIncoming"
   | "bubbleMine"
