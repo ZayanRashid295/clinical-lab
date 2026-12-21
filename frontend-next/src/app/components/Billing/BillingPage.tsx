@@ -25,19 +25,13 @@ import { CreditCard, FileText, Receipt, Sparkles, Wallet, X, Crown } from "lucid
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
 
-const SECTION_CARD = cn(
-  "rounded-2xl border p-6 shadow-sm",
-  APP_GLASS_CARD,
-  "bg-white/90 dark:bg-white/5"
-);
+const SECTION_CARD = cn("rounded-xl border p-6", APP_GLASS_CARD);
 
-const HERO_SECTION = cn(
-  "relative overflow-hidden rounded-2xl border p-6 shadow-md",
-  APP_GLASS_CARD,
-  "border-primary/35 bg-gradient-to-br from-primary/[0.12] via-white/95 to-white/90",
-  "dark:from-primary/20 dark:via-white/[0.07] dark:to-white/[0.04]",
-  "dark:border-primary/40 shadow-primary/10"
-);
+const HERO_SECTION = cn("relative rounded-xl border p-6", APP_GLASS_CARD);
+
+/** Neutral figure box inside the plan card. */
+const FIGURE_BOX =
+  "rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-elevated)] p-3 dark:bg-white/5";
 
 function SectionTitle({
   icon: Icon,
@@ -49,10 +43,10 @@ function SectionTitle({
   iconClassName?: string;
 }) {
   return (
-    <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-foreground">
+    <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-[color:var(--app-text)]">
       <span
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary dark:bg-primary/25",
+          "flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]",
           iconClassName
         )}
       >
@@ -235,11 +229,7 @@ export default function BillingPage() {
   }
 
   return (
-    <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "relative space-y-6 overflow-hidden")}>
-      <div
-        className="pointer-events-none absolute -top-20 right-0 h-64 w-64 rounded-full bg-primary/10 blur-3xl dark:bg-primary/15"
-        aria-hidden
-      />
+    <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")}>
 
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -250,27 +240,24 @@ export default function BillingPage() {
         </div>
         <Link
           href="/pricing"
-          className="inline-flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary/15 dark:border-primary/35 dark:bg-primary/15 dark:text-primary-200 dark:hover:bg-primary/20"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3.5 text-sm font-medium text-[color:var(--app-text)] transition-colors hover:bg-[color:var(--app-elevated)]"
         >
           <Sparkles className="h-4 w-4" />
           View all plans
         </Link>
       </div>
 
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
       {/* Current plan */}
-      <section className={HERO_SECTION}>
-        <div
-          className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/20 blur-2xl"
-          aria-hidden
-        />
+      <section className={cn(HERO_SECTION, "xl:col-span-2")}>
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
               <Crown className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Current Plan</h2>
-              <p className="mt-1 text-2xl font-bold text-foreground">{sub?.plan?.name ?? "Free"}</p>
+              <h2 className="text-sm font-medium text-[color:var(--app-muted)]">Current plan</h2>
+              <p className="mt-0.5 text-2xl font-semibold tracking-tight">{sub?.plan?.name ?? "Free"}</p>
               {sub && statusBadge(sub.status)}
             </div>
           </div>
@@ -306,8 +293,8 @@ export default function BillingPage() {
         )}
 
         {summary?.promotion && (
-          <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-primary/30 dark:bg-primary/10">
-            <p className="text-sm font-semibold text-primary dark:text-primary-200">Active promotion</p>
+          <div className={cn("mt-4", FIGURE_BOX, "p-4")}>
+            <p className="text-sm font-semibold">Active promotion</p>
             <p className="mt-1 font-mono text-sm text-primary/90 dark:text-primary-300">{summary.promotion.code}</p>
             {summary.promotion.name && (
               <p className="text-sm text-muted-foreground">{summary.promotion.name}</p>
@@ -328,29 +315,25 @@ export default function BillingPage() {
         {(summary?.promotion?.originalAmount != null || summary?.amount != null) && (
           <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             {summary.promotion?.originalAmount != null && (
-              <div className="rounded-xl border border-border/80 bg-white/60 p-3 dark:border-white/10 dark:bg-white/5">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Original</p>
-                <p className="mt-1 font-semibold text-foreground">
+              <div className={FIGURE_BOX}>
+                <p className="text-xs text-[color:var(--app-muted)]">Original price</p>
+                <p className="mt-1 font-semibold">
                   {formatCurrency(summary.promotion.originalAmount, sub?.plan?.currency)}
                 </p>
               </div>
             )}
             {summary.promotion?.finalAmount != null && (
-              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/15">
-                <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                  Current
-                </p>
-                <p className="mt-1 font-semibold text-emerald-800 dark:text-emerald-200">
+              <div className={FIGURE_BOX}>
+                <p className="text-xs text-[color:var(--app-muted)]">You pay</p>
+                <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-400">
                   {formatCurrency(summary.promotion.finalAmount, sub?.plan?.currency)}
                 </p>
               </div>
             )}
             {summary.nextBillingDate && (
-              <div className="rounded-xl border border-primary/25 bg-primary/10 p-3 dark:border-primary/30 dark:bg-primary/15">
-                <p className="text-xs font-medium uppercase tracking-wide text-primary dark:text-primary-300">
-                  Next bill
-                </p>
-                <p className="mt-1 font-semibold text-foreground">
+              <div className={FIGURE_BOX}>
+                <p className="text-xs text-[color:var(--app-muted)]">Next bill</p>
+                <p className="mt-1 font-semibold">
                   {new Date(summary.nextBillingDate).toLocaleDateString()}
                 </p>
               </div>
@@ -360,14 +343,13 @@ export default function BillingPage() {
 
         <div className="relative mt-4 flex flex-wrap gap-2">
           <Button
-            className="shadow-sm"
             onClick={() => {
               setActionError(null);
               if (sub?.billingInterval) setInterval(sub.billingInterval);
               setShowUpgrade(true);
             }}
           >
-            {sub ? "Change Plan" : "Upgrade"}
+            {sub ? "Change plan" : "Upgrade"}
           </Button>
           {sub && !sub.cancelAtPeriodEnd && (
             <Button
@@ -375,12 +357,12 @@ export default function BillingPage() {
               onClick={() => setShowCancelDialog(true)}
               disabled={actionLoading}
             >
-              Cancel Subscription
+              Cancel subscription
             </Button>
           )}
           {sub?.cancelAtPeriodEnd && (
             <Button variant="outline" onClick={handleResume} disabled={actionLoading}>
-              Resume Subscription
+              Resume subscription
             </Button>
           )}
         </div>
@@ -393,9 +375,9 @@ export default function BillingPage() {
 
       {/* Payment method */}
       <section className={SECTION_CARD}>
-        <SectionTitle icon={Wallet} title="Payment Method" />
+        <SectionTitle icon={Wallet} title="Payment method" />
         {pm ? (
-          <p className="mb-4 inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-foreground dark:border-primary/30 dark:bg-primary/10">
+          <p className={cn("mb-4 inline-flex items-center gap-2", FIGURE_BOX, "px-3 py-2")}>
             <CreditCard className="h-4 w-4 text-primary" />
             {(pm.cardBrand ?? "Card").toUpperCase()} •••• {pm.cardLast4}
             {pm.cardExpMonth && pm.cardExpYear && (
@@ -412,6 +394,9 @@ export default function BillingPage() {
           <PaymentMethodForm onSuccess={refresh} />
         </Elements>
       </section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
       {/* Invoices */}
       <section className={SECTION_CARD}>
@@ -446,7 +431,7 @@ export default function BillingPage() {
 
       {/* Payment history */}
       <section className={SECTION_CARD}>
-        <SectionTitle icon={Receipt} title="Payment History" />
+        <SectionTitle icon={Receipt} title="Payment history" />
         {summary?.payments?.length ? (
           <div className="space-y-2">
             {summary.payments.map((p: { id: string; description?: string; amount: number; currency: string; status: string }) => (
@@ -465,6 +450,7 @@ export default function BillingPage() {
           <p className="text-muted-foreground">No payments yet.</p>
         )}
       </section>
+      </div>
 
       {/* Upgrade modal */}
       {showUpgrade && (

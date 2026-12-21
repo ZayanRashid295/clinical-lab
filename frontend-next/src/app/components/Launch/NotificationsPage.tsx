@@ -5,13 +5,9 @@ import { useRouter } from "next/router";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
-import { Badge } from "@/shared/ui/badge";
 import {
-  Bell,
   BellOff,
   Check,
   CheckCheck,
@@ -130,31 +126,36 @@ export default function NotificationsPage() {
   const unread = items.filter((n) => !n.isRead).length;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 pb-10 pt-6 space-y-4 w-full max-w-none">
+    <div className="min-h-full w-full bg-[color:var(--app-bg)] px-4 pb-12 pt-6 text-[color:var(--app-text)] sm:px-6 lg:px-8 lg:pt-8">
+     <div className="mx-auto w-full max-w-4xl space-y-4">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
-            <Bell className="text-primary-600 dark:text-primary-400" /> Notifications
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Faculty assignments, messages, achievements, and study reminders.
+          <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
+          <p className="mt-1 text-sm text-[color:var(--app-muted)]">
+            {unread > 0 ? `${unread} unread` : "You're all caught up"} · assignments, messages,
+            achievements and study reminders.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            variant={filter === "all" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilter("all")}
-          >
-            All
-          </Button>
-          <Button
-            variant={filter === "unread" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilter("unread")}
-          >
-            Unread {unread > 0 && <Badge variant="secondary" className="ml-2">{unread}</Badge>}
-          </Button>
+          <div className="inline-flex rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1" role="tablist">
+            {(["all", "unread"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                className={
+                  "rounded-md px-3 py-1 text-sm font-medium transition-colors " +
+                  (filter === f
+                    ? "bg-[color:var(--app-elevated)] text-[color:var(--app-text)] ring-1 ring-[color:var(--app-border)] dark:bg-white/10"
+                    : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]")
+                }
+              >
+                {f === "all" ? "All" : `Unread${unread > 0 ? ` (${unread})` : ""}`}
+              </button>
+            ))}
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -166,12 +167,9 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle className="text-base">Inbox</CardTitle>
-          </CardHeader>
-          <CardContent>
+      <div>
+        <Card className="w-full gap-0 overflow-hidden py-0">
+          <CardContent className="p-0">
           {loading ? (
             <div className="flex items-center justify-center p-12 text-muted-foreground">
               <Loader2 className="animate-spin mr-2" /> Loading…
@@ -183,25 +181,21 @@ export default function NotificationsPage() {
               <p className="text-xs">New notifications will appear here.</p>
             </div>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y divide-[color:var(--app-border)]">
               {items.map((n) => (
                 <div
                   key={n.id}
                   onClick={() => onClick(n)}
-                  className={`group relative p-4 cursor-pointer transition-colors ${
-                    n.isRead
-                      ? "hover:bg-gray-50 dark:hover:bg-white/5"
-                      : "bg-[rgba(var(--color-primary-500-rgb),0.05)] hover:bg-[rgba(var(--color-primary-500-rgb),0.1)] dark:bg-[rgba(var(--color-primary-500-rgb),0.08)]"
-                  }`}
+                  className="group relative cursor-pointer px-5 py-3.5 transition-colors hover:bg-[color:var(--app-elevated)] dark:hover:bg-white/5"
                 >
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
                       <div
                         className={
-                          "w-9 h-9 rounded-lg flex items-center justify-center border " +
+                          "flex h-9 w-9 items-center justify-center rounded-lg " +
                           (n.isRead
-                            ? "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800"
-                            : "bg-[rgba(var(--color-primary-500-rgb),0.12)] border-[rgba(var(--color-primary-500-rgb),0.3)] text-primary-700 dark:text-primary-300")
+                            ? "bg-[color:var(--app-elevated)] text-[color:var(--app-muted)] dark:bg-white/5"
+                            : "bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]")
                         }
                       >
                         {(() => {
@@ -222,22 +216,28 @@ export default function NotificationsPage() {
                           return <Sparkles className={cls} />;
                         })()}
                       </div>
-                      {!n.isRead ? (
-                        <div className="mt-2 flex justify-center">
-                          <div className="w-2 h-2 rounded-full bg-primary-500" />
-                        </div>
-                      ) : null}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <p className="min-w-0 font-medium text-sm text-foreground">
+                        <p
+                          className={
+                            "flex min-w-0 items-center gap-2 text-sm " +
+                            (n.isRead ? "font-medium" : "font-semibold")
+                          }
+                        >
+                          {!n.isRead && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--color-primary-500)]"
+                              aria-label="Unread"
+                            />
+                          )}
                           {n.title}
                         </p>
                         <div className="flex items-center gap-2 shrink-0">
-                          <Badge variant="outline" className="text-[10px]">
-                            {n.type.replace(/_/g, " ")}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-[color:var(--app-muted)]">
+                            {typeLabel(n.type)} ·
+                          </span>
+                          <span className="text-xs text-[color:var(--app-muted)]">
                             {timeAgo(n.createdAt)}
                           </span>
                         </div>
@@ -246,7 +246,7 @@ export default function NotificationsPage() {
                         <MarkdownContent variant="muted">{n.message}</MarkdownContent>
                       </div>
                     </div>
-                    <div className="absolute right-3 top-3 hidden items-center gap-1 rounded-lg border border-slate-200 bg-white shadow-sm group-hover:flex dark:border-white/10 dark:bg-zinc-900">
+                    <div className="absolute right-3 top-3 hidden items-center gap-1 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] group-hover:flex">
                       {!n.isRead && (
                         <Button
                           variant="ghost"
@@ -278,27 +278,14 @@ export default function NotificationsPage() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4 lg:sticky lg:top-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Unread</span>
-                <span className="font-semibold">{unread}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total loaded</span>
-                <span className="font-semibold">{items.length}</span>
-              </div>
-              <div className="pt-2 border-t text-xs text-muted-foreground">
-                Updates arrive live in real time via WebSocket.
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       </div>
+     </div>
     </div>
   );
+}
+
+/** "STREAK_RISK" -> "Streak risk" */
+function typeLabel(type: string): string {
+  const t = type.replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }

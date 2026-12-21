@@ -308,45 +308,25 @@ export default function AiTutorPage() {
   return (
     <div
       className={cn(
-        "-m-3 flex h-full min-h-0 w-full flex-1 flex-col gap-4 overflow-hidden p-3 pt-4 sm:gap-5 sm:p-4 lg:p-5",
-        "bg-[radial-gradient(1200px_600px_at_10%_-10%,rgba(var(--color-primary-500-rgb),0.12),transparent_55%),linear-gradient(180deg,#f8fafc_0%,#f1f5f9_100%)]",
-        "dark:bg-none dark:bg-gradient-to-b dark:from-gray-950 dark:via-gray-900 dark:to-gray-950"
+        "flex h-full min-h-0 w-full flex-1 flex-col gap-4 overflow-hidden px-4 pb-4 pt-6 sm:px-6 lg:px-8 lg:pt-8",
+        "bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
       )}
     >
-      <header className="w-full shrink-0 px-1 sm:px-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
-              Clinical study assistant
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
-                AI Tutor
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200/80 bg-white/90 px-2.5 py-0.5 text-xs font-normal text-primary-800 dark:border-primary-700/40 dark:bg-white/5 dark:text-primary-200">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400" />
-                For education only — not medical advice
-              </span>
-            </div>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Deep explanations, spaced prompts, and exam-style reasoning—structured like a
-              senior resident walking through the material with you.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200/70 bg-white/80 px-3 py-2 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-            <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-            <div className="text-right">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Session
-              </p>
-              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Interactive tutor</p>
-            </div>
-          </div>
+      <header className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">AI Tutor</h1>
+          <p className="mt-1 max-w-2xl text-sm text-[color:var(--app-muted)]">
+            Explanations, quizzes and exam-style reasoning on any topic you're studying.
+          </p>
         </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-1 text-xs text-[color:var(--app-muted)]">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+          For education only, not medical advice
+        </span>
       </header>
 
       {actionError && (
-        <div className="w-full shrink-0 px-1 sm:px-2">
+        <div className="w-full shrink-0">
           <Alert className="border-amber-200/90 bg-amber-50/95 text-amber-950 shadow-sm backdrop-blur-sm dark:bg-amber-950/30 dark:text-amber-50">
             <AlertDescription className="flex flex-wrap items-start justify-between gap-3">
               <span className="leading-relaxed">{actionError}</span>
@@ -369,25 +349,19 @@ export default function AiTutorPage() {
         <Card
           className={cn(
             APP_GLASS_CARD,
-            "flex min-h-0 flex-col overflow-hidden border-slate-200/90 bg-white/85 shadow-sm shadow-slate-900/[0.04] ring-1 ring-slate-950/[0.03] backdrop-blur-md dark:bg-slate-900/70 dark:shadow-black/20 dark:ring-white/[0.06]"
+            "flex min-h-0 flex-col gap-0 overflow-hidden py-0"
           )}
         >
-          <div className="shrink-0 bg-gradient-to-br from-primary-600 via-primary-600 to-primary-800 px-3.5 py-3 text-white">
-            <div className="flex items-center gap-2">
-              <MessagesSquare className="h-4 w-4 opacity-95" />
-              <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/75">
-                  Workspace
-                </p>
-                <p className="text-sm font-medium leading-tight">Your chats</p>
-              </div>
-            </div>
+          <div className="flex shrink-0 items-center gap-2 border-b border-[color:var(--app-border)] px-4 py-3">
+            <MessagesSquare className="h-4 w-4 text-[color:var(--app-muted)]" aria-hidden />
+            <p className="text-sm font-semibold">Your chats</p>
           </div>
           <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
             <Button
               onClick={onNewChat}
               disabled={creating}
-              className="h-9 w-full shrink-0 gap-1.5 rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 text-sm font-medium text-white shadow-sm shadow-primary-500/20 transition hover:from-primary-700 hover:to-primary-800"
+              variant="outline"
+              className="h-9 w-full shrink-0 gap-1.5"
             >
               {creating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -398,7 +372,7 @@ export default function AiTutorPage() {
             </Button>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
               {convos.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-10 text-center dark:border-white/10 dark:bg-white/5">
+                <div className="rounded-xl border border-dashed border-[color:var(--app-border)] px-4 py-10 text-center">
                   <MessageCircle className="mx-auto mb-3 h-8 w-8 text-slate-300 dark:text-slate-500" />
                   <p className="text-sm font-medium text-slate-700 dark:text-slate-200">No chats yet</p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
@@ -420,16 +394,16 @@ export default function AiTutorPage() {
                     }}
                     className={`group flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all ${
                       c.id === activeId
-                        ? "border-primary-200/90 bg-primary-50/80 dark:border-primary-700/45 dark:bg-primary-900/25"
-                        : "border-transparent bg-transparent hover:border-slate-200/90 hover:bg-slate-50 dark:hover:border-white/10 dark:hover:bg-white/5"
+                        ? "border-transparent bg-[rgba(var(--color-primary-500-rgb),0.1)]"
+                        : "border-transparent bg-transparent hover:bg-[color:var(--app-elevated)] dark:hover:bg-white/5"
                     }`}
                     onClick={() => setActiveId(c.id)}
                   >
                     <div
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
                         c.id === activeId
-                          ? "bg-primary-600 text-white dark:bg-primary-500"
-                          : "bg-slate-100 text-slate-600 group-hover:bg-white dark:bg-white/10 dark:text-slate-300 dark:group-hover:bg-white/15"
+                          ? "bg-[rgba(var(--color-primary-500-rgb),0.16)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]"
+                          : "bg-[color:var(--app-elevated)] text-[color:var(--app-muted)] dark:bg-white/5"
                       }`}
                     >
                       <MessageCircle className="h-4 w-4" />
@@ -502,17 +476,12 @@ export default function AiTutorPage() {
         <Card
           className={cn(
             APP_GLASS_CARD,
-            "relative flex min-h-0 flex-col overflow-hidden border-slate-200/90 bg-white/90 shadow-md shadow-slate-900/[0.04] ring-1 ring-slate-950/[0.03] backdrop-blur-md dark:bg-slate-900/75 dark:shadow-black/25 dark:ring-white/[0.06]"
+            "relative flex min-h-0 flex-col gap-0 overflow-hidden py-0"
           )}
         >
           {active && active.messages.length > 0 && (
-            <div className="shrink-0 border-b border-slate-100/90 bg-gradient-to-r from-slate-50/80 to-white px-4 py-2.5 dark:border-white/10 dark:from-white/5 dark:to-transparent">
-              <p className="text-[10px] font-medium uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                Active thread
-              </p>
-              <p className="mt-0.5 line-clamp-2 text-sm font-medium text-slate-900 dark:text-slate-100">
-                {activeTitle}
-              </p>
+            <div className="shrink-0 border-b border-[color:var(--app-border)] px-5 py-3">
+              <p className="line-clamp-1 text-sm font-semibold">{activeTitle}</p>
             </div>
           )}
 
@@ -522,15 +491,11 @@ export default function AiTutorPage() {
           >
             {!active || active.messages.length === 0 ? (
               <div className="relative flex w-full flex-col items-stretch px-0 py-6">
-                <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-full bg-gradient-to-b from-primary-400/15 to-transparent blur-3xl"
-                  aria-hidden
-                />
                 <div className="relative flex flex-col items-center text-center">
-                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-primary-800 shadow-md shadow-primary-500/20">
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[color:var(--color-primary-600)]">
                     <Bot className="h-7 w-7 text-white" strokeWidth={1.5} />
                   </div>
-                  <h2 className="text-xl font-medium tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
+                  <h2 className="text-lg font-semibold tracking-tight">
                     Where should we focus today?
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -545,13 +510,13 @@ export default function AiTutorPage() {
                       key={text}
                       type="button"
                       onClick={() => onSend(text)}
-                      className="group flex gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 text-left shadow-sm transition-all hover:border-primary-200/90 hover:shadow dark:border-white/10 dark:bg-slate-900/50 dark:hover:border-primary-700/45 dark:hover:bg-slate-900/70"
+                      className="group flex gap-2.5 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-3 text-left transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)]"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 transition group-hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 dark:ring-1 dark:ring-primary-500/20 dark:group-hover:bg-primary-900/50">
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[11px] font-medium uppercase tracking-wide text-primary-600/90 dark:text-primary-400/90">
+                        <span className="block text-xs font-medium text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
                           {hint}
                         </span>
                         <span className="mt-1 block text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
@@ -570,15 +535,15 @@ export default function AiTutorPage() {
                     className={`flex w-full min-w-0 gap-3 ${m.role === "USER" ? "justify-end" : "justify-start"}`}
                   >
                     {m.role !== "USER" && (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 text-primary-700 dark:from-primary-900/45 dark:to-primary-800/35 dark:text-primary-300">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
                         <Bot className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </div>
                     )}
                     <div
                       className={`min-w-0 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                         m.role === "USER"
-                          ? "max-w-[min(100%,42rem)] shrink-0 rounded-tr-sm bg-primary-600 text-white shadow-sm shadow-primary-500/15"
-                          : "max-w-none flex-1 rounded-tl-sm border border-slate-100/90 bg-slate-50/90 text-slate-900 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
+                          ? "max-w-[min(100%,42rem)] shrink-0 rounded-tr-sm bg-[color:var(--color-primary-600)] text-white"
+                          : "max-w-none flex-1 rounded-tl-sm border border-[color:var(--app-border)] bg-[color:var(--app-elevated)] text-[color:var(--app-text)] dark:bg-white/5"
                       }`}
                     >
                       {m.role === "USER" ? (
@@ -616,7 +581,7 @@ export default function AiTutorPage() {
             )}
           </div>
 
-          <div className="shrink-0 border-t border-slate-100/90 bg-slate-50/80 p-3 backdrop-blur-sm dark:border-white/10 dark:bg-slate-950/90 dark:backdrop-blur-md">
+          <div className="shrink-0 border-t border-[color:var(--app-border)] p-3">
             <div className="flex w-full min-w-0 items-end gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <Textarea
