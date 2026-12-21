@@ -1,3 +1,5 @@
+import { AI_SIMULATION_ENABLED } from "./features";
+
 /**
  * Sidebar section grouping: maps each section to top-level menu item ids from MENU_CONFIG.
  * Order here defines display order in the navigation panel.
@@ -38,7 +40,7 @@ export const NAV_SIDEBAR_SECTIONS: readonly NavSidebarSectionDef[] = [
       "faculty-messages-student",
       "test-creation",
       "ai-tutor",
-      "medprep-ai",
+      ...(AI_SIMULATION_ENABLED ? ["medprep-ai"] : []),
       "community",
       "assessments",
     ],

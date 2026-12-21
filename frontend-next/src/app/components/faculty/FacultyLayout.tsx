@@ -16,13 +16,19 @@ import { cn } from "@/shared/utils/cn";
 import { APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { authService } from "@/shared/services/auth.service";
 import { Button } from "@/components/ui/button";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 
+// Compare and Case Studio are AI Simulation tools (hidden while it is switched off).
 const NAV = [
   { href: "/faculty", label: "Command Center", icon: LayoutDashboard },
   { href: "/faculty/students", label: "Students", icon: Users },
-  { href: "/faculty/compare", label: "Compare", icon: BarChart3 },
+  ...(AI_SIMULATION_ENABLED
+    ? [{ href: "/faculty/compare", label: "Compare", icon: BarChart3 }]
+    : []),
   { href: "/faculty/assignments", label: "Assignments", icon: ClipboardList },
-  { href: "/faculty/cases", label: "Case Studio", icon: BookOpen },
+  ...(AI_SIMULATION_ENABLED
+    ? [{ href: "/faculty/cases", label: "Case Studio", icon: BookOpen }]
+    : []),
   { href: "/faculty/questions", label: "Institution QBank", icon: GraduationCap },
   { href: "/faculty/messages", label: "Messages", icon: MessageSquare },
 ];

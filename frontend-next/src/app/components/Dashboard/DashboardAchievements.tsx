@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 import {
   Card,
   CardContent,
@@ -91,6 +92,22 @@ const METRIC_LABEL: Record<AchievementMetric, string> = {
   STUDY_GROUPS_JOINED: "Study group memberships",
 };
 
+/** Drop achievements for modules that are switched off (AI Simulation). */
+function hideDisabledModuleAchievements(o: AchievementsOverview): AchievementsOverview {
+  if (AI_SIMULATION_ENABLED) return o;
+  const hidden = (metric?: string) => metric === "MEDPREP_CONVERSATIONS";
+  const items = o.items.filter((i) => !hidden(i.metric));
+  return {
+    ...o,
+    items,
+    counts: {
+      unlocked: items.filter((i) => i.unlocked).length,
+      total: items.length,
+    },
+    recent: o.recent.filter((r) => !hidden(r.achievement?.metric)),
+  };
+}
+
 interface LeaderboardBroadcast {
   entries: LeaderboardEntry[];
   generatedAt?: string;
@@ -109,7 +126,7 @@ export function useDashboardAchievements() {
         achievementsService.overview(),
         achievementsService.leaderboard(25),
       ]);
-      setOverview(o);
+      setOverview(o ? hideDisabledModuleAchievements(o) : o);
       setLeaderboard(Array.isArray(l) ? (l as LeaderboardEntry[]) : []);
     } catch {
       setOverview(null);

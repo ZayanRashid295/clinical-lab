@@ -10,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { APP_GLASS_CARD, APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
+import { isVisiblePlanFeature } from "@/app/config/features";
 
 function formatCurrency(amount: number, currency = "USD") {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
@@ -110,7 +111,7 @@ export default function PricingPage() {
           {visiblePlans.map((plan) => {
             const price =
               interval === "YEARLY" ? Number(plan.yearlyPrice) : Number(plan.monthlyPrice);
-            const features = Array.isArray(plan.featuresJson) ? plan.featuresJson : [];
+            const features = (Array.isArray(plan.featuresJson) ? plan.featuresJson : []).filter(isVisiblePlanFeature);
             const isHovered = hoveredId === plan.id;
             const isPopular = plan.isPopular;
 

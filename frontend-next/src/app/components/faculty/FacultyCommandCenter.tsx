@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Users, Activity, ClipboardList, MessageSquare, Stethoscope } from "lucide-react";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 
 export function FacultyCommandCenter() {
   const [data, setData] = useState<any>(null);
@@ -23,11 +24,15 @@ export function FacultyCommandCenter() {
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        className={`grid gap-4 sm:grid-cols-2 ${AI_SIMULATION_ENABLED ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
+      >
         {[
           { label: "Students", value: stats.totalStudents ?? 0, icon: Users },
           { label: "Active (7d)", value: stats.activeStudents7d ?? 0, icon: Activity },
-          { label: "Cases done (7d)", value: stats.medprepCompleted7d ?? 0, icon: Stethoscope },
+          ...(AI_SIMULATION_ENABLED
+            ? [{ label: "Cases done (7d)", value: stats.medprepCompleted7d ?? 0, icon: Stethoscope }]
+            : []),
           { label: "Open assignments", value: stats.openAssignments ?? 0, icon: ClipboardList },
         ].map(({ label, value, icon: Icon }) => (
           <Card key={label} className="dark:border-white/10 dark:bg-white/5">
@@ -74,9 +79,11 @@ export function FacultyCommandCenter() {
             <Button asChild>
               <Link href="/faculty/assignments">Create assignment</Link>
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/faculty/cases">Publish a case</Link>
-            </Button>
+            {AI_SIMULATION_ENABLED && (
+              <Button variant="outline" asChild>
+                <Link href="/faculty/cases">Publish a case</Link>
+              </Button>
+            )}
             <Button variant="outline" asChild>
               <Link href="/faculty/messages">
                 <MessageSquare className="mr-2 h-4 w-4" />

@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 
 export function FacultyStudentsPage() {
   const [search, setSearch] = useState("");
@@ -39,8 +40,8 @@ export function FacultyStudentsPage() {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>Cases</TableHead>
-              <TableHead>Avg score</TableHead>
+              {AI_SIMULATION_ENABLED && <TableHead>Cases</TableHead>}
+              {AI_SIMULATION_ENABLED && <TableHead>Avg score</TableHead>}
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -51,12 +52,16 @@ export function FacultyStudentsPage() {
                   {s.firstName} {s.lastName}
                 </TableCell>
                 <TableCell>{s.email}</TableCell>
-                <TableCell>{s.medprepCasesCompleted ?? 0}</TableCell>
-                <TableCell>
-                  {s.avgMedprepScore != null
-                    ? Math.round(s.avgMedprepScore)
-                    : "—"}
-                </TableCell>
+                {AI_SIMULATION_ENABLED && (
+                  <TableCell>{s.medprepCasesCompleted ?? 0}</TableCell>
+                )}
+                {AI_SIMULATION_ENABLED && (
+                  <TableCell>
+                    {s.avgMedprepScore != null
+                      ? Math.round(s.avgMedprepScore)
+                      : "—"}
+                  </TableCell>
+                )}
                 <TableCell>
                   <Button size="sm" variant="outline" asChild>
                     <Link href={`/faculty/students/${s.id}`}>View</Link>

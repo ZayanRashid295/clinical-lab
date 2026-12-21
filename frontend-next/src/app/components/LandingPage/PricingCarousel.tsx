@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { PricingCard } from "./PricingCard";
 import { billingService, BillingPlan } from "@/app/services/billing/billing.service";
+import { isVisiblePlanFeature } from "@/app/config/features";
 
 interface PricingCarouselProps {
   onPackageSelect: (packageId: string) => void;
@@ -20,11 +21,10 @@ function formatPrice(plan: BillingPlan): string {
 }
 
 function planFeatures(plan: BillingPlan): string[] {
-  const features = Array.isArray(plan.featuresJson) ? plan.featuresJson : [];
+  const features = (Array.isArray(plan.featuresJson) ? plan.featuresJson : []).filter(isVisiblePlanFeature);
   if (features.length > 0) return features.map((f) => f.name).slice(0, 8);
   return [
     "Full UScorly platform access",
-    "AI patient simulations",
     "Progress tracking & analytics",
   ];
 }

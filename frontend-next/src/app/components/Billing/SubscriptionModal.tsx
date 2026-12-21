@@ -14,6 +14,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { APP_GLASS_CARD } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
+import { isVisiblePlanFeature } from "@/app/config/features";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
 
@@ -212,7 +213,7 @@ export default function SubscriptionModal({
 
   if (!open || !plan) return null;
 
-  const features = Array.isArray(plan.featuresJson) ? plan.featuresJson : [];
+  const features = (Array.isArray(plan.featuresJson) ? plan.featuresJson : []).filter(isVisiblePlanFeature);
   const isFreeCheckout = quote && !quote.requiresPayment;
 
   return (

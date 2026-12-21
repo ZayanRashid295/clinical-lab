@@ -40,6 +40,13 @@ const nextConfig = {
       // Module renamed MedPrepAI → AI Simulation; keep old links working.
       { source: "/medprep-ai", destination: "/ai-simulation", permanent: true },
       { source: "/medprep-ai/:path*", destination: "/ai-simulation/:path*", permanent: true },
+      // AI Simulation hidden (see src/app/config/features.ts). Not permanent, so it can come back.
+      { source: "/ai-simulation", destination: "/dashboard", permanent: false },
+      { source: "/ai-simulation/:path*", destination: "/dashboard", permanent: false },
+      { source: "/soap/:path*", destination: "/dashboard", permanent: false },
+      { source: "/faculty/cases", destination: "/faculty", permanent: false },
+      { source: "/faculty/compare", destination: "/faculty", permanent: false },
+      { source: "/landing-page-v1", destination: "/", permanent: false },
     ];
   },
   typescript: {

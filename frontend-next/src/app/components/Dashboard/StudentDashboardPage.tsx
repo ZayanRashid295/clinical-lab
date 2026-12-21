@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 import { useRouter } from "next/router";
 import {
   ArrowRight,
@@ -203,6 +204,11 @@ export default function StudentDashboardPage() {
     caseLimits !== null ? caseLimits.hasMedprepAccess : hasMedprepModuleAccess;
 
   const refreshMedprepSessions = useCallback(async () => {
+    if (!AI_SIMULATION_ENABLED) {
+      setMedprepSessions([]);
+      setMedprepSessionsLoading(false);
+      return;
+    }
     const userId = getClinicalUserId(authService.getCurrentUser()) ?? "anonymous";
     if (!userId || userId === "anonymous") {
       setMedprepSessions([]);
@@ -223,7 +229,7 @@ export default function StudentDashboardPage() {
   useEffect(() => {
     const user = authService.getCurrentUser();
     const userId = getClinicalUserId(user);
-    if (userId && userId !== "anonymous") {
+    if (AI_SIMULATION_ENABLED && userId && userId !== "anonymous") {
       void fetch(
         `/api/medprep/case-limits?userId=${encodeURIComponent(userId)}`
       )
@@ -505,7 +511,8 @@ export default function StudentDashboardPage() {
         ) : null}
 
         {/* AI Simulation — resume active simulations */}
-        {(medprepSessionsLoading || activeMedprepSessions.length > 0) && (
+        {AI_SIMULATION_ENABLED &&
+          (medprepSessionsLoading || activeMedprepSessions.length > 0) && (
           <section aria-labelledby="dash-medprep-resume-heading">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -849,6 +856,7 @@ export default function StudentDashboardPage() {
           </Card>
         </section>
 
+        {AI_SIMULATION_ENABLED && (
         <Card className="overflow-hidden border-slate-200/90 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
           <div className="h-1 w-full bg-gradient-to-r from-rose-500 via-teal-500 to-indigo-600" />
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -871,6 +879,7 @@ export default function StudentDashboardPage() {
             </Button>
           </CardContent>
         </Card>
+        )}
 
         {achievementsOverview ? (
           <AchievementsCatalogSection

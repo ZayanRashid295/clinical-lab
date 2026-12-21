@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { MessageSquare, ArrowLeft } from "lucide-react";
+import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 
 export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
   const router = useRouter();
@@ -59,7 +60,8 @@ export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
         </CardHeader>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={`grid gap-6 ${AI_SIMULATION_ENABLED ? "lg:grid-cols-2" : ""}`}>
+        {AI_SIMULATION_ENABLED && (
         <Card className="dark:border-white/10 dark:bg-white/5">
           <CardHeader>
             <CardTitle className="text-lg">AI Simulation sessions</CardTitle>
@@ -76,6 +78,7 @@ export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
             ))}
           </CardContent>
         </Card>
+        )}
 
         <Card className="dark:border-white/10 dark:bg-white/5">
           <CardHeader>
