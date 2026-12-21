@@ -92,16 +92,25 @@ export default function AiTutorPage() {
   const [draft, setDraft] = useState("");
 
   // A question typed in the dashboard's "Ask AI Tutor" box.
+  // The page can mount twice while the route settles, so the key is cleared a
+  // moment later rather than on first read.
   useEffect(() => {
+    let q: string | null = null;
     try {
-      const q = sessionStorage.getItem(AI_TUTOR_DRAFT_KEY);
-      if (q) {
-        sessionStorage.removeItem(AI_TUTOR_DRAFT_KEY);
-        setDraft(q);
-      }
+      q = sessionStorage.getItem(AI_TUTOR_DRAFT_KEY);
     } catch {
-      /* storage unavailable */
+      return;
     }
+    if (!q) return;
+    setDraft(q);
+    const t = window.setTimeout(() => {
+      try {
+        sessionStorage.removeItem(AI_TUTOR_DRAFT_KEY);
+      } catch {
+        /* storage unavailable */
+      }
+    }, 3000);
+    return () => window.clearTimeout(t);
   }, []);
   const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
