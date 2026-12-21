@@ -297,7 +297,7 @@ export default function AiTutorPage() {
               Clinical study assistant
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-medium tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100">
+              <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
                 AI Tutor
               </h1>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200/80 bg-white/90 px-2.5 py-0.5 text-xs font-normal text-primary-800 dark:border-primary-700/40 dark:bg-white/5 dark:text-primary-200">

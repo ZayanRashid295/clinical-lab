@@ -145,7 +145,7 @@ function DiscussionList() {
     >
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             <MessageSquare className="text-indigo-600 dark:text-indigo-400" />{" "}
             Discussions
           </h1>

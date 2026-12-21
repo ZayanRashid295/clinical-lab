@@ -56,7 +56,7 @@ function GenericDataTable<T extends { id: string }>({
   const getSortIcon = (columnKey: string, sortKey?: string) => {
     const actualSortKey = sortKey || columnKey;
     if (sortBy !== actualSortKey) {
-      return <ArrowUpDown className="ml-1 h-4 w-4 text-gray-400" />;
+      return <ArrowUpDown className="ml-1 h-4 w-4 text-[color:var(--app-muted)]" />;
     }
     return sortOrder === "asc" ? (
       <ArrowUp className="ml-1 h-4 w-4 text-blue-600" />
@@ -105,13 +105,13 @@ function GenericDataTable<T extends { id: string }>({
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg shadow border p-6">
+      <div className="bg-[color:var(--app-surface)] rounded-lg shadow border p-6">
         <div className="text-center">
           <div className="text-red-500 mb-2">⚠️</div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <h3 className="text-lg font-medium text-[color:var(--app-text)] mb-2">
             Error Loading Data
           </h3>
-          <p className="text-gray-600">{error}</p>
+          <p className="text-[color:var(--app-muted)]">{error}</p>
         </div>
       </div>
     );
@@ -121,24 +121,24 @@ function GenericDataTable<T extends { id: string }>({
     columns.length + (selectionMode ? 1 : 0) + (hasActions ? 1 : 0);
 
   return (
-    <div className="bg-white rounded-lg shadow border">
+    <div className="bg-[color:var(--app-surface)] rounded-lg shadow border">
       {/* Header */}
       {title && (
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">{title}</h3>
+        <div className="px-6 py-4 border-b border-[color:var(--app-border)]">
+          <h3 className="text-lg font-medium text-[color:var(--app-text)]">{title}</h3>
         </div>
       )}
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-[color:var(--app-border)]">
+          <thead className="bg-[color:var(--app-elevated)]">
             <tr>
               {selectionMode && (
                 <th className="px-3 py-3 w-10 text-left">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="h-4 w-4 rounded border-[color:var(--app-border)] text-blue-600 focus:ring-blue-500"
                     checked={allOnPageSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = someOnPageSelected && !allOnPageSelected;
@@ -151,8 +151,8 @@ function GenericDataTable<T extends { id: string }>({
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${
-                    column.sortable !== false ? "cursor-pointer hover:bg-gray-100" : ""
+                  className={`px-6 py-3 text-left text-xs font-medium text-[color:var(--app-muted)] uppercase tracking-wider ${
+                    column.sortable !== false ? "cursor-pointer hover:bg-[color:var(--app-elevated)]" : ""
                   }`}
                   style={{
                     width: column.width,
@@ -171,30 +171,30 @@ function GenericDataTable<T extends { id: string }>({
                 </th>
               ))}
               {hasActions && (
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-[color:var(--app-muted)] uppercase tracking-wider">
                   Actions
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-[color:var(--app-surface)] divide-y divide-[color:var(--app-border)]">
             {loading ? (
               <tr>
                 <td colSpan={totalColumns} className="px-6 py-12 text-center">
                   <div className="flex items-center justify-center">
-                    <RefreshCw className="animate-spin h-6 w-6 text-gray-400 mr-2" />
-                    <span className="text-gray-500">Loading...</span>
+                    <RefreshCw className="animate-spin h-6 w-6 text-[color:var(--app-muted)] mr-2" />
+                    <span className="text-[color:var(--app-muted)]">Loading...</span>
                   </div>
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
                 <td colSpan={totalColumns} className="px-6 py-12 text-center">
-                  <div className="text-gray-500">
+                  <div className="text-[color:var(--app-muted)]">
                     {emptyStateIcon || (
-                      <Users className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                      <Users className="mx-auto h-12 w-12 text-[color:var(--app-muted)] mb-4" />
                     )}
-                    <h3 className="text-sm font-medium text-gray-900 mb-2">
+                    <h3 className="text-sm font-medium text-[color:var(--app-text)] mb-2">
                       {emptyStateMessage}
                     </h3>
                     <p className="text-sm">
@@ -205,12 +205,12 @@ function GenericDataTable<T extends { id: string }>({
               </tr>
             ) : (
               data.map((row, rowIndex) => (
-                <tr key={row.id} className="hover:bg-gray-50">
+                <tr key={row.id} className="hover:bg-[color:var(--app-elevated)]">
                   {selectionMode && (
                     <td className="px-3 py-4">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="h-4 w-4 rounded border-[color:var(--app-border)] text-blue-600 focus:ring-blue-500"
                         checked={selectedIds.includes(row.id)}
                         onChange={() => toggleRowSelected(row.id)}
                         aria-label={`Select row ${row.id}`}
@@ -290,8 +290,8 @@ function GenericDataTable<T extends { id: string }>({
                                 : action.variant === "primary"
                                 ? "text-blue-600 hover:text-blue-900"
                                 : action.variant === "secondary"
-                                ? "text-gray-600 hover:text-gray-900"
-                                : "text-gray-600 hover:text-gray-900"
+                                ? "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
+                                : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
                             } ${action.className || ""}`}
                             title={action.label}
                           >

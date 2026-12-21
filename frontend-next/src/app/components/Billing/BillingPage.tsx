@@ -243,7 +243,7 @@ export default function BillingPage() {
 
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Billing</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Billing</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage your subscription, payment method, and invoices.
           </p>

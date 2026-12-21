@@ -369,7 +369,7 @@ export default function TestAnalysisPage() {
           >
             <ChevronLeft className="h-4 w-4" /> Previous Tests
           </button>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             {questionPaper.name}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">

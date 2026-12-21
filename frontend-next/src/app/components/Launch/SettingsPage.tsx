@@ -35,7 +35,7 @@ const SettingsPage: React.FC = () => {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
           {t("common.settings")}
         </h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">

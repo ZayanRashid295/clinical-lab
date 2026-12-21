@@ -99,7 +99,7 @@ export default function MockExamsPage() {
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")}>
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             Mock Exams
           </h1>
           <p className="mt-1 text-slate-500 dark:text-slate-400">

@@ -98,7 +98,7 @@ export function FacultyLayout({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur dark:border-white/10 dark:bg-slate-950/60 sm:px-8">
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             {title ?? "Faculty"}
           </h1>
           {subtitle && (

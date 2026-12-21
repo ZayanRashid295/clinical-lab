@@ -281,7 +281,7 @@ export default function StudyPlannerPage() {
       {UpgradeModal}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Study Planner</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Study Planner</h1>
           <p className="text-muted-foreground mt-2">
             Plan, schedule, and check off your prep tasks
           </p>

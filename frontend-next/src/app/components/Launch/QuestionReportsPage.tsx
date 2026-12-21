@@ -143,7 +143,7 @@ export default function QuestionReportsPage() {
       )}
     >
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
           {isStaff ? (
             <ShieldCheck className="text-primary-600 dark:text-primary-400" />
           ) : (

@@ -92,38 +92,38 @@ export default function SystemSettingsContent() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Application Name
           </label>
           <input
             type="text"
             value={settings.appName}
             onChange={(e) => handleSettingChange("appName", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Application Version
           </label>
           <input
             type="text"
             value={settings.appVersion}
             disabled
-            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md bg-[color:var(--app-elevated)] text-[color:var(--app-muted)]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Timezone
           </label>
           <select
             value={settings.timezone}
             onChange={(e) => handleSettingChange("timezone", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="America/New_York">Eastern Time</option>
             <option value="America/Chicago">Central Time</option>
@@ -132,13 +132,13 @@ export default function SystemSettingsContent() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Language
           </label>
           <select
             value={settings.language}
             onChange={(e) => handleSettingChange("language", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="en">English</option>
             <option value="es">Spanish</option>
@@ -147,13 +147,13 @@ export default function SystemSettingsContent() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Currency
           </label>
           <select
             value={settings.currency}
             onChange={(e) => handleSettingChange("currency", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="USD">USD ($)</option>
             <option value="EUR">EUR (€)</option>
@@ -370,18 +370,18 @@ export default function SystemSettingsContent() {
 
       {/* Theme Preview */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Preview</h3>
-        <div className="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+        <h3 className="text-lg font-semibold text-[color:var(--app-text)] mb-4">Preview</h3>
+        <div className="p-6 bg-[color:var(--app-surface)] dark:bg-gray-800 border border-[color:var(--app-border)] dark:border-gray-700 rounded-lg">
           <div className="space-y-4">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-primary-500 rounded-full flex items-center justify-center">
                 <span className="text-white font-bold">U</span>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white">
+                <h4 className="font-semibold text-[color:var(--app-text)] dark:text-white">
                   User Name
                 </h4>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-[color:var(--app-muted)] dark:text-gray-400">
                   user@example.com
                 </p>
               </div>
@@ -391,7 +391,7 @@ export default function SystemSettingsContent() {
                 <div className="text-primary-600 dark:text-primary-400 font-medium">
                   Primary
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-300">
+                <div className="text-sm text-[color:var(--app-muted)] dark:text-gray-300">
                   Primary color
                 </div>
               </div>
@@ -399,15 +399,15 @@ export default function SystemSettingsContent() {
                 <div className="text-secondary-600 dark:text-secondary-400 font-medium">
                   Secondary
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-300">
+                <div className="text-sm text-[color:var(--app-muted)] dark:text-gray-300">
                   Secondary color
                 </div>
               </div>
-              <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="text-gray-600 dark:text-gray-300 font-medium">
+              <div className="p-3 bg-[color:var(--app-elevated)] dark:bg-gray-700 rounded-lg">
+                <div className="text-[color:var(--app-muted)] dark:text-gray-300 font-medium">
                   Neutral
                 </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400">
+                <div className="text-sm text-[color:var(--app-muted)] dark:text-gray-400">
                   Neutral color
                 </div>
               </div>
@@ -416,7 +416,7 @@ export default function SystemSettingsContent() {
               <button className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
                 Primary Button
               </button>
-              <button className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <button className="px-4 py-2 border border-[color:var(--app-border)] dark:border-gray-600 text-[color:var(--app-text)] dark:text-gray-300 rounded-lg hover:bg-[color:var(--app-elevated)] dark:hover:bg-gray-700 transition-colors">
                 Secondary Button
               </button>
             </div>
@@ -429,14 +429,14 @@ export default function SystemSettingsContent() {
   const renderNotificationSettings = () => (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Mail className="h-5 w-5 text-primary-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 Email Notifications
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Send notifications via email
               </p>
             </div>
@@ -454,14 +454,14 @@ export default function SystemSettingsContent() {
           </label>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Smartphone className="h-5 w-5 text-green-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 SMS Notifications
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Send notifications via SMS
               </p>
             </div>
@@ -479,14 +479,14 @@ export default function SystemSettingsContent() {
           </label>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Bell className="h-5 w-5 text-purple-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 Push Notifications
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Send push notifications to mobile apps
               </p>
             </div>
@@ -504,14 +504,14 @@ export default function SystemSettingsContent() {
           </label>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <AlertTriangle className="h-5 w-5 text-yellow-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 Maintenance Alerts
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Send alerts for system maintenance
               </p>
             </div>
@@ -536,7 +536,7 @@ export default function SystemSettingsContent() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Session Timeout (minutes)
           </label>
           <input
@@ -545,11 +545,11 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("sessionTimeout", parseInt(e.target.value))
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Password Policy
           </label>
           <select
@@ -557,7 +557,7 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("passwordPolicy", e.target.value)
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="BASIC">Basic</option>
             <option value="MEDIUM">Medium</option>
@@ -568,14 +568,14 @@ export default function SystemSettingsContent() {
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Shield className="h-5 w-5 text-primary-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 Two-Factor Authentication
               </h3>
-              <p className="text-sm text-gray-500">Require 2FA for all users</p>
+              <p className="text-sm text-[color:var(--app-muted)]">Require 2FA for all users</p>
             </div>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -591,14 +591,14 @@ export default function SystemSettingsContent() {
           </label>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Globe className="h-5 w-5 text-green-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 IP Whitelist
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Restrict access to specific IP addresses
               </p>
             </div>
@@ -623,7 +623,7 @@ export default function SystemSettingsContent() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Default Payment Method
           </label>
           <select
@@ -631,7 +631,7 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("defaultPaymentMethod", e.target.value)
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="STRIPE">Stripe</option>
             <option value="PAYPAL">PayPal</option>
@@ -640,7 +640,7 @@ export default function SystemSettingsContent() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Payout Frequency
           </label>
           <select
@@ -648,7 +648,7 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("payoutFrequency", e.target.value)
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="DAILY">Daily</option>
             <option value="WEEKLY">Weekly</option>
@@ -660,7 +660,7 @@ export default function SystemSettingsContent() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Minimum Payout Amount ($)
           </label>
           <input
@@ -669,17 +669,17 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("minimumPayout", parseInt(e.target.value))
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
         </div>
       </div>
 
-      <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+      <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
         <div className="flex items-center">
           <CreditCard className="h-5 w-5 text-green-500 mr-3" />
           <div>
-            <h3 className="text-sm font-medium text-gray-900">Auto Payout</h3>
-            <p className="text-sm text-gray-500">
+            <h3 className="text-sm font-medium text-[color:var(--app-text)]">Auto Payout</h3>
+            <p className="text-sm text-[color:var(--app-muted)]">
               Automatically process payouts
             </p>
           </div>
@@ -703,13 +703,13 @@ export default function SystemSettingsContent() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Log Level
           </label>
           <select
             value={settings.logLevel}
             onChange={(e) => handleSettingChange("logLevel", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="DEBUG">Debug</option>
             <option value="INFO">Info</option>
@@ -718,7 +718,7 @@ export default function SystemSettingsContent() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-[color:var(--app-text)] mb-2">
             Backup Frequency
           </label>
           <select
@@ -726,7 +726,7 @@ export default function SystemSettingsContent() {
             onChange={(e) =>
               handleSettingChange("backupFrequency", e.target.value)
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="w-full px-3 py-2 border border-[color:var(--app-border)] rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           >
             <option value="HOURLY">Hourly</option>
             <option value="DAILY">Daily</option>
@@ -737,14 +737,14 @@ export default function SystemSettingsContent() {
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <AlertTriangle className="h-5 w-5 text-yellow-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">
                 Maintenance Mode
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Put the system in maintenance mode
               </p>
             </div>
@@ -762,12 +762,12 @@ export default function SystemSettingsContent() {
           </label>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-[color:var(--app-surface)] border border-[color:var(--app-border)] rounded-lg">
           <div className="flex items-center">
             <Database className="h-5 w-5 text-purple-500 mr-3" />
             <div>
-              <h3 className="text-sm font-medium text-gray-900">Debug Mode</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-sm font-medium text-[color:var(--app-text)]">Debug Mode</h3>
+              <p className="text-sm text-[color:var(--app-muted)]">
                 Enable debug logging and features
               </p>
             </div>
@@ -808,15 +808,15 @@ export default function SystemSettingsContent() {
   };
 
   return (
-    <div className="px-[50px] pb-[50px] pt-[25px] space-y-3">
+    <div className="w-full px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8 space-y-3">
       {/* Header */}
       <div className="mb-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
               System Settings
             </h1>
-            <p className="mt-2 text-gray-600">
+            <p className="mt-2 text-[color:var(--app-muted)]">
               Configure system-wide settings and preferences
             </p>
           </div>
@@ -837,7 +837,7 @@ export default function SystemSettingsContent() {
 
       {/* Tabs */}
       <div className="mb-8">
-        <div className="border-b border-gray-200">
+        <div className="border-b border-[color:var(--app-border)]">
           <nav className="-mb-px flex space-x-8">
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -848,7 +848,7 @@ export default function SystemSettingsContent() {
                   className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center ${
                     activeTab === tab.id
                       ? "border-primary-500 text-primary-600"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                      : "border-transparent text-[color:var(--app-muted)] hover:text-gray-700 hover:border-gray-300"
                   }`}
                 >
                   <Icon className="h-4 w-4 mr-2" />
@@ -861,7 +861,7 @@ export default function SystemSettingsContent() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-[color:var(--app-surface)] rounded-lg shadow-sm border border-[color:var(--app-border)] p-6">
         {renderTabContent()}
       </div>
 

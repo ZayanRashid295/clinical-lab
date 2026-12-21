@@ -144,7 +144,7 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
         {/* Main Content */}
         <main
           ref={mainRef}
-          className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)]"
+          className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
         >
           {children}
         </main>
@@ -230,7 +230,7 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
         />
 
         {/* Content Area */}
-        <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)]">
+        <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-bg)] text-[color:var(--app-text)]">
           {children}
         </main>
       </div>

@@ -169,7 +169,7 @@ export default function PreviousTestsPage() {
         data-testid="page-previous-tests"
       >
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Previous Tests</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Previous Tests</h1>
           <p className="mt-1 text-muted-foreground dark:text-slate-400">
             Resume a test in progress, or review results and analysis
           </p>
@@ -198,7 +198,7 @@ export default function PreviousTestsPage() {
   return (
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")} data-testid="page-previous-tests">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Previous Tests</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Previous Tests</h1>
         <p className="mt-1 text-muted-foreground dark:text-slate-400">
           Resume a test in progress, or review results and analysis
         </p>

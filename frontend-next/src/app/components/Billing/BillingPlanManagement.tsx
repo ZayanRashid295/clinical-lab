@@ -58,7 +58,7 @@ export default function BillingPlanManagement() {
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Subscription Plans</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Subscription Plans</h1>
         <button
           onClick={() => setEditing({ ...EMPTY_PLAN })}
           className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
@@ -69,7 +69,7 @@ export default function BillingPlanManagement() {
 
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left">
+          <thead className="bg-[color:var(--app-elevated)] text-left">
             <tr>
               <th className="p-3">Name</th>
               <th className="p-3">Monthly</th>
@@ -85,7 +85,7 @@ export default function BillingPlanManagement() {
                 <td className="p-3 font-medium">
                   {plan.name}
                   {plan.isPopular && <span className="ml-2 text-xs text-primary-600 dark:text-primary-400">★ Popular</span>}
-                  {plan.isDefault && <span className="ml-2 text-xs text-gray-500">Default</span>}
+                  {plan.isDefault && <span className="ml-2 text-xs text-[color:var(--app-muted)]">Default</span>}
                 </td>
                 <td className="p-3">${Number(plan.monthlyPrice).toFixed(2)}</td>
                 <td className="p-3">${Number(plan.yearlyPrice).toFixed(2)}</td>
@@ -109,7 +109,7 @@ export default function BillingPlanManagement() {
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-[color:var(--app-surface)] p-6">
             <h2 className="mb-4 text-lg font-semibold">{editing.id ? "Edit Plan" : "Create Plan"}</h2>
             <div className="space-y-3">
               <input
@@ -206,11 +206,11 @@ export default function BillingPlanManagement() {
                     onChange={(e) => setFeatureName(e.target.value)}
                     className="flex-1 rounded border px-2 py-1 text-sm"
                   />
-                  <button type="button" onClick={addFeature} className="rounded bg-gray-100 px-2 text-sm">
+                  <button type="button" onClick={addFeature} className="rounded bg-[color:var(--app-elevated)] px-2 text-sm">
                     Add
                   </button>
                 </div>
-                <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                <ul className="mt-2 space-y-1 text-sm text-[color:var(--app-muted)]">
                   {(editing.featuresJson ?? []).map((f: PlanFeature) => (
                     <li key={f.key}>{f.name} ({f.key})</li>
                   ))}

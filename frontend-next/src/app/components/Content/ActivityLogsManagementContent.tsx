@@ -40,7 +40,7 @@ function FilterSelect({
 }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-gray-600 mb-1">
+      <label className="block text-xs font-medium text-[color:var(--app-muted)] mb-1">
         {label}
       </label>
       <Select
@@ -49,7 +49,7 @@ function FilterSelect({
           onChange(v === SELECT_EMPTY_VALUE ? undefined : v)
         }
       >
-        <SelectTrigger className="w-full h-[38px] rounded-lg border-gray-300 bg-white shadow-none">
+        <SelectTrigger className="w-full h-[38px] rounded-lg border-[color:var(--app-border)] bg-[color:var(--app-surface)] shadow-none">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent position="popper" className="max-h-[280px]">
@@ -91,16 +91,16 @@ function ActivityLogFilters({
   );
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-4">
+    <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 shadow-sm space-y-4">
       <form onSubmit={onSearchSubmit} className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--app-muted)]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => onSearchInputChange(e.target.value)}
             placeholder="Search by name, email, context, or IP…"
-            className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-lg border border-[color:var(--app-border)] py-2.5 pl-10 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <button
@@ -129,7 +129,7 @@ function ActivityLogFilters({
         />
 
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label className="block text-xs font-medium text-[color:var(--app-muted)] mb-1">
             From
           </label>
           <input
@@ -138,12 +138,12 @@ function ActivityLogFilters({
             onChange={(e) =>
               onChange({ dateFrom: e.target.value || undefined, page: 1 })
             }
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label className="block text-xs font-medium text-[color:var(--app-muted)] mb-1">
             To
           </label>
           <input
@@ -152,7 +152,7 @@ function ActivityLogFilters({
             onChange={(e) =>
               onChange({ dateTo: e.target.value || undefined, page: 1 })
             }
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
@@ -234,11 +234,11 @@ export default function ActivityLogsManagementContent() {
   }, [pagination]);
 
   return (
-    <div className="px-[50px] pb-[50px] pt-[25px] space-y-6">
+    <div className="w-full px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8 space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Activity Logs</h1>
-          <p className="mt-2 max-w-2xl text-gray-600">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Activity Logs</h1>
+          <p className="mt-2 max-w-2xl text-[color:var(--app-muted)]">
             A live trail of who did what, when, and from where — sign-ins, tests,
             admin changes, and more. Click any event for full details.
           </p>
@@ -247,7 +247,7 @@ export default function ActivityLogsManagementContent() {
           <button
             type="button"
             onClick={handleRefresh}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2 text-sm font-medium text-[color:var(--app-text)] hover:bg-[color:var(--app-elevated)]"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -277,15 +277,15 @@ export default function ActivityLogsManagementContent() {
       />
 
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-gray-600">{resultSummary}</p>
-        <div className="flex rounded-lg border border-gray-200 bg-gray-100 p-1">
+        <p className="text-sm text-[color:var(--app-muted)]">{resultSummary}</p>
+        <div className="flex rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-elevated)] p-1">
           <button
             type="button"
             onClick={() => setViewMode("feed")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               viewMode === "feed"
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                ? "bg-[color:var(--app-surface)] text-[color:var(--app-text)] shadow-sm"
+                : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
             }`}
           >
             <LayoutGrid className="h-4 w-4" />
@@ -296,8 +296,8 @@ export default function ActivityLogsManagementContent() {
             onClick={() => setViewMode("table")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               viewMode === "table"
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                ? "bg-[color:var(--app-surface)] text-[color:var(--app-text)] shadow-sm"
+                : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
             }`}
           >
             <Table className="h-4 w-4" />
@@ -328,7 +328,7 @@ export default function ActivityLogsManagementContent() {
       )}
 
       {pagination && pagination.total > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] overflow-hidden">
           {pagination.totalPages > 1 ? (
             <PaginationComponent
               pagination={pagination}
@@ -336,7 +336,7 @@ export default function ActivityLogsManagementContent() {
               onPageSizeChange={(limit) => updateFilters({ limit, page: 1 })}
             />
           ) : (
-            <div className="px-6 py-3 text-sm text-gray-500 border-t border-gray-100">
+            <div className="px-6 py-3 text-sm text-[color:var(--app-muted)] border-t border-[color:var(--app-border)]">
               Page 1 of 1 · {pagination.total} event{pagination.total === 1 ? "" : "s"}
             </div>
           )}

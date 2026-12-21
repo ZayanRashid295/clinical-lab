@@ -70,7 +70,7 @@ export default function PromotionManagement() {
     <div className="space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Promotions</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Promotions</h1>
           <p className="text-sm text-slate-500">Manage discount codes and campaigns</p>
         </div>
         <button
@@ -90,7 +90,7 @@ export default function PromotionManagement() {
         className="w-full max-w-md rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
       />
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[color:var(--app-surface)] shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
@@ -187,7 +187,7 @@ export default function PromotionManagement() {
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-[color:var(--app-surface)] p-6 shadow-xl">
             <h2 className="text-lg font-bold">{editing.id ? "Edit promotion" : "Create promotion"}</h2>
             <div className="mt-4 space-y-3">
               <input

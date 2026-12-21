@@ -326,7 +326,7 @@ export default function PerformanceDashboardPage() {
                 <Sparkles className="h-4 w-4" />
                 Learning analytics
               </div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
                 Performance insights
               </h1>
               <p className="text-base leading-relaxed text-slate-300 sm:text-lg">

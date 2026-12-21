@@ -17,7 +17,7 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
       purple: { bg: "bg-purple-100", text: "text-purple-600" },
       yellow: { bg: "bg-yellow-100", text: "text-yellow-600" },
       red: { bg: "bg-red-100", text: "text-red-600" },
-      gray: { bg: "bg-gray-100", text: "text-gray-600" },
+      gray: { bg: "bg-[color:var(--app-elevated)]", text: "text-[color:var(--app-muted)]" },
     };
     return colorMap[color] || colorMap.gray;
   };
@@ -26,10 +26,10 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
     <div className={className}>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
           {config.title}
         </h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-300">
+        <p className="mt-2 text-[color:var(--app-muted)] dark:text-gray-300">
           {config.description}
         </p>
       </div>
@@ -42,7 +42,7 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
             return (
               <div
                 key={index}
-                className="bg-white dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-[color:var(--app-surface)] dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-[color:var(--app-border)] dark:border-gray-700 p-6"
               >
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
@@ -55,10 +55,10 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
                     </div>
                   </div>
                   <div className="ml-3">
-                    <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    <p className="text-sm font-medium text-[color:var(--app-muted)] dark:text-gray-300">
                       {stat.label}
                     </p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                    <p className="text-2xl font-bold text-[color:var(--app-text)] dark:text-white">
                       {stat.value}
                     </p>
                   </div>
@@ -77,7 +77,7 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
             return (
               <div
                 key={index}
-                className="bg-white dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md dark:hover:shadow-gray-900/30 transition-shadow cursor-pointer"
+                className="bg-[color:var(--app-surface)] dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-[color:var(--app-border)] dark:border-gray-700 p-6 hover:shadow-md dark:hover:shadow-gray-900/30 transition-shadow cursor-pointer"
                 onClick={action.onClick}
               >
                 <div className="flex items-center">
@@ -91,10 +91,10 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
                     </div>
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h3 className="text-lg font-semibold text-[color:var(--app-text)] dark:text-white">
                       {action.title}
                     </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                    <p className="text-sm text-[color:var(--app-muted)] dark:text-gray-300">
                       {action.description}
                     </p>
                   </div>
@@ -107,8 +107,8 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
 
       {/* Recent Activity */}
       {config.recentActivity && config.recentActivity.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-gray-200 dark:border-gray-700 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-[color:var(--app-surface)] dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-gray-900/20 border border-[color:var(--app-border)] dark:border-gray-700 p-6">
+          <h3 className="text-lg font-semibold text-[color:var(--app-text)] dark:text-white mb-4">
             Recent Activity
           </h3>
           <div className="space-y-3">
@@ -126,10 +126,10 @@ const DashboardRenderer: React.FC<DashboardRendererProps> = ({
                   <div
                     className={`w-2 h-2 ${dotColor} rounded-full mr-3`}
                   ></div>
-                  <span className="text-gray-600 dark:text-gray-300">
+                  <span className="text-[color:var(--app-muted)] dark:text-gray-300">
                     {activity.message}
                   </span>
-                  <span className="text-gray-400 dark:text-gray-500 ml-auto">
+                  <span className="text-[color:var(--app-muted)] dark:text-gray-500 ml-auto">
                     {activity.timestamp}
                   </span>
                 </div>

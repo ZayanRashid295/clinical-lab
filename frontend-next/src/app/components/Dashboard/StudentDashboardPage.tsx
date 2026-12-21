@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
+import { StatTile } from "@/shared/ui/page";
 import { useRouter } from "next/router";
 import {
   ArrowRight,
@@ -361,13 +362,13 @@ export default function StudentDashboardPage() {
 
   return (
     <div
-      className="min-h-full bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(var(--color-primary-500-rgb),0.08),transparent)] dark:bg-gradient-to-b dark:from-gray-950 dark:via-gray-900 dark:to-gray-950"
+      className="min-h-full bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
       data-testid="page-dashboard"
     >
-      <div className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-white/5">
-        <div className="w-full max-w-none space-y-1.5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+      <div>
+        <div className="w-full max-w-none space-y-1 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Welcome back{displayName ? `, ${displayName}` : ""}
             </h1>
             <div className="flex shrink-0 items-center gap-2">
@@ -391,8 +392,8 @@ export default function StudentDashboardPage() {
               </Button>
             </div>
           </div>
-          <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Pick up where you left off, track your progress, and jump into study tools—all in one place.
+          <p className="max-w-3xl text-sm text-[color:var(--app-muted)]">
+            Pick up where you left off, track your progress, and jump into study tools.
           </p>
         </div>
       </div>
@@ -413,7 +414,7 @@ export default function StudentDashboardPage() {
         {(inProgress || lastCompleted) && (
           <section className="grid gap-4 lg:grid-cols-2">
             {inProgress && (
-              <Card className="overflow-hidden border-primary-200/80 bg-gradient-to-br from-white to-primary-50/40 shadow-sm dark:border-white/10 dark:from-transparent dark:to-transparent dark:bg-white/5 dark:backdrop-blur-md">
+              <Card className="overflow-hidden border-[rgba(var(--color-primary-500-rgb),0.35)] bg-[color:var(--app-surface)] shadow-none">
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
                     <Badge className="bg-primary-600 text-white hover:bg-primary-600">
@@ -443,9 +444,9 @@ export default function StudentDashboardPage() {
               </Card>
             )}
             {lastCompleted && !inProgress && (
-              <Card className="border-slate-200 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
+              <Card className="border-[color:var(--app-border)] bg-[color:var(--app-surface)] shadow-none">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-lg dark:text-white">Last test</CardTitle>
+                  <CardTitle className="text-lg">Last test</CardTitle>
                   <CardDescription className="dark:text-slate-400">{lastCompleted.name}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
@@ -463,41 +464,32 @@ export default function StudentDashboardPage() {
 
         {/* Study KPIs */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            title="Question accuracy"
+          <StatTile
+            label="Question accuracy"
             value={`${Math.round(stats?.questionScore.percent ?? 0)}%`}
-            subtitle={`${stats?.questionScore.correct ?? 0}/${
-              stats?.questionScore.attempted ?? 0
-            } correct`}
+            hint={`${stats?.questionScore.correct ?? 0} of ${stats?.questionScore.attempted ?? 0} correct`}
             icon={Target}
-            color="success"
+            progress={Math.round(stats?.questionScore.percent ?? 0)}
           />
-          <StatCard
-            title="QBank coverage"
+          <StatTile
+            label="QBank coverage"
             value={`${Math.round(stats?.qbankUsage.percent ?? 0)}%`}
-            subtitle={`${stats?.qbankUsage.used ?? 0} of ${
-              stats?.qbankUsage.total ?? 0
-            } seen`}
+            hint={`${stats?.qbankUsage.used ?? 0} of ${stats?.qbankUsage.total ?? 0} questions seen`}
             icon={Layers}
             progress={Math.round(stats?.qbankUsage.percent ?? 0)}
-            color="primary"
           />
-          <StatCard
-            title="Tests completed"
-            value={`${Math.round(stats?.tests.percent ?? 0)}%`}
-            subtitle={`${stats?.tests.completed ?? 0}/${
-              stats?.tests.total ?? 0
-            } tests`}
+          <StatTile
+            label="Tests completed"
+            value={`${stats?.tests.completed ?? 0}`}
+            hint={`${stats?.tests.total ?? 0} started in total`}
             icon={ClipboardList}
             progress={Math.round(stats?.tests.percent ?? 0)}
-            color="primary"
           />
-          <StatCard
-            title="Bookmarks"
+          <StatTile
+            label="Bookmarks"
             value={String(stats?.bookmarks ?? 0)}
-            subtitle="Saved for review"
+            hint="Saved for review"
             icon={BookMarked}
-            color="warning"
           />
         </section>
 
@@ -632,106 +624,82 @@ export default function StudentDashboardPage() {
 
         {/* Study workspace */}
         <section>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                Study workspace
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Core learning tools and materials
-              </p>
+              <h2 className="text-base font-semibold tracking-tight">Study workspace</h2>
+              <p className="text-sm text-[color:var(--app-muted)]">Your core practice tools</p>
             </div>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/study">Study index</Link>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/study">
+                All study tools
+                <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Link>
             </Button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             {[
               {
                 title: "Create Test",
-                desc: "Build custom practice blocks",
+                desc: "Build a custom practice block",
                 href: "/test-creation/study-create",
                 icon: BookOpen,
-                accent: "from-primary-500 to-primary-700",
+                locked: false,
               },
               {
                 title: "Mock Exams",
                 desc: "Full-length timed exams",
                 href: "/mock-exams",
                 icon: ClipboardList,
-                accent: "from-primary-600 to-primary-800",
+                locked: false,
               },
               {
                 title: "Study Planner",
-                desc: studyPlannerBlocked
-                  ? "Included on plans with planner access"
-                  : "Tasks & schedule",
+                desc: "Tasks and schedule",
                 href: "/study-planner",
                 icon: Target,
-                accent: "from-primary-300 to-primary-500",
                 locked: studyPlannerBlocked,
               },
               {
                 title: "Past Tests",
-                desc: "Scores, attempts, and review",
+                desc: "Scores, attempts and review",
                 href: "/previous-tests",
                 icon: ClipboardCheck,
-                accent: "from-slate-500 to-slate-700",
+                locked: false,
               },
               {
                 title: "Performance",
                 desc: "Trends and breakdowns",
                 href: "/performance",
                 icon: BarChart3,
-                accent: "from-indigo-500 to-violet-600",
+                locked: false,
               },
             ].map((item) => (
-              <Card
+              <button
                 key={item.title}
-                className={cn(
-                  "group relative overflow-hidden border-slate-200/90 transition-shadow hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md",
-                  item.locked && "opacity-95"
-                )}
+                type="button"
+                onClick={() =>
+                  item.title === "Study Planner"
+                    ? goPlannerOrUpsell(item.href)
+                    : void router.push(item.href)
+                }
+                className="group flex items-start gap-3 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 text-left transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary-500)]"
               >
-                <div
-                  className={cn(
-                    "h-1 w-full bg-gradient-to-r opacity-90",
-                    item.accent
-                  )}
-                />
-                <CardHeader className="space-y-3">
-                  <div
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10"
-                    )}
-                  >
-                    <item.icon className="h-5 w-5 text-slate-700 dark:text-slate-200" />
-                  </div>
-                  <CardTitle className="flex items-center gap-2 text-base dark:text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
+                  <item.icon className="h-[1.125rem] w-[1.125rem]" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 font-medium">
                     {item.title}
                     {item.locked && (
-                      <Lock className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" aria-hidden />
+                      <Lock className="h-3.5 w-3.5 text-[color:var(--app-muted)]" aria-label="Locked" />
                     )}
-                  </CardTitle>
-                  <CardDescription className="text-xs leading-relaxed dark:text-slate-400">
-                    {item.desc}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button
-                    variant={item.locked ? "secondary" : "default"}
-                    className="w-full"
-                    onClick={() =>
-                      item.title === "Study Planner"
-                        ? goPlannerOrUpsell(item.href)
-                        : void router.push(item.href)
-                    }
-                  >
-                    {item.locked ? "View plans" : "Open"}
-                    <ArrowRight className="ml-2 h-4 w-4 opacity-70" />
-                  </Button>
-                </CardContent>
-              </Card>
+                  </span>
+                  <span className="mt-0.5 block text-xs text-[color:var(--app-muted)]">
+                    {item.locked ? "Included on plans with planner access" : item.desc}
+                  </span>
+                </span>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--app-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </button>
             ))}
           </div>
         </section>
@@ -827,7 +795,7 @@ export default function StudentDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="flex h-full flex-col border-slate-200 bg-gradient-to-br from-primary-50/80 to-white dark:border-white/10 dark:from-transparent dark:to-transparent dark:bg-white/5 dark:backdrop-blur-md">
+          <Card className="flex h-full flex-col border-slate-200 dark:border-white/10">
             <CardHeader>
               <div className="flex items-center gap-2">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 ring-1 ring-primary-200/70 dark:bg-primary-600/40 dark:ring-primary-500/45">

@@ -113,7 +113,7 @@ export function InstitutionPageHeader({
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
             Institution
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             {title}
           </h1>
           {subtitle ? (

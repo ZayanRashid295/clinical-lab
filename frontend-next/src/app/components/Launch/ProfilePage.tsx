@@ -210,7 +210,7 @@ export default function ProfilePage() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             Profile
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">

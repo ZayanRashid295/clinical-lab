@@ -133,7 +133,7 @@ export default function NotificationsPage() {
     <div className="px-4 sm:px-6 lg:px-10 pb-10 pt-6 space-y-4 w-full max-w-none">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             <Bell className="text-primary-600 dark:text-primary-400" /> Notifications
           </h1>
           <p className="text-muted-foreground mt-1">

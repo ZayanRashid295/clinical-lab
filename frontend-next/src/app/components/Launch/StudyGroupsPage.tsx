@@ -200,7 +200,7 @@ function GroupList() {
     >
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             <Users className="text-teal-600 dark:text-teal-400" /> Study Groups
           </h1>
           <p className="text-muted-foreground mt-1">
