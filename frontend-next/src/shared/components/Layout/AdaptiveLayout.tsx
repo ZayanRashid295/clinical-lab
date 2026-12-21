@@ -9,7 +9,7 @@ import {
 } from "../../contexts/LayoutHeaderLeadingContext";
 import Sidebar from "../Navigation/Sidebar";
 import HorizontalMenu from "../Navigation/HorizontalMenu";
-import Header from "./Header";
+import Header, { HeaderUserMenu } from "./Header";
 
 interface AdaptiveLayoutProps {
   children: React.ReactNode;
@@ -108,35 +108,28 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
           </div>
         )}
 
-        {/* Horizontal Menu */}
+        {/* Top navbar: menu, notifications and user menu in one bar */}
         <HorizontalMenu
           menuItems={menuItems}
           activeMenu={activeMenu}
-          user={user}
           applicationTitle={applicationTitle}
           onMenuChange={onMenuChange}
-          onLogout={onLogout || (() => {})}
+          trailing={<HeaderUserMenu user={user} onLogout={onLogout} onBar />}
         />
 
-        {/* Content Area */}
-        <div className="flex-1">
-          {/* Optional Header for horizontal layout */}
-          {config.menuStyle === "topbar" && (
-            <Header
-              user={user}
-              leadingContent={headerLeadingContent}
-              onLogout={onLogout || (() => {})}
-              isSidebarCollapsed={false}
-              onMobileMenuToggle={handleMobileMenuToggle}
-              onSidebarToggle={() => {}}
-            />
-          )}
+        {/* Page-specific header content (only when a page provides it) */}
+        {headerLeadingContent ? (
+          <div className="shrink-0 border-b border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-2">
+            {typeof headerLeadingContent === "function"
+              ? (headerLeadingContent as () => React.ReactNode)()
+              : headerLeadingContent}
+          </div>
+        ) : null}
 
-          {/* Main Content */}
-          <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)] border-[color:var(--app-border)]">
-            {children}
-          </main>
-        </div>
+        {/* Main Content */}
+        <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)]">
+          {children}
+        </main>
       </div>
       </LayoutHeaderLeadingContext.Provider>
     );

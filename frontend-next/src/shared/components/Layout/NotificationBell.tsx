@@ -27,7 +27,12 @@ function timeAgo(iso: string): string {
   return `${day}d`;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({
+  buttonClassName,
+}: {
+  /** Overrides the bell button colours, e.g. on the coloured top bar. */
+  buttonClassName?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState<number>(0);
@@ -214,7 +219,10 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative h-9 w-9 inline-flex items-center justify-center rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-900 transition-colors"
+        className={`relative h-9 w-9 inline-flex items-center justify-center rounded-md transition-colors ${
+          buttonClassName ??
+          "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-900"
+        }`}
         title="Notifications"
         aria-label="Notifications"
       >
