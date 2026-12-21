@@ -80,6 +80,8 @@ export default function PreviousTestsPage() {
                 const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
                   questionPaperId: paper.id,
                   page,
+                  // Tests hold at most 40 questions: one request instead of several 10-item pages.
+                  limit: 100,
                 });
 
                 // Handle both array and paginated response formats
@@ -170,8 +172,8 @@ export default function PreviousTestsPage() {
       >
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Previous Tests</h1>
-          <p className="mt-1 text-muted-foreground dark:text-slate-400">
-            Resume a test in progress, or review results and analysis
+          <p className="mt-1 text-sm text-[color:var(--app-muted)]">
+            Resume a test in progress, or open its results and analysis.
           </p>
         </div>
         <Skeleton className="h-10 w-full bg-muted dark:bg-white/10" />
@@ -199,8 +201,8 @@ export default function PreviousTestsPage() {
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")} data-testid="page-previous-tests">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Previous Tests</h1>
-        <p className="mt-1 text-muted-foreground dark:text-slate-400">
-          Resume a test in progress, or review results and analysis
+        <p className="mt-1 text-sm text-[color:var(--app-muted)]">
+          Resume a test in progress, or open its results and analysis.
         </p>
       </div>
 

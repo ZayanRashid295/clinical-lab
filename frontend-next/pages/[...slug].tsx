@@ -82,7 +82,7 @@ export default function CatchAllPage() {
 
   const pageTitle =
     (menuItem?.label ? t(menuItem.label) : "") ||
-    (hasContentRegistry ? "Content Available" : "Page Under Construction");
+    (hasContentRegistry ? titleFromPath(currentPath) : "Page Under Construction");
   const fullTitle = pageTitle === "UScorly" ? pageTitle : `${pageTitle} - UScorly`;
   const menuId =
     menuItem?.id || (hasContentRegistry ? currentPath : "under-construction");
@@ -214,4 +214,12 @@ export default function CatchAllPage() {
       />
     </>
   );
+}
+
+/** "/study-planner" -> "Study Planner": tab title for pages that have no menu entry. */
+function titleFromPath(path: string): string {
+  const last = path.split("/").filter(Boolean).pop() ?? "";
+  const words = last.split(/[-_]+/).filter(Boolean);
+  if (words.length === 0) return "UScorly";
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }

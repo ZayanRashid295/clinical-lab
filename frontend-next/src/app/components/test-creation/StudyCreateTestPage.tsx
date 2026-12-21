@@ -283,30 +283,30 @@ export default function StudyCreateTestPage() {
 
   return (
     <div
-      className="flex h-screen min-h-0 w-full overflow-hidden bg-gradient-to-b from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950"
+      className="flex h-screen min-h-0 w-full overflow-hidden bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
       data-testid="page-create-test"
     >
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/80 px-6 backdrop-blur-md dark:border-white/10 dark:bg-white/5">
+        <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
           <div>
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Create Test</h1>
-            <p className="text-xs text-muted-foreground dark:text-slate-400">
-              Pick systems, then narrow by topic or subtopic
+            <h1 className="text-2xl font-semibold tracking-tight">Create Test</h1>
+            <p className="mt-1 text-sm text-[color:var(--app-muted)]">
+              Choose a mode and question pool, pick systems and topics, then set how many questions.
             </p>
           </div>
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 text-xs font-medium text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+            className="text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
             onClick={() => setShowQuickGuide(true)}
           >
             <HelpCircle className="h-3.5 w-3.5 mr-1.5" />
-            Quick Guide
+            Quick guide
           </Button>
         </header>
 
         <main className="flex-1 overflow-auto scrollbar-thin">
-          <div className="p-6">
+          <div className="px-4 pb-6 sm:px-6 lg:px-8">
             {error && (
               <div className="bg-destructive/5 dark:bg-destructive/10 border border-destructive/20 dark:border-destructive/30 text-destructive px-4 py-3 rounded-lg flex items-start gap-3 mb-4">
                 <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
@@ -324,18 +324,12 @@ export default function StudyCreateTestPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-4 mb-4">
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
               <TestModeSelector
                 isTutor={isTutor}
                 isTimed={isTimed}
                 onTutorChange={setIsTutor}
                 onTimedChange={setIsTimed}
-              />
-              <MarkedToggle
-                isMarked={isMarked}
-                onMarkedChange={setIsMarked}
-                selectedPool={selectedPool}
-                refreshTrigger={refreshTrigger}
               />
               <QuestionPoolSelector
                 selectedPool={selectedPool}
@@ -347,10 +341,16 @@ export default function StudyCreateTestPage() {
                   subtopicIds: selectedSubtopicIds,
                 }}
               />
+              <MarkedToggle
+                isMarked={isMarked}
+                onMarkedChange={setIsMarked}
+                selectedPool={selectedPool}
+                refreshTrigger={refreshTrigger}
+              />
             </div>
 
-            <div className="mb-4 overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-              <div className="grid min-h-[500px] grid-cols-[280px_1fr] divide-x divide-slate-200/80 dark:divide-white/10">
+            <div className="mb-4 overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]">
+              <div className="grid min-h-[500px] grid-cols-[280px_1fr] divide-x divide-[color:var(--app-border)]">
                 <div
                   data-validation-error={!!validationErrors.systems}
                   className="flex flex-col"
@@ -386,13 +386,11 @@ export default function StudyCreateTestPage() {
               </div>
             </div>
 
-            <div className="mb-4 overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-              <div className="border-b border-slate-200/80 px-4 py-3 dark:border-white/10">
+            <div className="mb-4 overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]">
+              <div className="border-b border-[color:var(--app-border)] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-violet-500" />
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-slate-100">
-                    Question Count
-                  </h3>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">4</span>
+                  <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Number of questions</h3>
                   <span className="ml-auto text-xs text-muted-foreground">max 40</span>
                 </div>
               </div>
@@ -416,7 +414,7 @@ export default function StudyCreateTestPage() {
                         }
                       }}
                       onBlur={handleQuestionCountBlur}
-                      className={`h-9 w-20 border-slate-200/90 bg-slate-50 text-center dark:border-white/10 dark:bg-white/10 ${
+                      className={`h-9 w-20 border-[color:var(--app-border)] bg-[color:var(--app-bg)] text-center ${
                         validationErrors.questionCount
                           ? "border-destructive focus-visible:ring-destructive"
                           : ""
@@ -427,7 +425,7 @@ export default function StudyCreateTestPage() {
                     />
                   </div>
                   <div className="flex-1">
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--app-elevated)] dark:bg-white/10">
                       <div
                         className="h-full rounded-full bg-primary-600 transition-all duration-300 dark:bg-primary-500"
                         style={{
@@ -451,12 +449,12 @@ export default function StudyCreateTestPage() {
           </div>
         </main>
 
-        <footer className="flex h-16 shrink-0 items-center justify-between border-t border-slate-200/80 bg-white/80 px-6 backdrop-blur-md dark:border-white/10 dark:bg-white/5">
+        <footer className="flex h-16 shrink-0 items-center justify-between gap-3 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {filterSummaryParts.length > 0 ? (
               <span className="text-sm text-muted-foreground dark:text-slate-400">
                 Filter:{" "}
-                <span className="font-medium text-gray-900 dark:text-slate-100">
+                <span className="font-medium text-[color:var(--app-text)] dark:text-slate-100">
                   {filterSummaryParts.join(" · ")}
                 </span>
               </span>
@@ -468,7 +466,7 @@ export default function StudyCreateTestPage() {
                 <div className="hidden sm:block h-5 w-px bg-border dark:bg-white/10" />
                 <span className="text-sm text-muted-foreground dark:text-slate-400">
                   Matching pool:{" "}
-                  <span className="font-medium text-gray-900 dark:text-slate-100">
+                  <span className="font-medium text-[color:var(--app-text)] dark:text-slate-100">
                     {loadingCount
                       ? "…"
                       : availableQuestionsCount === null
@@ -497,7 +495,7 @@ export default function StudyCreateTestPage() {
                 setAvailableQuestionsCount(null);
               }}
             >
-              Reset All
+              Reset
             </Button>
             <Button
               size="sm"
@@ -508,7 +506,7 @@ export default function StudyCreateTestPage() {
             >
               {isLoading ? "Generating…" : (
                 <>
-                  Generate Test
+                  Generate test
                   <ChevronRight className="h-4 w-4 ml-1" />
                 </>
               )}

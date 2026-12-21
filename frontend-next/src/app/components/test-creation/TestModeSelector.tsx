@@ -11,11 +11,11 @@ interface TestModeSelectorProps {
 
 export function TestModeSelector({ isTutor, isTimed, onTutorChange, onTimedChange }: TestModeSelectorProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-white/5" data-testid="card-test-mode">
-      <div className="border-b border-slate-200/80 px-4 py-3 dark:border-white/10">
+    <div className="overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]" data-testid="card-test-mode">
+      <div className="border-b border-[color:var(--app-border)] px-4 py-3">
           <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-blue-500" />
-          <h3 className="text-sm font-medium text-foreground dark:text-gray-100">Test Mode</h3>
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">1</span>
+          <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Mode</h3>
         </div>
                   </div>
       <div className="p-4">

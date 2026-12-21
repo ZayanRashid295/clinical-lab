@@ -301,7 +301,7 @@ export function TopicSelector({
 
   return (
     <div className="flex flex-col h-full" data-testid="card-topics">
-      <div className="shrink-0 border-b border-slate-200/80 px-4 py-3 dark:border-white/10">
+      <div className="shrink-0 border-b border-[color:var(--app-border)] px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <label className="flex items-center cursor-pointer">
@@ -314,8 +314,7 @@ export function TopicSelector({
               />
             </label>
             <div className="flex items-center gap-2 border-l border-border/50 pl-3">
-              <div className="w-2 h-2 rounded-full bg-amber-500" />
-              <h3 className="text-sm font-medium text-foreground dark:text-gray-100">Topics</h3>
+              <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Topics</h3>
             </div>
           </div>
           <button 
@@ -324,7 +323,7 @@ export function TopicSelector({
           >
             <span className="font-medium">{hasExpanded ? "-" : "+"}</span>
             <span>{hasExpanded ? "Collapse All" : "Expand All"}</span>
-            {hasExpanded ? <ChevronUp className="h-4 w-4 bg-transparent text-gray-400" /> : <ChevronDown className="h-4 w-4 bg-transparent text-gray-400" />}
+            {hasExpanded ? <ChevronUp className="h-4 w-4 bg-transparent text-[color:var(--app-muted)]" /> : <ChevronDown className="h-4 w-4 bg-transparent text-[color:var(--app-muted)]" />}
           </button>
         </div>
       </div>
@@ -354,7 +353,7 @@ export function TopicSelector({
                             ? "bg-primary/10 dark:bg-primary/20 border-primary/40 dark:border-primary/30 ring-1 ring-primary/20 dark:ring-primary/30 cursor-pointer"
                             : topicState === true
                               ? "bg-primary/5 dark:bg-primary/10 border-primary/30 dark:border-primary/20 cursor-pointer"
-                              : "cursor-pointer border-transparent bg-muted/30 hover:border-slate-200/80 hover:bg-muted/50 dark:bg-white/5 dark:hover:border-white/10 dark:hover:bg-white/10"
+                              : "cursor-pointer border-transparent bg-muted/30 hover:border-[color:var(--app-border)] hover:bg-muted/50 dark:bg-white/5 dark:hover:border-white/10 dark:hover:bg-white/10"
                       }`}
                       onClick={(e) => {
                         if (!topicDisabled) {
@@ -400,7 +399,7 @@ export function TopicSelector({
                     </div>
 
                     {topicExpanded && (
-                      <div className="ml-6 space-y-0.5 border-l border-slate-200/80 pl-4 dark:border-white/10">
+                      <div className="ml-6 space-y-0.5 border-l border-[color:var(--app-border)] pl-4 ">
                         {topic.subtopics.map((subtopic) => {
                           const subtopicDisabled = subtopic.count === 0;
                           const subtopicState = getSubtopicState(subtopic);
@@ -440,7 +439,7 @@ export function TopicSelector({
         </div>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-slate-200/80 bg-muted/30 px-4 py-2.5 dark:border-white/10 dark:bg-white/5">
+      <div className="shrink-0 border-t border-[color:var(--app-border)] bg-muted/30 px-4 py-2.5  dark:bg-white/5">
         <p className="text-xs text-muted-foreground dark:text-gray-400">
           <span className="font-medium text-foreground dark:text-gray-100">
             {

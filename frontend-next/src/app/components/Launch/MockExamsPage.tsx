@@ -102,12 +102,12 @@ export default function MockExamsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             Mock Exams
           </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
-            Take full-length, timed practice exams and track your performance.
+          <p className="mt-1 text-sm text-[color:var(--app-muted)]">
+            Full-length timed exams that feel like the real thing, with your past attempts.
           </p>
         </div>
         <div
-          className="inline-flex rounded-xl border border-slate-200/90 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-white/5"
+          className="inline-flex rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1"
           role="tablist"
         >
           {([
@@ -121,10 +121,10 @@ export default function MockExamsPage() {
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                 tab === t.key
-                  ? "bg-primary-600 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                  ? "bg-[color:var(--app-elevated)] text-[color:var(--app-text)] ring-1 ring-[color:var(--app-border)] dark:bg-white/10"
+                  : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]"
               )}
             >
               {t.icon}
@@ -156,12 +156,12 @@ export default function MockExamsPage() {
                 key={e.id}
                 className={cn(
                   APP_GLASS_CARD,
-                  "flex flex-col transition-shadow hover:shadow-md"
+                  "flex flex-col transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)]"
                 )}
               >
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-base font-semibold leading-tight text-slate-900 dark:text-white">
+                    <CardTitle className="text-base font-semibold leading-tight">
                       {e.title}
                     </CardTitle>
                     <span
@@ -174,26 +174,27 @@ export default function MockExamsPage() {
                     </span>
                   </div>
                   {e.description && (
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-3">
+                    <p className="mt-1 line-clamp-3 text-sm text-[color:var(--app-muted)]">
                       {e.description}
                     </p>
                   )}
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col justify-between space-y-3">
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="flex items-center gap-1.5">
-                      <ListChecks className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-                      <span>{e.totalQuestions} Qs</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Timer className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-                      <span>{e.durationMinutes} min</span>
-                    </div>
+                  <div className="flex items-center gap-4 text-sm text-[color:var(--app-muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ListChecks className="h-4 w-4" aria-hidden />
+                      {e.totalQuestions} questions
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Timer className="h-4 w-4" aria-hidden />
+                      {e.durationMinutes} min
+                    </span>
                   </div>
                   <Button
                     onClick={() => onStart(e)}
                     disabled={starting === e.id}
-                    className="w-full gap-2 bg-primary-600 text-white shadow-sm hover:bg-primary-700"
+                    variant="outline"
+                    className="w-full gap-2"
                   >
                     {starting === e.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

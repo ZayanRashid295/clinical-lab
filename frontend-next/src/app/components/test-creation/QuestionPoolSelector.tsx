@@ -104,11 +104,11 @@ export function QuestionPoolSelector({
   const totalAvailable = stats?.total ?? 0;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-white/5" data-testid="card-question-pool">
-      <div className="border-b border-slate-200/80 px-4 py-3 dark:border-white/10">
+    <div className="overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]" data-testid="card-question-pool">
+      <div className="border-b border-[color:var(--app-border)] px-4 py-3">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500" />
-          <h3 className="text-sm font-medium text-gray-900 dark:text-slate-100">Question Pool</h3>
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">2</span>
+          <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Question pool</h3>
         </div>
       </div>
       <div className="p-4">
@@ -134,7 +134,7 @@ export function QuestionPoolSelector({
               >
                 <div className={`p-1 rounded ${isSelected ? "bg-white/20" : pool.color}`}>{pool.icon}</div>
                 <span className="text-[11px] font-medium">{pool.label}</span>
-                <span className={`text-sm font-bold tabular-nums ${isSelected ? "" : "text-gray-900 dark:text-slate-100"}`}>
+                <span className={`text-sm font-bold tabular-nums ${isSelected ? "" : "text-[color:var(--app-text)] dark:text-slate-100"}`}>
                   {pool.count.toLocaleString()}
                 </span>
               </button>
