@@ -43,7 +43,7 @@ const GROUPS: { title: string; tiles: Tile[] }[] = [
         icon: CalendarDays,
       },
       {
-        href: "/dashboard#achievements",
+        href: "/achievements",
         title: "Achievements",
         description: "Points, streaks, badges and the leaderboard.",
         icon: Trophy,

@@ -44,7 +44,7 @@ export function getNotificationRoute(n: AppNotification): string | null {
     case "ACHIEVEMENT_UNLOCKED":
     case "STREAK_MILESTONE":
     case "STREAK_RISK":
-      return "/dashboard#achievements";
+      return "/achievements";
     case "SUBSCRIPTION_EXPIRING":
     case "SUBSCRIPTION_EXPIRED":
     case "SUBSCRIPTION_RENEWED":

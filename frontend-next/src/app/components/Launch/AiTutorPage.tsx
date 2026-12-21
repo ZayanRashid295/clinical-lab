@@ -40,6 +40,7 @@ import {
 } from "@/app/components/Launch/AiTutorQuotaModal";
 import { APP_GLASS_CARD } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
+import { AI_TUTOR_DRAFT_KEY } from "@/app/config/ai-tutor";
 
 const STARTERS: Array<{
   text: string;
@@ -89,6 +90,19 @@ export default function AiTutorPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [active, setActive] = useState<AiTutorConversationDetail | null>(null);
   const [draft, setDraft] = useState("");
+
+  // A question typed in the dashboard's "Ask AI Tutor" box.
+  useEffect(() => {
+    try {
+      const q = sessionStorage.getItem(AI_TUTOR_DRAFT_KEY);
+      if (q) {
+        sessionStorage.removeItem(AI_TUTOR_DRAFT_KEY);
+        setDraft(q);
+      }
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
   const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);

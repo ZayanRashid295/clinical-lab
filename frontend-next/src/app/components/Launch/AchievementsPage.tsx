@@ -1,20 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/router";
+import { Loader2, Trophy } from "lucide-react";
+import { PageHeader, PageShell } from "@/shared/ui/page";
+import {
+  AchievementsCatalogSection,
+  AchievementsProgressSummary,
+  AchievementsRecentUnlocks,
+  useDashboardAchievements,
+} from "@/app/components/Dashboard/DashboardAchievements";
 
-/** Legacy route — achievements live on the dashboard. */
+/** Points, badges and the full leaderboard. */
 export default function AchievementsPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!router.isReady) return;
-    router.replace("/dashboard#achievements");
-  }, [router]);
+  const { overview, leaderboard, loading, live } = useDashboardAchievements();
 
   return (
-    <div className="flex min-h-[40vh] items-center justify-center px-4 py-16 text-sm text-slate-500 dark:text-slate-400">
-      Redirecting to dashboard…
-    </div>
+    <PageShell>
+      <PageHeader
+        icon={Trophy}
+        title="Achievements"
+        description="Your points, streak and badges, and how you rank among other learners."
+      />
+      <div className="space-y-6">
+        <AchievementsProgressSummary overview={overview} loading={loading} />
+        {overview ? <AchievementsRecentUnlocks overview={overview} /> : null}
+        {overview ? (
+          <AchievementsCatalogSection overview={overview} leaderboard={leaderboard} live={live} />
+        ) : loading ? (
+          <div className="flex items-center justify-center py-12 text-sm text-[color:var(--app-muted)]">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Loading achievements…
+          </div>
+        ) : null}
+      </div>
+    </PageShell>
   );
 }

@@ -3,41 +3,35 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
-import { StatTile } from "@/shared/ui/page";
+import { AI_TUTOR_DRAFT_KEY } from "@/app/config/ai-tutor";
+import { useBilling } from "@/hooks/useBilling";
+import type { LeaderboardEntry } from "@/app/services/launch/types";
 import { useRouter } from "next/router";
 import {
   ArrowRight,
+  Award,
+  CalendarDays,
+  Flame,
+  History,
+  Plus,
+  Trophy,
+  type LucideIcon,
   BarChart3,
-  BookMarked,
-  BookOpen,
   ClipboardCheck,
   ClipboardList,
   Clock,
   Eye,
   GraduationCap,
-  Layers,
   Loader2,
   Lock,
   PlayCircle,
   RefreshCw,
-  Settings,
   Sparkles,
   Stethoscope,
-  Target,
-  Users,
 } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/card";
-import { Progress } from "@/shared/ui/progress";
-import { StatCard } from "@/app/components/Dashboard/StatCard";
 import {
   studentStatsService,
   studyPlansService,
@@ -49,7 +43,6 @@ import {
   isSubscriptionUpgradeRequiredError,
 } from "@/app/services/base/api-http-error";
 import { authService } from "@/shared/services/auth.service";
-import SubscriptionWidget from "../Billing/SubscriptionWidget";
 import useBillingFeatures from "@/hooks/useBillingFeatures";
 import {
   isMedprepSlugAllowed,
@@ -64,9 +57,6 @@ import { getClinicalUserId } from "@/lib/fyp/medprep-user";
 import { cn } from "@/shared/utils/cn";
 import { DashboardInstitutionPanel } from "@/app/components/Dashboard/DashboardInstitutionPanel";
 import {
-  AchievementsCatalogSection,
-  AchievementsProgressSummary,
-  AchievementsRecentUnlocks,
   useDashboardAchievements,
 } from "@/app/components/Dashboard/DashboardAchievements";
 
@@ -143,27 +133,6 @@ const MODE_VISUAL: Record<
   },
 };
 
-const QUICK_LINK_ICON: Record<
-  "studyGroups" | "settings" | "performance",
-  { wrap: string }
-> = {
-  studyGroups: {
-    wrap:
-      "bg-emerald-100 text-emerald-900 ring-emerald-200/80 dark:bg-emerald-500/30 dark:text-emerald-50 dark:ring-emerald-400/50",
-  },
-  settings: {
-    wrap:
-      "bg-slate-100 text-slate-800 ring-slate-200/80 dark:bg-slate-600/70 dark:text-slate-50 dark:ring-white/25",
-  },
-  performance: {
-    wrap:
-      "bg-indigo-100 text-indigo-900 ring-indigo-200/80 dark:bg-indigo-500/30 dark:text-indigo-50 dark:ring-indigo-400/50",
-  },
-};
-
-const quickLinkIconBox =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset";
-
 function classifyTask(t: StudyTask): "upcoming" | "overdue" | "completed" {
   if (t.status === "COMPLETED") return "completed";
   const now = Date.now();
@@ -178,7 +147,7 @@ export default function StudentDashboardPage() {
   const [tasks, setTasks] = useState<StudyTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [tutorDraft, setTutorDraft] = useState("");
   const [studyPlannerBlocked, setStudyPlannerBlocked] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
   const [medprepSessions, setMedprepSessions] = useState<MedprepSession[]>([]);
@@ -186,6 +155,7 @@ export default function StudentDashboardPage() {
   const [caseLimits, setCaseLimits] = useState<CaseLimitsPayload | null>(null);
 
   const { entitlements } = useBillingFeatures();
+  const { summary: billingSummary } = useBilling();
   const {
     overview: achievementsOverview,
     leaderboard,
@@ -324,15 +294,6 @@ export default function StudentDashboardPage() {
     void loadAll();
   }, []);
 
-  useEffect(() => {
-    if (!router.isReady) return;
-    if (!router.asPath.includes("#achievements")) return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("achievements")?.scrollIntoView({ behavior: "smooth" });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [router.isReady, router.asPath]);
-
   const upcomingPreview = useMemo(() => {
     return tasks
       .filter((t) => classifyTask(t) === "upcoming")
@@ -351,7 +312,7 @@ export default function StudentDashboardPage() {
 
   const goPlannerOrUpsell = (href: string) => {
     if (studyPlannerBlocked) {
-      setSubscriptionModalOpen(true);
+      void router.push("/pricing");
       return;
     }
     void router.push(href);
@@ -360,49 +321,99 @@ export default function StudentDashboardPage() {
   const inProgress = stats?.tests.inProgress;
   const lastCompleted = stats?.tests.lastTest;
 
+  const points = achievementsOverview?.points;
+  const badgeCounts = achievementsOverview?.counts;
+  const streak = achievementsOverview?.streak.current ?? 0;
+
+  /** Locked achievement closest to unlocking. */
+  const nextBadge = useMemo(() => {
+    const locked = (achievementsOverview?.items ?? []).filter(
+      (a) => !a.unlocked && a.threshold > 0
+    );
+    locked.sort((a, b) => b.progress / b.threshold - a.progress / a.threshold);
+    return locked[0] ?? null;
+  }, [achievementsOverview]);
+
+  const meId = (authService.getCurrentUser() as { id?: string } | null)?.id;
+  const myRank = leaderboard.findIndex((e) => e.userId === meId);
+  const topFive = leaderboard.slice(0, 5);
+
+  const sub = billingSummary?.subscription;
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const askTutor = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = tutorDraft.trim();
+    if (q) {
+      try {
+        sessionStorage.setItem(AI_TUTOR_DRAFT_KEY, q);
+      } catch {
+        /* storage unavailable: open the tutor without a draft */
+      }
+    }
+    void router.push("/ai-tutor");
+  };
+
   return (
     <div
       className="min-h-full bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
       data-testid="page-dashboard"
     >
-      <div>
-        <div className="w-full max-w-none space-y-1 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="flex items-start justify-between gap-3">
+      <div className="w-full px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+        {/* Header */}
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Welcome back{displayName ? `, ${displayName}` : ""}
+              {greeting}
+              {displayName ? `, ${displayName}` : ""}
             </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              {loading && (
-                <Loader2 className="h-4 w-4 animate-spin text-slate-500 dark:text-slate-400" aria-hidden />
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="border-slate-200 bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
-                onClick={() => {
-                  void loadAll();
-                  void refreshMedprepSessions();
-                  void reloadAchievements();
-                }}
-                data-testid="button-refresh-dashboard"
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh
-              </Button>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <Chip icon={Flame}>
+                {streak}-day streak
+              </Chip>
+              <Chip icon={Award}>
+                Level {points?.level ?? 1} · {points?.total ?? 0} pts
+              </Chip>
+              <Chip icon={Trophy}>
+                {badgeCounts?.unlocked ?? 0} of {badgeCounts?.total ?? 0} badges
+              </Chip>
             </div>
           </div>
-          <p className="max-w-3xl text-sm text-[color:var(--app-muted)]">
-            Pick up where you left off, track your progress, and jump into study tools.
-          </p>
-        </div>
-      </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Refresh dashboard"
+              title="Refresh"
+              onClick={() => {
+                void loadAll();
+                void refreshMedprepSessions();
+                void reloadAchievements();
+              }}
+              data-testid="button-refresh-dashboard"
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+            </Button>
+            <Button asChild>
+              <Link href="/test-creation/study-create">
+                <Plus className="mr-1.5 h-4 w-4" />
+                Create test
+              </Link>
+            </Button>
+          </div>
+        </header>
 
-      <div className="w-full max-w-none space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
           >
             {error}
           </div>
@@ -410,381 +421,375 @@ export default function StudentDashboardPage() {
 
         <DashboardInstitutionPanel />
 
-        {/* Resume in-progress test — highest priority action */}
-        {(inProgress || lastCompleted) && (
-          <section className="grid gap-4 lg:grid-cols-2">
-            {inProgress && (
-              <Card className="overflow-hidden border-[rgba(var(--color-primary-500-rgb),0.35)] bg-[color:var(--app-surface)] shadow-none">
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge className="bg-primary-600 text-white hover:bg-primary-600">
-                      In progress
-                    </Badge>
-                    <PlayCircle className="h-5 w-5 text-primary-600 dark:text-primary-400" aria-hidden />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          {/* Main column */}
+          <div className="min-w-0 space-y-4 xl:col-span-2">
+            {/* Continue */}
+            <section
+              className={cn(
+                SURFACE,
+                "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between",
+                inProgress && "border-[rgba(var(--color-primary-500-rgb),0.45)]"
+              )}
+            >
+              {inProgress ? (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-xs font-medium", MUTED)}>Continue where you left off</p>
+                    <p className="mt-1 truncate text-base font-semibold">{inProgress.name}</p>
+                    <p className={cn("mt-0.5 text-sm", MUTED)}>
+                      {inProgress.answered} of {inProgress.totalQuestions} answered
+                    </p>
+                    <Bar
+                      value={
+                        inProgress.totalQuestions > 0
+                          ? (inProgress.answered / inProgress.totalQuestions) * 100
+                          : 0
+                      }
+                      className="mt-3 max-w-md"
+                    />
                   </div>
-                  <CardTitle className="text-lg text-slate-900 dark:text-white">
-                    {inProgress.name}
-                  </CardTitle>
-                  <CardDescription className="dark:text-slate-400">
-                    {inProgress.answered}/{inProgress.totalQuestions} answered · pick up
-                    where you left off
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button
-                    className="w-full bg-primary-600 hover:bg-primary-700 sm:w-auto"
-                    onClick={() =>
-                      void router.push(`/test-session/${inProgress.id}`)
-                    }
-                  >
+                  <Button onClick={() => void router.push(`/test-session/${inProgress.id}`)}>
+                    <PlayCircle className="mr-1.5 h-4 w-4" />
                     Continue test
-                    <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
-                </CardContent>
-              </Card>
-            )}
-            {lastCompleted && !inProgress && (
-              <Card className="border-[color:var(--app-border)] bg-[color:var(--app-surface)] shadow-none">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">Last test</CardTitle>
-                  <CardDescription className="dark:text-slate-400">{lastCompleted.name}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-wrap gap-2">
-                  <Button variant="outline" className="dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10" asChild>
-                    <Link href={`/test-session/${lastCompleted.id}`}>Review</Link>
+                </>
+              ) : lastCompleted ? (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-xs font-medium", MUTED)}>Last test</p>
+                    <p className="mt-1 truncate text-base font-semibold">{lastCompleted.name}</p>
+                    <p className={cn("mt-0.5 text-sm", MUTED)}>
+                      {lastCompleted.correct} of {lastCompleted.totalQuestions} correct
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" asChild>
+                      <Link href={`/test-session/${lastCompleted.id}`}>Review</Link>
+                    </Button>
+                    <Button variant="ghost" asChild>
+                      <Link href="/previous-tests">All tests</Link>
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-semibold">
+                      {loading ? "Loading your tests…" : "Start your first test"}
+                    </p>
+                    <p className={cn("mt-0.5 text-sm", MUTED)}>
+                      Pick systems and topics, then practise in tutor or timed mode.
+                    </p>
+                  </div>
+                  <Button variant="outline" asChild>
+                    <Link href="/test-creation/study-create">Build a test</Link>
                   </Button>
-                  <Button variant="ghost" className="dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" asChild>
-                    <Link href="/previous-tests">All past tests</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </section>
-        )}
+                </>
+              )}
+            </section>
 
-        {/* Study KPIs */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile
-            label="Question accuracy"
-            value={`${Math.round(stats?.questionScore.percent ?? 0)}%`}
-            hint={`${stats?.questionScore.correct ?? 0} of ${stats?.questionScore.attempted ?? 0} correct`}
-            icon={Target}
-            progress={Math.round(stats?.questionScore.percent ?? 0)}
-          />
-          <StatTile
-            label="QBank coverage"
-            value={`${Math.round(stats?.qbankUsage.percent ?? 0)}%`}
-            hint={`${stats?.qbankUsage.used ?? 0} of ${stats?.qbankUsage.total ?? 0} questions seen`}
-            icon={Layers}
-            progress={Math.round(stats?.qbankUsage.percent ?? 0)}
-          />
-          <StatTile
-            label="Tests completed"
-            value={`${stats?.tests.completed ?? 0}`}
-            hint={`${stats?.tests.total ?? 0} started in total`}
-            icon={ClipboardList}
-            progress={Math.round(stats?.tests.percent ?? 0)}
-          />
-          <StatTile
-            label="Bookmarks"
-            value={String(stats?.bookmarks ?? 0)}
-            hint="Saved for review"
-            icon={BookMarked}
-          />
-        </section>
+            {/* AI Simulation — resume active simulations */}
+            {AI_SIMULATION_ENABLED &&
+              (medprepSessionsLoading || activeMedprepSessions.length > 0) && (
+              <section aria-labelledby="dash-medprep-resume-heading">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2
+                      id="dash-medprep-resume-heading"
+                      className="text-lg font-semibold text-slate-900 dark:text-white"
+                    >
+                      Resume clinical simulations
+                    </h2>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                      Active AI Simulation sessions—continue where you stopped
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {medprepSessionsLoading && (
+                      <Loader2
+                        className="h-4 w-4 animate-spin text-slate-400 dark:text-slate-500"
+                        aria-hidden
+                      />
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-slate-600 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+                      onClick={() => void refreshMedprepSessions()}
+                    >
+                      Sync sessions
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/ai-simulation">AI Simulation hub</Link>
+                    </Button>
+                  </div>
+                </div>
 
-        <AchievementsProgressSummary
-          overview={achievementsOverview}
-          loading={achievementsLoading}
-        />
+                {medprepSessionsLoading && activeMedprepSessions.length === 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {[0, 1, 2].map((k) => (
+                      <div
+                        key={k}
+                        className="h-[7.25rem] animate-pulse rounded-xl border border-slate-100 bg-slate-100/80 dark:border-white/10 dark:bg-white/10"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {activeMedprepSessions.map((session) => {
+                      const slug = medprepSessionModeToSlug(session.mode) as MedPrepModeId;
+                      const vis = MODE_VISUAL[slug];
+                      const ModeIcon = vis.Icon;
+                      const updated = formatRelativeUpdated(session.updatedAt);
+                      const href = medprepSessionService.getContinueUrl(session);
+                      const modeLabel =
+                        session.mode === "PRACTICE"
+                          ? "Practice"
+                          : session.mode === "LEARNING"
+                            ? "Learning"
+                            : session.mode === "SHADOW"
+                              ? "Shadow"
+                              : "Evaluation";
 
-        {achievementsOverview ? (
-          <AchievementsRecentUnlocks overview={achievementsOverview} />
-        ) : null}
-
-        {/* AI Simulation — resume active simulations */}
-        {AI_SIMULATION_ENABLED &&
-          (medprepSessionsLoading || activeMedprepSessions.length > 0) && (
-          <section aria-labelledby="dash-medprep-resume-heading">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2
-                  id="dash-medprep-resume-heading"
-                  className="text-lg font-semibold text-slate-900 dark:text-white"
-                >
-                  Resume clinical simulations
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Active AI Simulation sessions—continue where you stopped
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {medprepSessionsLoading && (
-                  <Loader2
-                    className="h-4 w-4 animate-spin text-slate-400 dark:text-slate-500"
-                    aria-hidden
-                  />
+                      return (
+                        <Link
+                          key={session.id}
+                          href={href}
+                          className={cn(
+                            "group relative flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm ring-1 ring-slate-950/[0.04] transition-all hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md dark:ring-white/5",
+                            vis.cardRing
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90",
+                              vis.bar
+                            )}
+                          />
+                          <div className="flex items-start justify-between gap-3 pt-1">
+                            <div
+                              className={cn(
+                                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-black/5 dark:ring-white/10",
+                                vis.iconBg
+                              )}
+                            >
+                              <ModeIcon
+                                className={cn("h-5 w-5", vis.iconFg)}
+                                aria-hidden
+                              />
+                            </div>
+                            <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600 dark:text-slate-500 dark:group-hover:text-primary-400" />
+                          </div>
+                          <p className="mt-3 line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-white">
+                            {session.title || session.caseId || "Clinical case"}
+                          </p>
+                          <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+                                vis.resumeBadge
+                              )}
+                            >
+                              {modeLabel}
+                            </span>
+                            {updated && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                <Clock className="h-3 w-3" aria-hidden />
+                                {updated}
+                              </span>
+                            )}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-slate-600 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                  onClick={() => void refreshMedprepSessions()}
-                >
-                  Sync sessions
-                </Button>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/ai-simulation">AI Simulation hub</Link>
-                </Button>
-              </div>
-            </div>
+              </section>
+            )}
 
-            {medprepSessionsLoading && activeMedprepSessions.length === 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[0, 1, 2].map((k) => (
-                  <div
-                    key={k}
-                    className="h-[7.25rem] animate-pulse rounded-xl border border-slate-100 bg-slate-100/80 dark:border-white/10 dark:bg-white/10"
-                  />
+            {/* Numbers */}
+            <section
+              aria-label="Your numbers"
+              className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-border)] sm:grid-cols-4"
+            >
+              {[
+                {
+                  label: "Accuracy",
+                  value: `${Math.round(stats?.questionScore.percent ?? 0)}%`,
+                  hint: `${stats?.questionScore.correct ?? 0} of ${stats?.questionScore.attempted ?? 0} correct`,
+                },
+                {
+                  label: "QBank seen",
+                  value: `${Math.round(stats?.qbankUsage.percent ?? 0)}%`,
+                  hint: `${stats?.qbankUsage.used ?? 0} of ${stats?.qbankUsage.total ?? 0} questions`,
+                },
+                {
+                  label: "Tests completed",
+                  value: String(stats?.tests.completed ?? 0),
+                  hint: `${stats?.tests.total ?? 0} started`,
+                },
+                {
+                  label: "Bookmarks",
+                  value: String(stats?.bookmarks ?? 0),
+                  hint: "Saved for review",
+                },
+              ].map((m) => (
+                <div
+                  key={m.label}
+                  className="bg-[color:var(--app-surface)] px-5 py-4"
+                  data-testid={`card-stat-${m.label.toLowerCase().replace(/\s+/g, "-")}`}
+                >
+                  <p className={cn("text-xs font-medium", MUTED)}>{m.label}</p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{m.value}</p>
+                  <p className={cn("mt-0.5 truncate text-xs", MUTED)}>{m.hint}</p>
+                </div>
+              ))}
+            </section>
+
+            {/* Quick start */}
+            <section aria-labelledby="dash-quick-start">
+              <h2 id="dash-quick-start" className="mb-2 text-sm font-semibold">
+                Quick start
+              </h2>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                  { title: "Mock exams", href: "/mock-exams", icon: ClipboardList },
+                  { title: "Past tests", href: "/previous-tests", icon: History },
+                  { title: "Performance", href: "/performance", icon: BarChart3 },
+                  { title: "Study planner", href: "/study-planner", icon: CalendarDays },
+                ].map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    onClick={() =>
+                      item.href === "/study-planner"
+                        ? goPlannerOrUpsell(item.href)
+                        : void router.push(item.href)
+                    }
+                    className={cn(
+                      SURFACE,
+                      "group flex items-center gap-3 px-4 py-3 text-left text-sm font-medium transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary-500)]"
+                    )}
+                  >
+                    <span className={ICON_BOX}>
+                      <item.icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                    {item.href === "/study-planner" && studyPlannerBlocked && (
+                      <Lock className={cn("h-3.5 w-3.5", MUTED)} aria-label="Needs a plan upgrade" />
+                    )}
+                  </button>
                 ))}
               </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {activeMedprepSessions.map((session) => {
-                  const slug = medprepSessionModeToSlug(session.mode) as MedPrepModeId;
-                  const vis = MODE_VISUAL[slug];
-                  const ModeIcon = vis.Icon;
-                  const updated = formatRelativeUpdated(session.updatedAt);
-                  const href = medprepSessionService.getContinueUrl(session);
-                  const modeLabel =
-                    session.mode === "PRACTICE"
-                      ? "Practice"
-                      : session.mode === "LEARNING"
-                        ? "Learning"
-                        : session.mode === "SHADOW"
-                          ? "Shadow"
-                          : "Evaluation";
+            </section>
 
-                  return (
-                    <Link
-                      key={session.id}
-                      href={href}
-                      className={cn(
-                        "group relative flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm ring-1 ring-slate-950/[0.04] transition-all hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md dark:ring-white/5",
-                        vis.cardRing
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90",
-                          vis.bar
-                        )}
-                      />
-                      <div className="flex items-start justify-between gap-3 pt-1">
-                        <div
-                          className={cn(
-                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-black/5 dark:ring-white/10",
-                            vis.iconBg
-                          )}
-                        >
-                          <ModeIcon
-                            className={cn("h-5 w-5", vis.iconFg)}
-                            aria-hidden
-                          />
-                        </div>
-                        <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600 dark:text-slate-500 dark:group-hover:text-primary-400" />
-                      </div>
-                      <p className="mt-3 line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-white">
-                        {session.title || session.caseId || "Clinical case"}
-                      </p>
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
-                            vis.resumeBadge
-                          )}
-                        >
-                          {modeLabel}
-                        </span>
-                        {updated && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                            <Clock className="h-3 w-3" aria-hidden />
-                            {updated}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                  );
-                })}
+            {/* Achievements */}
+            <section className={cn(SURFACE, "p-5")} aria-labelledby="dash-achievements">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="dash-achievements" className="text-sm font-semibold">
+                  Achievements
+                </h2>
+                <Link
+                  href="/achievements"
+                  className="text-sm font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]"
+                >
+                  View all
+                </Link>
               </div>
-            )}
-          </section>
-        )}
-
-        {/* Study workspace */}
-        <section>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight">Study workspace</h2>
-              <p className="text-sm text-[color:var(--app-muted)]">Your core practice tools</p>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/study">
-                All study tools
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-            {[
-              {
-                title: "Create Test",
-                desc: "Build a custom practice block",
-                href: "/test-creation/study-create",
-                icon: BookOpen,
-                locked: false,
-              },
-              {
-                title: "Mock Exams",
-                desc: "Full-length timed exams",
-                href: "/mock-exams",
-                icon: ClipboardList,
-                locked: false,
-              },
-              {
-                title: "Study Planner",
-                desc: "Tasks and schedule",
-                href: "/study-planner",
-                icon: Target,
-                locked: studyPlannerBlocked,
-              },
-              {
-                title: "Past Tests",
-                desc: "Scores, attempts and review",
-                href: "/previous-tests",
-                icon: ClipboardCheck,
-                locked: false,
-              },
-              {
-                title: "Performance",
-                desc: "Trends and breakdowns",
-                href: "/performance",
-                icon: BarChart3,
-                locked: false,
-              },
-            ].map((item) => (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() =>
-                  item.title === "Study Planner"
-                    ? goPlannerOrUpsell(item.href)
-                    : void router.push(item.href)
-                }
-                className="group flex items-start gap-3 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 text-left transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary-500)]"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
-                  <item.icon className="h-[1.125rem] w-[1.125rem]" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 font-medium">
-                    {item.title}
-                    {item.locked && (
-                      <Lock className="h-3.5 w-3.5 text-[color:var(--app-muted)]" aria-label="Locked" />
+              {achievementsLoading && !achievementsOverview ? (
+                <div className="mt-4 h-12 animate-pulse rounded-lg bg-[color:var(--app-elevated)] dark:bg-white/5" />
+              ) : (
+                <div className="mt-3 grid gap-5 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <p className={cn("text-xs font-medium", MUTED)}>Next badge</p>
+                    {nextBadge ? (
+                      <>
+                        <p className="mt-1 truncate text-sm font-medium">{nextBadge.title}</p>
+                        <Bar
+                          value={(nextBadge.progress / nextBadge.threshold) * 100}
+                          className="mt-2"
+                        />
+                        <p className={cn("mt-1 text-xs", MUTED)}>
+                          {Math.min(nextBadge.progress, nextBadge.threshold)} of {nextBadge.threshold} ·{" "}
+                          {nextBadge.description}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm">Every badge unlocked.</p>
                     )}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-[color:var(--app-muted)]">
-                    {item.locked ? "Included on plans with planner access" : item.desc}
-                  </span>
-                </span>
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--app-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </button>
-            ))}
+                  </div>
+                  <div className="min-w-0">
+                    <p className={cn("text-xs font-medium", MUTED)}>Recently unlocked</p>
+                    {(achievementsOverview?.recent ?? []).length > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {(achievementsOverview?.recent ?? []).slice(0, 4).map((r) => (
+                          <span
+                            key={r.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(var(--color-primary-500-rgb),0.1)] px-2.5 py-1 text-xs font-medium text-[color:var(--color-primary-700)] dark:text-[color:var(--color-primary-300)]"
+                          >
+                            <Trophy className="h-3 w-3" aria-hidden />
+                            {r.achievement?.title ?? "Badge"}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={cn("mt-1 text-sm", MUTED)}>
+                        Answer questions and finish tests to earn badges.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
-        </section>
 
-        {/* Planner snapshot + AI tutor */}
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
-          <Card className="flex h-full flex-col border-slate-200 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div>
-                <CardTitle className="text-base dark:text-white">Study planner snapshot</CardTitle>
-                <CardDescription className="text-xs dark:text-slate-400">
-                  Upcoming work tied to your plan
-                </CardDescription>
+          {/* Side column */}
+          <aside className="min-w-0 space-y-4">
+            {/* Study plan */}
+            <section className={cn(SURFACE, "p-5")} aria-labelledby="dash-plan">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="dash-plan" className="text-sm font-semibold">
+                  Study plan
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => goPlannerOrUpsell("/study-planner")}
+                  className="text-sm font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]"
+                >
+                  {studyPlannerBlocked ? "View plans" : "Open"}
+                </button>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-primary-700 dark:text-primary-400"
-                onClick={() => goPlannerOrUpsell("/study-planner")}
-              >
-                Open
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
               {studyPlannerBlocked ? (
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Planner tasks require the appropriate subscription add-on. Use{" "}
-                  <button
-                    type="button"
-                    className="font-medium text-primary-700 underline underline-offset-2 dark:text-primary-400"
-                    onClick={() => setSubscriptionModalOpen(true)}
-                  >
-                    View plans
-                  </button>{" "}
-                  when you are ready.
+                <p className={cn("mt-2 text-sm", MUTED)}>
+                  The study planner is included on plans with planner access.
                 </p>
               ) : (
                 <>
-                  <div className="flex flex-wrap gap-4 text-sm">
-                    <div>
-                      <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500">
-                        Plan progress
-                      </p>
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {stats?.plan.progress.completed ?? 0}/
-                        {Math.max(stats?.plan.progress.total ?? 1, 1)} tasks
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500">
-                        Days left
-                      </p>
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {stats?.plan.progress.daysRemaining ?? "—"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500">
-                        Overdue
-                      </p>
-                      <p className="font-semibold text-primary-700 dark:text-primary-400">
-                        {overdueCount}
-                      </p>
-                    </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-2 text-sm">
+                    <span>
+                      {stats?.plan.progress.completed ?? 0} of {stats?.plan.progress.total ?? 0} tasks done
+                    </span>
+                    {overdueCount > 0 && (
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                        {overdueCount} overdue
+                      </span>
+                    )}
                   </div>
-                  <Progress
-                    value={Math.round(stats?.plan.progress.percent ?? 0)}
-                    className="h-2"
-                  />
+                  <Bar value={stats?.plan.progress.percent ?? 0} className="mt-2" />
                   {upcomingPreview.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      No upcoming tasks in the next slice—add tasks in Study Planner.
-                    </p>
+                    <p className={cn("mt-3 text-sm", MUTED)}>No upcoming tasks.</p>
                   ) : (
-                    <ul className="space-y-2">
+                    <ul className="mt-3 divide-y divide-[color:var(--app-border)]">
                       {upcomingPreview.map((t) => (
-                        <li
-                          key={t.id}
-                          className="flex justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-white/10 dark:bg-white/5"
-                        >
-                          <span className="truncate font-medium text-slate-800 dark:text-white">
-                            {t.title}
-                          </span>
-                          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                            {new Date(t.scheduledFor).toLocaleDateString()}
+                        <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                          <span className="truncate">{t.title}</span>
+                          <span className={cn("shrink-0 text-xs", MUTED)}>
+                            {new Date(t.scheduledFor).toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                            })}
                           </span>
                         </li>
                       ))}
@@ -792,134 +797,134 @@ export default function StudentDashboardPage() {
                   )}
                 </>
               )}
-            </CardContent>
-          </Card>
+            </section>
 
-          <Card className="flex h-full flex-col border-slate-200 dark:border-white/10">
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 ring-1 ring-primary-200/70 dark:bg-primary-600/40 dark:ring-primary-500/45">
-                  <Sparkles
-                    className="h-5 w-5 text-primary-700 dark:text-primary-50"
-                    strokeWidth={2.25}
-                    aria-hidden
-                  />
-                </div>
-                <div>
-                  <CardTitle className="text-base dark:text-white">AI Tutor</CardTitle>
-                  <CardDescription className="text-xs dark:text-slate-400">
-                    Explanations and drills—usage follows your plan
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Button
-                className="w-full bg-primary-600 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/35 sm:w-auto"
-                asChild
-              >
-                <Link href="/ai-tutor">Open AI Tutor</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </section>
+            {/* AI Tutor */}
+            <section className={cn(SURFACE, "p-5")} aria-labelledby="dash-tutor">
+              <h2 id="dash-tutor" className="flex items-center gap-2 text-sm font-semibold">
+                <Sparkles className="h-4 w-4 text-[color:var(--color-primary-500)]" aria-hidden />
+                Ask AI Tutor
+              </h2>
+              <form onSubmit={askTutor} className="mt-3 flex gap-2">
+                <input
+                  value={tutorDraft}
+                  onChange={(e) => setTutorDraft(e.target.value)}
+                  placeholder="Explain the ECG changes in a STEMI"
+                  aria-label="Question for the AI Tutor"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-3 text-sm placeholder:text-[color:var(--app-muted)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary-500)]"
+                />
+                <Button type="submit" size="icon" aria-label="Ask the AI Tutor">
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </form>
+            </section>
 
-        {AI_SIMULATION_ENABLED && (
-        <Card className="overflow-hidden border-slate-200/90 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
-          <div className="h-1 w-full bg-gradient-to-r from-rose-500 via-teal-500 to-indigo-600" />
-          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-500/12 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
-                <Stethoscope className="h-5 w-5" aria-hidden />
+            {/* Leaderboard */}
+            <section className={cn(SURFACE, "p-5")} aria-labelledby="dash-leaderboard">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="dash-leaderboard" className="text-sm font-semibold">
+                  Leaderboard
+                </h2>
+                <Link
+                  href="/achievements"
+                  className="text-sm font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]"
+                >
+                  Full ranking
+                </Link>
               </div>
-              <div>
-                <p className="font-semibold text-slate-900 dark:text-white">AI Simulation cases</p>
-                <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-                  Practice, learning, shadow, and evaluation modes—access follows your plan.
+              {topFive.length === 0 ? (
+                <p className={cn("mt-2 text-sm", MUTED)}>
+                  {achievementsLoading ? "Loading…" : "No rankings yet."}
+                </p>
+              ) : (
+                <ol className="mt-2 divide-y divide-[color:var(--app-border)]">
+                  {topFive.map((e, i) => (
+                    <LeaderRow key={e.userId} rank={i + 1} entry={e} isMe={e.userId === meId} />
+                  ))}
+                  {myRank >= 5 && (
+                    <LeaderRow rank={myRank + 1} entry={leaderboard[myRank]} isMe />
+                  )}
+                </ol>
+              )}
+            </section>
+
+            {/* Subscription */}
+            <section className={cn(SURFACE, "flex items-center justify-between gap-3 px-5 py-4")}>
+              <div className="min-w-0">
+                <p className={cn("text-xs font-medium", MUTED)}>Your plan</p>
+                <p className="mt-0.5 truncate text-sm font-semibold">
+                  {sub?.plan?.name ?? "Free"}
+                  <span className={cn("ml-2 text-xs font-normal", MUTED)}>
+                    {(sub?.status ?? "FREE").replace(/_/g, " ").toLowerCase()}
+                  </span>
                 </p>
               </div>
-            </div>
-            <Button asChild className="shrink-0">
-              <Link href="/ai-simulation">
-                Open AI Simulation hub
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-        )}
-
-        {achievementsOverview ? (
-          <AchievementsCatalogSection
-            overview={achievementsOverview}
-            leaderboard={leaderboard}
-            live={leaderboardLive}
-          />
-        ) : achievementsLoading ? (
-          <div className="flex items-center justify-center py-12 text-sm text-slate-500 dark:text-slate-400">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Loading achievements…
-          </div>
-        ) : null}
-
-        <section className="max-w-md">
-          <SubscriptionWidget />
-        </section>
-
-        {/* Quick links */}
-        <section className="border-t border-slate-200/80 pt-8 dark:border-white/10">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-            More
-          </p>
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-            <Link
-              href="/study-groups"
-              className="group flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 text-sm font-medium text-slate-900 shadow-sm transition hover:border-primary-300/60 hover:bg-primary-50/50 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md dark:text-white dark:hover:border-primary-600/40 dark:hover:bg-white/10"
-            >
-              <span
-                className={`${quickLinkIconBox} ${QUICK_LINK_ICON.studyGroups.wrap}`}
-              >
-                <Users className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">Study groups</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-slate-400 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-slate-500"
-                aria-hidden
-              />
-            </Link>
-            <Link
-              href="/performance"
-              className="group flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 text-sm font-medium text-slate-900 shadow-sm transition hover:border-primary-300/60 hover:bg-primary-50/50 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md dark:text-white dark:hover:border-primary-600/40 dark:hover:bg-white/10"
-            >
-              <span
-                className={`${quickLinkIconBox} ${QUICK_LINK_ICON.performance.wrap}`}
-              >
-                <BarChart3 className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">Performance</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-slate-400 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-slate-500"
-                aria-hidden
-              />
-            </Link>
-            <Link
-              href="/settings"
-              className="group flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 text-sm font-medium text-slate-900 shadow-sm transition hover:border-primary-300/60 hover:bg-primary-50/50 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md dark:text-white dark:hover:border-primary-600/40 dark:hover:bg-white/10"
-            >
-              <span
-                className={`${quickLinkIconBox} ${QUICK_LINK_ICON.settings.wrap}`}
-              >
-                <Settings className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">Settings</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-slate-400 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-slate-500"
-                aria-hidden
-              />
-            </Link>
-          </div>
-        </section>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={sub ? "/billing" : "/pricing"}>{sub ? "Manage" : "Upgrade"}</Link>
+              </Button>
+            </section>
+          </aside>
+        </div>
       </div>
     </div>
+  );
+}
+
+const SURFACE =
+  "rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]";
+const MUTED = "text-[color:var(--app-muted)]";
+const ICON_BOX =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]";
+
+function Chip({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-1 text-xs font-medium">
+      <Icon className="h-3.5 w-3.5 text-[color:var(--color-primary-500)]" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+function Bar({ value, className }: { value: number; className?: string }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <div
+      className={cn("h-1.5 overflow-hidden rounded-full bg-[color:var(--app-elevated)] dark:bg-white/10", className)}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div
+        className="h-full rounded-full bg-[color:var(--color-primary-500)] transition-[width] duration-500"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+function LeaderRow({
+  rank,
+  entry,
+  isMe,
+}: {
+  rank: number;
+  entry: LeaderboardEntry;
+  isMe: boolean;
+}) {
+  const name = isMe
+    ? "You"
+    : [entry.user?.firstName, entry.user?.lastName].filter(Boolean).join(" ") || "Learner";
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3 py-2 text-sm",
+        isMe && "font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]"
+      )}
+    >
+      <span className={cn("w-5 text-right text-xs tabular-nums", !isMe && MUTED)}>{rank}</span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="tabular-nums">{entry.total}</span>
+    </li>
   );
 }
