@@ -1,4 +1,4 @@
-import { CreditCard, LogOut, Menu, Settings, User } from "lucide-react";
+import { LogOut, Menu, User } from "lucide-react";
 import { HeaderProps } from "../../../app/types/ui";
 import { typography, spacing, interactive } from "../../utils/responsive";
 import NotificationBell from "./NotificationBell";
@@ -121,31 +121,6 @@ export const HeaderUserMenu: React.FC<{
             <User />
             Profile
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              try {
-                window.location.href = "/billing";
-              } catch {
-                /* noop */
-              }
-            }}
-          >
-            <CreditCard />
-            My subscription
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              try {
-                window.location.href = "/settings";
-              } catch {
-                /* noop */
-              }
-            }}
-          >
-            <Settings />
-            Settings
-          </DropdownMenuItem>
-
           <DropdownMenuSeparator />
 
           <DropdownMenuItem variant="destructive" onClick={onLogout}>
