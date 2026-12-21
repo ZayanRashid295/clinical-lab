@@ -118,9 +118,15 @@ const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Brand header */}
-        <div className="p-4 border-b relative shrink-0 border-[color:var(--sidebar-border)]">
+        <div
+          className={`border-b relative shrink-0 border-[color:var(--sidebar-border)] ${
+            isCollapsed ? "px-2 py-3" : "p-4"
+          }`}
+        >
           <div
-            className={`flex items-start gap-3 ${isCollapsed ? "justify-center" : ""}`}
+            className={`flex gap-3 ${
+              isCollapsed ? "flex-col items-center gap-2" : "items-start"
+            }`}
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white shadow-sm ring-2 ring-[color:var(--color-primary-400)]/35">
               <Cross className="h-5 w-5" strokeWidth={2.4} aria-hidden />
@@ -139,15 +145,13 @@ const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className={`p-1.5 rounded-md text-[color:var(--sidebar-muted)] hover:bg-[color:var(--sidebar-item-hover)] hover:text-[color:var(--sidebar-fg)] transition-colors absolute ${
-                  !isCollapsed
-                    ? "top-3 right-3"
-                    : "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                className={`p-1.5 rounded-md text-[color:var(--sidebar-muted)] hover:bg-[color:var(--sidebar-item-hover)] hover:text-[color:var(--sidebar-fg)] transition-colors ${
+                  isCollapsed ? "" : "absolute top-3 right-3"
                 }`}
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
                 {isCollapsed ? (
-                  <ExpandIcon size={22} />
+                  <ExpandIcon size={18} />
                 ) : (
                   <ChevronLeft size={22} />
                 )}
