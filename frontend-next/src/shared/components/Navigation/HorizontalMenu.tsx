@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Cross, Home } from "lucide-react";
+import { ChevronDown, Cross, Home, MoreHorizontal } from "lucide-react";
 import { MenuItem } from "../../../app/types/menu";
 import { NAV_SIDEBAR_SECTIONS } from "../../../app/config/navSections.config";
 import { iconMap } from "../Common/IconMap";
@@ -19,11 +19,25 @@ interface HorizontalMenuProps {
   onMenuChange: (menuId: string) => void;
   /** Right-hand side of the bar (notifications + user menu). */
   trailing?: React.ReactNode;
+  /** Extra right padding so the bar's right edge lines up with page content (scrollbar width). */
+  endInset?: number;
 }
+
+const MORE_ID = "__more__";
+const ITEM_GAP = 2; // px, matches gap-0.5
+
+const itemClass = (state: "page" | "section" | "open" | "idle") =>
+  `flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors [&_svg]:stroke-[1.75] ${
+    state === "page"
+      ? "bg-[color:var(--color-primary-600)] text-white"
+      : state === "section" || state === "open"
+        ? "bg-[color:var(--sidebar-item-active)] text-[color:var(--sidebar-fg)]"
+        : "text-[color:var(--sidebar-fg)] hover:bg-[color:var(--sidebar-item-hover)]"
+  }`;
 
 /**
  * Top navbar ("Navbar on the top" layout). Same items, order and colours as the
- * sidebar; items that don't fit scroll sideways with arrow buttons.
+ * sidebar. Items that don't fit move into a "More" menu, so nothing is cut off.
  */
 const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
   menuItems,
@@ -31,13 +45,15 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
   applicationTitle,
   onMenuChange,
   trailing,
+  endInset = 0,
 }) => {
   const { t, isRTL } = useLanguage();
   const [openId, setOpenId] = useState<string | null>(null);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-  const [canScroll, setCanScroll] = useState({ left: false, right: false });
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [visibleCount, setVisibleCount] = useState<number>(Infinity);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Same items and order as the sidebar sections.
@@ -57,30 +73,42 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
     activeMenu === item.id ||
     (item.submenu?.some((s) => s.id === activeMenu) ?? false);
 
-  const updateScrollState = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    const pos = Math.abs(el.scrollLeft);
-    setCanScroll({ left: pos > 2, right: pos < max - 2 });
+  // Fit as many items as the bar allows; the rest go into "More".
+  const recompute = useCallback(() => {
+    const container = containerRef.current;
+    const measure = measureRef.current;
+    if (!container || !measure) return;
+    const widths = Array.from(measure.children).map(
+      (el) => (el as HTMLElement).offsetWidth
+    );
+    const moreWidth = widths.pop() ?? 0;
+    const available = container.clientWidth;
+    const total = widths.reduce((a, w) => a + w + ITEM_GAP, 0);
+    if (total <= available) {
+      setVisibleCount(widths.length);
+      return;
+    }
+    let used = moreWidth;
+    let count = 0;
+    for (const w of widths) {
+      if (used + w + ITEM_GAP > available) break;
+      used += w + ITEM_GAP;
+      count++;
+    }
+    setVisibleCount(count);
   }, []);
 
   useLayoutEffect(() => {
-    updateScrollState();
-    const el = scrollRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(updateScrollState);
-    ro.observe(el);
+    recompute();
+    const container = containerRef.current;
+    if (!container) return;
+    const ro = new ResizeObserver(recompute);
+    ro.observe(container);
     return () => ro.disconnect();
-  }, [items, updateScrollState]);
+  }, [items, recompute]);
 
-  // Keep the active item in view.
-  useEffect(() => {
-    const active = items.find(isActive);
-    const btn = active ? itemRefs.current[active.id] : null;
-    btn?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeMenu, items]);
+  const visible = items.slice(0, visibleCount);
+  const overflow = items.slice(visibleCount);
 
   const closeDropdown = useCallback(() => setOpenId(null), []);
 
@@ -89,7 +117,7 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (dropdownRef.current?.contains(target)) return;
-      if (itemRefs.current[openId]?.contains(target)) return;
+      if (triggerRefs.current[openId]?.contains(target)) return;
       closeDropdown();
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDropdown();
@@ -103,172 +131,203 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
     };
   }, [openId, closeDropdown]);
 
-  const handleItemClick = (item: MenuItem) => {
-    if (item.submenu?.length) {
-      if (openId === item.id) return closeDropdown();
-      const rect = itemRefs.current[item.id]?.getBoundingClientRect();
-      if (rect) {
-        const width = 240;
-        const left = Math.min(rect.left, window.innerWidth - width - 8);
-        setDropdownPos({ top: rect.bottom + 6, left: Math.max(8, left) });
-      }
-      setOpenId(item.id);
-    } else {
-      closeDropdown();
-      onMenuChange(item.id);
+  const toggleDropdown = (id: string, width: number) => {
+    if (openId === id) return closeDropdown();
+    const rect = triggerRefs.current[id]?.getBoundingClientRect();
+    if (rect) {
+      const anchor = isRTL ? rect.right - width : rect.left;
+      const left = Math.min(Math.max(8, anchor), window.innerWidth - width - 8);
+      setDropdownPos({ top: rect.bottom + 6, left });
     }
+    setOpenId(id);
   };
 
-  const scrollBy = (dir: -1 | 1) => {
-    const el = scrollRef.current;
-    if (!el) return;
+  const go = (id: string) => {
     closeDropdown();
-    el.scrollBy({ left: dir * el.clientWidth * 0.6 * (isRTL ? -1 : 1), behavior: "smooth" });
+    onMenuChange(id);
   };
 
-  const openItem = items.find((i) => i.id === openId);
+  const renderItemContent = (item: MenuItem, open: boolean) => {
+    const Icon = iconMap[item.icon] || Home;
+    return (
+      <>
+        <Icon size={17} />
+        <span>{t(item.label)}</span>
+        {item.navBadge === "ai" && (
+          <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ring-1 ring-[color:var(--color-primary-400)]/50">
+            {t("nav.badgeAi")}
+          </span>
+        )}
+        {!!item.submenu?.length && (
+          <ChevronDown
+            size={14}
+            className={`opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </>
+    );
+  };
 
-  const arrowClass =
-    "flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--sidebar-bg)] text-[color:var(--sidebar-fg)] shadow-md ring-1 ring-[color:var(--sidebar-border)] hover:bg-[color:var(--sidebar-item-hover)] transition-colors";
-  // Solid behind the arrow, fading out over the items so nothing shows through it.
-  const fade = (side: "start" | "end") => {
-    const toRight = (side === "start") !== isRTL;
-    return `pointer-events-none absolute inset-y-0 z-10 flex w-14 items-center ${
-      side === "start" ? "start-0 justify-start" : "end-0 justify-end"
-    } from-[color:var(--sidebar-bg)] from-40% to-transparent ${
-      toRight ? "bg-gradient-to-r" : "bg-gradient-to-l"
-    }`;
+  const overflowActive = overflow.some(isActive);
+  const openItem = items.find((i) => i.id === openId);
+  const menuRow = (sub: MenuItem, indent = false) => {
+    const SubIcon = iconMap[sub.icon] || Home;
+    const subActive = activeMenu === sub.id;
+    return (
+      <button
+        key={sub.id}
+        type="button"
+        role="menuitem"
+        onClick={() => go(sub.id)}
+        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm transition-colors ${
+          indent ? "ps-5" : ""
+        } ${
+          subActive
+            ? "bg-[rgba(var(--color-primary-500-rgb),0.12)] font-medium text-[color:var(--color-primary-600)]"
+            : "hover:bg-[color:var(--app-elevated)]"
+        }`}
+      >
+        <SubIcon size={16} className="shrink-0 opacity-80" />
+        <span className="truncate">{t(sub.label)}</span>
+      </button>
+    );
   };
 
   return (
     <nav
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative z-40 shrink-0 border-b bg-[color:var(--sidebar-bg)] text-[color:var(--sidebar-fg)] border-[color:var(--sidebar-border)] shadow-sm"
+      className="relative z-40 shrink-0 bg-[color:var(--sidebar-bg)] text-[color:var(--sidebar-fg)]"
     >
-      <div className="flex h-14 items-center gap-3 px-4">
+      <div
+        className="flex h-14 items-center gap-4 px-[2.625rem]"
+        style={endInset ? { paddingInlineEnd: `calc(2.625rem + ${endInset}px)` } : undefined}
+      >
         {/* Brand */}
-        <div className="flex shrink-0 items-center gap-2.5 pe-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white shadow-sm">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white">
             <Cross className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           </div>
           <span className="text-base font-bold leading-none">{applicationTitle}</span>
         </div>
 
-        <div className="h-6 w-px shrink-0 bg-[color:var(--sidebar-border)]" aria-hidden />
-
         {/* Menu items */}
-        <div className="relative min-w-0 flex-1">
-          {canScroll.left && (
-            <div className={fade("start")}>
+        <div ref={containerRef} className="relative flex min-w-0 flex-1 items-center gap-0.5">
+          {visible.map((item) => {
+            const active = isActive(item);
+            const hasSubmenu = !!item.submenu?.length;
+            const open = openId === item.id;
+            return (
               <button
+                key={item.id}
                 type="button"
-                onClick={() => scrollBy(-1)}
-                className={`${arrowClass} pointer-events-auto`}
-                aria-label="Scroll menu back"
+                ref={(el) => {
+                  triggerRefs.current[item.id] = el;
+                }}
+                onClick={() =>
+                  hasSubmenu ? toggleDropdown(item.id, 240) : go(item.id)
+                }
+                aria-haspopup={hasSubmenu ? "menu" : undefined}
+                aria-expanded={hasSubmenu ? open : undefined}
+                aria-current={active && !hasSubmenu ? "page" : undefined}
+                className={itemClass(
+                  active && !hasSubmenu ? "page" : active ? "section" : open ? "open" : "idle"
+                )}
               >
-                {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                {renderItemContent(item, open)}
               </button>
-            </div>
+            );
+          })}
+
+          {overflow.length > 0 && (
+            <button
+              type="button"
+              ref={(el) => {
+                triggerRefs.current[MORE_ID] = el;
+              }}
+              onClick={() => toggleDropdown(MORE_ID, 260)}
+              aria-haspopup="menu"
+              aria-expanded={openId === MORE_ID}
+              className={itemClass(
+                overflowActive ? "section" : openId === MORE_ID ? "open" : "idle"
+              )}
+            >
+              <MoreHorizontal size={17} />
+              <span>More</span>
+              <ChevronDown
+                size={14}
+                className={`opacity-70 transition-transform duration-200 ${
+                  openId === MORE_ID ? "rotate-180" : ""
+                }`}
+              />
+            </button>
           )}
+
+          {/* Hidden copy used only to measure item widths */}
           <div
-            ref={scrollRef}
-            onScroll={() => {
-              updateScrollState();
-              if (openId) closeDropdown();
-            }}
-            className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            ref={measureRef}
+            aria-hidden
+            className="pointer-events-none invisible absolute start-0 top-0 flex gap-0.5"
           >
-            {items.map((item) => {
-              const Icon = iconMap[item.icon] || Home;
-              const active = isActive(item);
-              const hasSubmenu = !!item.submenu?.length;
-              const open = openId === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  ref={(el) => {
-                    itemRefs.current[item.id] = el;
-                  }}
-                  onClick={() => handleItemClick(item)}
-                  aria-haspopup={hasSubmenu ? "menu" : undefined}
-                  aria-expanded={hasSubmenu ? open : undefined}
-                  aria-current={active && !hasSubmenu ? "page" : undefined}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors [&_svg]:stroke-[1.75] ${
-                    active && !hasSubmenu
-                      ? "bg-[color:var(--color-primary-600)] text-white shadow-sm"
-                      : active || open
-                        ? "bg-[color:var(--sidebar-item-active)] text-[color:var(--sidebar-fg)]"
-                        : "text-[color:var(--sidebar-fg)]/95 hover:bg-[color:var(--sidebar-item-hover)]"
-                  }`}
-                >
-                  <Icon size={17} />
-                  <span>{t(item.label)}</span>
-                  {item.navBadge === "ai" && (
-                    <span className="rounded-full bg-[color:var(--color-primary-400)]/20 px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-[color:var(--color-primary-400)]/40">
-                      {t("nav.badgeAi")}
-                    </span>
-                  )}
-                  {hasSubmenu && (
-                    <ChevronDown
-                      size={14}
-                      className={`text-[color:var(--sidebar-muted)] transition-transform duration-200 ${
-                        open ? "rotate-180" : ""
-                      }`}
-                    />
-                  )}
-                </button>
-              );
-            })}
+            {items.map((item) => (
+              <span key={item.id} className={itemClass("idle")}>
+                {renderItemContent(item, false)}
+              </span>
+            ))}
+            <span className={itemClass("idle")}>
+              <MoreHorizontal size={17} />
+              <span>More</span>
+              <ChevronDown size={14} />
+            </span>
           </div>
-          {canScroll.right && (
-            <div className={fade("end")}>
-              <button
-                type="button"
-                onClick={() => scrollBy(1)}
-                className={`${arrowClass} pointer-events-auto`}
-                aria-label="Scroll menu forward"
-              >
-                {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-              </button>
-            </div>
-          )}
         </div>
 
-        {trailing && <div className="shrink-0 ps-1">{trailing}</div>}
+        {trailing && <div className="shrink-0">{trailing}</div>}
       </div>
 
-      {/* Submenu */}
+      {/* Submenu of a bar item */}
       {openItem?.submenu?.length ? (
         <div
           ref={dropdownRef}
           role="menu"
           style={{ top: dropdownPos.top, left: dropdownPos.left }}
-          className="fixed z-50 w-60 overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1.5 text-[color:var(--app-text)] shadow-xl"
+          className="fixed z-50 w-60 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1.5 text-[color:var(--app-text)] shadow-lg"
         >
-          {openItem.submenu.map((sub) => {
-            const SubIcon = iconMap[sub.icon] || Home;
-            const subActive = activeMenu === sub.id;
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  closeDropdown();
-                  onMenuChange(sub.id);
-                }}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm transition-colors ${
-                  subActive
-                    ? "bg-[rgba(var(--color-primary-500-rgb),0.12)] font-medium text-[color:var(--color-primary-600)]"
-                    : "hover:bg-[color:var(--app-elevated)]"
-                }`}
+          {openItem.submenu.map((sub) => menuRow(sub))}
+        </div>
+      ) : null}
+
+      {/* "More" menu: items that don't fit in the bar */}
+      {openId === MORE_ID && overflow.length > 0 ? (
+        <div
+          ref={dropdownRef}
+          role="menu"
+          style={{ top: dropdownPos.top, left: dropdownPos.left }}
+          className="fixed z-50 max-h-[calc(100vh-5rem)] w-[260px] overflow-y-auto rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1.5 text-[color:var(--app-text)] shadow-lg"
+        >
+          {overflow.map((item, i) =>
+            item.submenu?.length ? (
+              <div
+                key={item.id}
+                className={i > 0 ? "mt-1 border-t border-[color:var(--app-border)] pt-1" : ""}
               >
-                <SubIcon size={16} className="shrink-0 opacity-80" />
-                <span className="truncate">{t(sub.label)}</span>
-              </button>
-            );
-          })}
+                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--app-muted)]">
+                  {t(item.label)}
+                </p>
+                {item.submenu.map((sub) => menuRow(sub, true))}
+              </div>
+            ) : (
+              <div
+                key={item.id}
+                className={
+                  i > 0 && overflow[i - 1].submenu?.length
+                    ? "mt-1 border-t border-[color:var(--app-border)] pt-1"
+                    : ""
+                }
+              >
+                {menuRow(item)}
+              </div>
+            )
+          )}
         </div>
       ) : null}
     </nav>

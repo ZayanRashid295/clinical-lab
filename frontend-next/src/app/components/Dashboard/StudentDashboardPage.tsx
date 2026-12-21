@@ -361,9 +361,9 @@ export default function StudentDashboardPage() {
       <div className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-white/5">
         <div className="w-full max-w-none space-y-1.5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              UScorly
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Welcome back{displayName ? `, ${displayName}` : ""}
+            </h1>
             <div className="flex shrink-0 items-center gap-2">
               {loading && (
                 <Loader2 className="h-4 w-4 animate-spin text-slate-500 dark:text-slate-400" aria-hidden />
@@ -383,19 +383,8 @@ export default function StudentDashboardPage() {
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Refresh
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="bg-primary-600 text-white shadow-sm transition-colors hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/35 dark:bg-primary-600 dark:hover:bg-primary-500"
-                asChild
-              >
-                <Link href="/billing">Billing</Link>
-              </Button>
             </div>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Welcome back{displayName ? `, ${displayName}` : ""}
-          </h1>
           <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             Pick up where you left off, track your progress, and jump into study tools—all in one place.
           </p>

@@ -39,7 +39,9 @@ export const HeaderUserMenu: React.FC<{
     <div className="flex items-center gap-3 sm:gap-4 shrink-0">
       <NotificationBell
         buttonClassName={
-          onBar ? "text-white/85 hover:text-white hover:bg-white/10" : undefined
+          onBar
+              ? "text-[color:var(--sidebar-fg)] hover:bg-[color:var(--sidebar-item-hover)] [&>span]:ring-0"
+              : undefined
         }
       />
 
@@ -50,11 +52,11 @@ export const HeaderUserMenu: React.FC<{
             className={`
               ${interactive.touch.sm}
               inline-flex cursor-pointer items-center gap-2 rounded-full
-              px-2 py-1 shadow-sm transition-colors
+              px-2 py-1 transition-colors
               ${
                 onBar
-                  ? "border border-white/20 bg-white/10 hover:bg-white/15"
-                  : "border border-slate-200 bg-white/70 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-900"
+                  ? "hover:bg-[color:var(--sidebar-item-hover)]"
+                  : "border border-slate-200 bg-white/70 shadow-sm hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-900"
               }
             `}
             aria-label="Open user menu"
@@ -77,12 +79,11 @@ export const HeaderUserMenu: React.FC<{
               </span>
             </span>
             <span
-              className={`
-                flex h-9 w-9 shrink-0 items-center justify-center rounded-full
-                bg-gradient-to-br from-primary-500 to-primary-700
-                font-semibold text-white shadow-sm ring-2 ring-white/70
-                dark:ring-slate-800/80
-              `}
+              className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${
+                onBar
+                  ? "h-8 w-8 bg-[color:var(--color-primary-500)] text-sm"
+                  : "h-9 w-9 bg-gradient-to-br from-primary-500 to-primary-700 shadow-sm ring-2 ring-white/70 dark:ring-slate-800/80"
+              }`}
             >
               {initials}
             </span>

@@ -57,6 +57,20 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
     [setLeadingContent]
   );
 
+  // Width of the page's scrollbar, so the top bar's right edge lines up with the content.
+  const mainRef = React.useRef<HTMLElement>(null);
+  const [mainGutter, setMainGutter] = useState(0);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const update = () => setMainGutter(el.offsetWidth - el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  });
+
   // Use responsive layout hook to determine if we should switch to vertical mode
   const { shouldUseVerticalLayout, isMobile, isTablet } = useResponsiveLayout(
     config.menuLayout
@@ -115,6 +129,7 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
           applicationTitle={applicationTitle}
           onMenuChange={onMenuChange}
           trailing={<HeaderUserMenu user={user} onLogout={onLogout} onBar />}
+          endInset={mainGutter}
         />
 
         {/* Page-specific header content (only when a page provides it) */}
@@ -127,7 +142,10 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
         ) : null}
 
         {/* Main Content */}
-        <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)]">
+        <main
+          ref={mainRef}
+          className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-surface)] text-[color:var(--app-text)]"
+        >
           {children}
         </main>
       </div>
