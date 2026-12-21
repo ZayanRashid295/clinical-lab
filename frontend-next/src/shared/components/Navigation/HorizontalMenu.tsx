@@ -203,15 +203,20 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
         style={endInset ? { paddingInlineEnd: `calc(2.625rem + ${endInset}px)` } : undefined}
       >
         {/* Brand */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white">
+        <button
+          type="button"
+          onClick={() => go("dashboard")}
+          className="flex shrink-0 items-center gap-2.5 rounded-lg"
+          aria-label={`${applicationTitle} - go to dashboard`}
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white">
             <Cross className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-          </div>
+          </span>
           <span className="text-base font-bold leading-none">{applicationTitle}</span>
-        </div>
+        </button>
 
         {/* Menu items */}
-        <div ref={containerRef} className="relative flex min-w-0 flex-1 items-center gap-0.5">
+        <div ref={containerRef} className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
           {visible.map((item) => {
             const active = isActive(item);
             const hasSubmenu = !!item.submenu?.length;

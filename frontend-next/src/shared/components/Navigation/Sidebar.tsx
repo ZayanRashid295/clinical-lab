@@ -128,19 +128,28 @@ const Sidebar: React.FC<SidebarProps> = ({
               isCollapsed ? "flex-col items-center gap-2" : "items-start"
             }`}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white shadow-sm ring-2 ring-[color:var(--color-primary-400)]/35">
-              <Cross className="h-5 w-5" strokeWidth={2.4} aria-hidden />
-            </div>
-            {!isCollapsed && (
-              <div className="min-w-0 flex-1 pr-8">
-                <h1 className="text-lg font-bold leading-tight text-[color:var(--sidebar-fg)] truncate">
-                  {applicationTitle}
-                </h1>
-                <p className="text-xs mt-0.5 truncate text-[color:var(--sidebar-muted)]">
-                  {t(workspaceKey)}
-                </p>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => onMenuChange("dashboard")}
+              className={`flex min-w-0 items-start gap-3 rounded-lg text-left ${
+                isCollapsed ? "" : "flex-1 pr-8"
+              }`}
+              aria-label={`${applicationTitle} - go to dashboard`}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white shadow-sm ring-2 ring-[color:var(--color-primary-400)]/35">
+                <Cross className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+              </span>
+              {!isCollapsed && (
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-bold leading-tight text-[color:var(--sidebar-fg)] truncate">
+                    {applicationTitle}
+                  </span>
+                  <span className="block text-xs mt-0.5 truncate text-[color:var(--sidebar-muted)]">
+                    {t(workspaceKey)}
+                  </span>
+                </span>
+              )}
+            </button>
             {onToggleCollapse && (
               <button
                 type="button"
