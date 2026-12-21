@@ -129,7 +129,16 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
   const openItem = items.find((i) => i.id === openId);
 
   const arrowClass =
-    "absolute top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--sidebar-bg)] text-[color:var(--sidebar-fg)] shadow-md ring-1 ring-[color:var(--sidebar-border)] hover:bg-[color:var(--sidebar-item-hover)] transition-colors";
+    "flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--sidebar-bg)] text-[color:var(--sidebar-fg)] shadow-md ring-1 ring-[color:var(--sidebar-border)] hover:bg-[color:var(--sidebar-item-hover)] transition-colors";
+  // Solid behind the arrow, fading out over the items so nothing shows through it.
+  const fade = (side: "start" | "end") => {
+    const toRight = (side === "start") !== isRTL;
+    return `pointer-events-none absolute inset-y-0 z-10 flex w-14 items-center ${
+      side === "start" ? "start-0 justify-start" : "end-0 justify-end"
+    } from-[color:var(--sidebar-bg)] from-40% to-transparent ${
+      toRight ? "bg-gradient-to-r" : "bg-gradient-to-l"
+    }`;
+  };
 
   return (
     <nav
@@ -150,14 +159,16 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
         {/* Menu items */}
         <div className="relative min-w-0 flex-1">
           {canScroll.left && (
-            <button
-              type="button"
-              onClick={() => scrollBy(-1)}
-              className={`${arrowClass} start-0`}
-              aria-label="Scroll menu back"
-            >
-              {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-            </button>
+            <div className={fade("start")}>
+              <button
+                type="button"
+                onClick={() => scrollBy(-1)}
+                className={`${arrowClass} pointer-events-auto`}
+                aria-label="Scroll menu back"
+              >
+                {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              </button>
+            </div>
           )}
           <div
             ref={scrollRef}
@@ -165,7 +176,7 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
               updateScrollState();
               if (openId) closeDropdown();
             }}
-            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {items.map((item) => {
               const Icon = iconMap[item.icon] || Home;
@@ -183,7 +194,7 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
                   aria-haspopup={hasSubmenu ? "menu" : undefined}
                   aria-expanded={hasSubmenu ? open : undefined}
                   aria-current={active && !hasSubmenu ? "page" : undefined}
-                  className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors [&_svg]:stroke-[1.75] ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors [&_svg]:stroke-[1.75] ${
                     active && !hasSubmenu
                       ? "bg-[color:var(--color-primary-600)] text-white shadow-sm"
                       : active || open
@@ -191,7 +202,7 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
                         : "text-[color:var(--sidebar-fg)]/95 hover:bg-[color:var(--sidebar-item-hover)]"
                   }`}
                 >
-                  <Icon size={18} />
+                  <Icon size={17} />
                   <span>{t(item.label)}</span>
                   {item.navBadge === "ai" && (
                     <span className="rounded-full bg-[color:var(--color-primary-400)]/20 px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-[color:var(--color-primary-400)]/40">
@@ -211,14 +222,16 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
             })}
           </div>
           {canScroll.right && (
-            <button
-              type="button"
-              onClick={() => scrollBy(1)}
-              className={`${arrowClass} end-0`}
-              aria-label="Scroll menu forward"
-            >
-              {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-            </button>
+            <div className={fade("end")}>
+              <button
+                type="button"
+                onClick={() => scrollBy(1)}
+                className={`${arrowClass} pointer-events-auto`}
+                aria-label="Scroll menu forward"
+              >
+                {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+              </button>
+            </div>
           )}
         </div>
 
