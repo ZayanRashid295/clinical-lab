@@ -316,7 +316,7 @@ export default function AiTutorPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">AI Tutor</h1>
           <p className="mt-1 max-w-2xl text-sm text-[color:var(--app-muted)]">
-            Explanations, quizzes and exam-style reasoning on any topic you're studying.
+            Explanations, quizzes and exam-style reasoning on any topic you&apos;re studying.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-1 text-xs text-[color:var(--app-muted)]">
