@@ -53,11 +53,30 @@ function plainText(html: string): string {
  * "MCQs for Launching" sheet did.
  */
 function splitTopic(name: string): [string, string] {
-  const spaced = /\s[-–]\s/.exec(name);
-  const m = spaced ?? /\s*[-–]\s*/.exec(name);
-  if (!m || m.index === 0) return [name, ""];
-  return [name.slice(0, m.index).trim(), name.slice(m.index + m[0].length).trim()];
+  const cut = (i: number, len: number): [string, string] => [
+    name.slice(0, i).trim(),
+    name.slice(i + len).trim(),
+  ];
+  // A dash with spaces on both sides is always the separator.
+  const spaced = /\s[-\u2013]\s/.exec(name);
+  if (spaced) return cut(spaced.index, spaced[0].length);
+  // Otherwise the first dash that is not part of a word, so "COVID-19" and
+  // "Post-Exposure" stay whole while "Chest Pain-DDX" still splits.
+  const re = /\s*[-\u2013]\s*/g;
+  for (let m = re.exec(name); m; m = re.exec(name)) {
+    if (m.index === 0) continue;
+    const tight = m[0].length === 1;
+    const next = name.charAt(m.index + 1);
+    const prevWord = /([A-Za-z]+)$/.exec(name.slice(0, m.index))?.[1]?.toLowerCase() ?? "";
+    if (tight && (/\d/.test(next) || WORD_PREFIXES.has(prevWord))) continue;
+    return cut(m.index, m[0].length);
+  }
+  return [name, ""];
 }
+
+const WORD_PREFIXES = new Set([
+  "post", "pre", "non", "anti", "co", "self", "re", "multi", "sub", "inter", "intra", "semi", "x",
+]);
 
 function toRow(q: Question): InventoryRow {
   const anyQ = q as Question & {
