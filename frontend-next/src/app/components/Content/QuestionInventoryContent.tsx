@@ -4,7 +4,7 @@ import { QuestionsService } from "@/app/services/questions/questions.service";
 import type { Question } from "@/app/types/question";
 import { PageHeader, PageShell, StatTile } from "@/shared/ui/page";
 import { Button } from "@/shared/ui/button";
-import { authService } from "@/shared/services/auth.service";
+import { isAdminUser } from "@/app/utils/is-admin-user";
 
 /** One question, flattened to the columns the inventory shows. */
 interface InventoryRow {
@@ -212,19 +212,6 @@ async function downloadWorkbook(counts: CountRow[], rows: InventoryRow[], label:
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-}
-
-/** Admin-only page: mirrors the menu roles, since /admin routes are not gated elsewhere. */
-function isAdminUser(): boolean {
-  const user = authService.getCurrentUser();
-  const roles: unknown[] = Array.isArray(user?.roles) ? user.roles : [];
-  return roles
-    .map((r) => {
-      if (typeof r === "string") return r;
-      const o = r as { name?: string; role?: { name?: string } };
-      return o?.role?.name ?? o?.name ?? "";
-    })
-    .some((n) => n === "ADMIN" || n === "SUPERADMIN");
 }
 
 export default function QuestionInventoryContent() {

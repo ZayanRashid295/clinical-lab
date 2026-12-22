@@ -1,0 +1,28 @@
+// One row per uploaded question file, with what became of it.
+// uploadedById and questionId are plain ids on purpose: the record must
+// survive the user or the question being removed.
+
+model QuestionUpload {
+  id           String    @id @default(cuid())
+  sourceName   String    @db.VarChar(255)
+  questionCode String?   @db.VarChar(64)
+  title        String?   @db.VarChar(500)
+  systemName   String?   @db.VarChar(191)
+  topicName    String?   @db.VarChar(255)
+  /// FAILED (file not accepted) | PENDING | SAVED | SAVE_FAILED | REPLACED (uploaded again)
+  status       String    @default("PENDING") @db.VarChar(20)
+  error        String?   @db.Text
+  warnings     Json?
+  attempts     Int       @default(0)
+  questionId   String?
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  savedAt      DateTime?
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([questionCode])
+  @@index([uploadedById])
+  @@map("question_uploads")
+}

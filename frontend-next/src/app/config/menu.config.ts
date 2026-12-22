@@ -92,6 +92,13 @@ export const MENU_CONFIG = {
           roles: ["SUPERADMIN", "ADMIN"],
         },
         {
+          id: "upload-history",
+          label: "Upload History",
+          icon: "📥",
+          path: "/admin/content/upload-history",
+          roles: ["SUPERADMIN", "ADMIN"],
+        },
+        {
           id: "question-choices",
           label: "menu.questionChoices",
           icon: "⭕",

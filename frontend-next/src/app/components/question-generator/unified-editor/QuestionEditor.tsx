@@ -256,6 +256,7 @@ export default function QuestionEditor({
         {
           products,
           categories,
+          exactTopic: true,
           getTopicsForSystem: async (systemId) => {
             const response = await topicsService.getTopics({
               systemId,
@@ -1309,7 +1310,7 @@ export default function QuestionEditor({
       if (!metadataToSave.topicId) {
         const topicLabel = metadataToSave.parsedTopicName || parsedTopicName
         toast({
-          title: "Registration Error",
+          title: "Not saved",
           description: topicLabel
             ? `Could not match topic "${topicLabel}" in the database. Select an existing topic from the dropdown or use + to add it.`
             : "Please select a topic for this question.",

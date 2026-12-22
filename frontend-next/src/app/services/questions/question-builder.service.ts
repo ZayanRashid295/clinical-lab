@@ -35,6 +35,39 @@ function chunkFilesForUpload(files: File[]): File[][] {
   return batches;
 }
 
+export type UploadStatus = "FAILED" | "PENDING" | "SAVED" | "SAVE_FAILED" | "REPLACED";
+
+export interface QuestionUploadRecord {
+  id: string;
+  sourceName: string;
+  questionCode: string | null;
+  title: string | null;
+  systemName: string | null;
+  topicName: string | null;
+  status: UploadStatus;
+  error: string | null;
+  warnings: string[] | null;
+  attempts: number;
+  questionId: string | null;
+  questionState: "ACTIVE" | "INACTIVE" | "DELETED" | null;
+  uploadedBy: string | null;
+  createdAt: string;
+  savedAt: string | null;
+}
+
+export interface QuestionUploadList {
+  data: QuestionUploadRecord[];
+  counts: Record<UploadStatus, number>;
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface DuplicateQuestion {
+  id: string;
+  title: string | null;
+  isActive: boolean;
+  topicName: string | null;
+}
+
 export class QuestionBuilderService extends BaseApiService {
   protected readonly endpoint = "/question-builder";
 
@@ -90,10 +123,6 @@ export class QuestionBuilderService extends BaseApiService {
   async convertFiles(files: File[]): Promise<ConvertResponse> {
     const batches = chunkFilesForUpload(files);
 
-    if (batches.length === 1) {
-      return this.convertBatch(batches[0]);
-    }
-
     const merged: ConvertResponse = {
       total: 0,
       succeeded: 0,
@@ -102,7 +131,21 @@ export class QuestionBuilderService extends BaseApiService {
     };
 
     for (const batch of batches) {
-      const response = await this.convertBatch(batch);
+      let response: ConvertResponse;
+      try {
+        response = await this.convertBatch(batch);
+      } catch (err) {
+        // One failed group must not lose the groups that already converted.
+        const error = err instanceof Error ? err.message : "Upload failed";
+        const sourceNames = batch.map((file) => file.name);
+        await this.reportFailed(sourceNames, error);
+        response = {
+          total: batch.length,
+          succeeded: 0,
+          failed: batch.length,
+          results: sourceNames.map((sourceName) => ({ sourceName, success: false, error })),
+        };
+      }
       merged.total += response.total;
       merged.succeeded += response.succeeded;
       merged.failed += response.failed;
@@ -110,6 +153,39 @@ export class QuestionBuilderService extends BaseApiService {
     }
 
     return merged;
+  }
+
+  async listUploads(params: {
+    page?: number;
+    limit?: number;
+    status?: UploadStatus;
+    search?: string;
+  }): Promise<QuestionUploadList> {
+    return this.get(`${this.endpoint}/uploads`, { ...params, _t: Date.now() });
+  }
+
+  async findDuplicates(title?: string, code?: string): Promise<DuplicateQuestion[]> {
+    return this.get(`${this.endpoint}/uploads/duplicates`, { title, code, _t: Date.now() });
+  }
+
+  /** Record files that never reached conversion. History only, so never throws. */
+  async reportFailed(sourceNames: string[], error: string): Promise<void> {
+    await this.post(`${this.endpoint}/uploads/failed`, {
+      sourceNames,
+      error: error.slice(0, 2000),
+    }).catch(() => undefined);
+  }
+
+  /** Record a failed save or a warning. History only, so never throws. */
+  async updateUpload(
+    uploadId: string | undefined,
+    body: { status?: "FAILED" | "SAVE_FAILED"; error?: string; warnings?: string[] },
+  ): Promise<void> {
+    if (!uploadId) return;
+    await this.patch(`${this.endpoint}/uploads/${uploadId}`, {
+      ...body,
+      ...(body.error ? { error: body.error.slice(0, 2000) } : {}),
+    }).catch(() => undefined);
   }
 
   async getQuestion(questionId: string): Promise<QuestionData> {

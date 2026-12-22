@@ -5,7 +5,8 @@ import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/shared/ui/use-toast";
-import { Loader2, FileText, Upload, X, FileQuestion } from "lucide-react";
+import Link from "next/link";
+import { Loader2, FileText, Upload, X, FileQuestion, History } from "lucide-react";
 import { QuestionBuilderService } from "@/app/services/questions/question-builder.service";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
@@ -14,7 +15,9 @@ import { BatchReviewSidebar } from "./question-builder/BatchReviewSidebar";
 import type { BatchItemStatus } from "./question-builder/batch-review-utils";
 import {
   initialStatuses,
+  mergeBatchResults,
   nextPendingId,
+  rejectIdClashes,
 } from "./question-builder/batch-review-utils";
 import { convertQuestionBuilderToCreatorData } from "./question-builder/question-builder-to-question";
 import {
@@ -28,6 +31,12 @@ import { coerceLabelString } from "./metadata-label-utils";
 
 export interface SaveQuestionOptions {
   batchReview?: boolean;
+  /** Upload history record to link the saved question to. */
+  uploadId?: string;
+  /** Question Id printed in the document, used to spot duplicates. */
+  questionCode?: string;
+  /** Called with the reason when the question was not saved. */
+  onFailure?: (reason: string) => void;
 }
 
 interface QuestionBuilderUploaderProps {
@@ -91,6 +100,8 @@ export default function QuestionBuilderUploader({
     null,
   );
   const dataCacheRef = useRef<Record<string, Partial<QuestionCreatorData>>>({});
+  /** Images that could not be loaded or stored, by question id. */
+  const missingImagesRef = useRef<Record<string, string[]>>({});
   const restoredRef = useRef(false);
 
   const questionBuilderService = useMemo(() => new QuestionBuilderService(), []);
@@ -121,8 +132,9 @@ export default function QuestionBuilderUploader({
   const uploadImagesForQuestion = async (
     questionId: string,
     data: QuestionData,
-  ): Promise<Record<string, string>> => {
+  ): Promise<{ imageUrls: Record<string, string>; missing: string[] }> => {
     const imageUrls: Record<string, string> = {};
+    const missing: string[] = [];
     const diagramSources =
       data.diagrams?.length
         ? data.diagrams
@@ -139,20 +151,28 @@ export default function QuestionBuilderUploader({
           const file = new File([blob], img.filename, {
             type: blob.type || "image/png",
           });
-          let url: string | undefined;
-          try {
-            const result = await questionsService.uploadImage(file);
-            url = result.url;
-          } catch {
-            // Fall back to blob URL if permanent upload fails
-          }
-          imageUrls[img.filename] = url || URL.createObjectURL(blob);
+          // Never fall back to a blob: address. It only works in this browser
+          // tab, so the saved question would show a broken image to students.
+          const result = await questionsService
+            .uploadImage(file)
+            .catch(() => questionsService.uploadImage(file));
+          imageUrls[img.filename] = result.url;
         } catch {
-          // Skip images that cannot be fetched
+          missing.push(img.filename);
         }
       }
     }
-    return imageUrls;
+    return { imageUrls, missing };
+  };
+
+  const batchResultsRef = useRef<ConvertFileResult[]>([]);
+  const uploadIdFor = (questionId: string) =>
+    batchResultsRef.current.find((r) => r.success && r.questionId === questionId)?.uploadId;
+
+  /** Single place the batch list changes, so the ref is right before the next load. */
+  const applyResults = (results: ConvertFileResult[]) => {
+    batchResultsRef.current = results;
+    setBatchResults(results);
   };
 
   const loadQuestionForEdit = useCallback(
@@ -168,7 +188,8 @@ export default function QuestionBuilderUploader({
       setLoadingId(questionId);
       try {
         const data = await questionBuilderService.getQuestion(questionId);
-        const imageUrls = await uploadImagesForQuestion(questionId, data);
+        const { imageUrls, missing } = await uploadImagesForQuestion(questionId, data);
+        missingImagesRef.current[questionId] = missing;
         const parsed = convertQuestionBuilderToCreatorData(data, imageUrls);
         if (parsed.metadata) {
           const resolved = await resolveCreatorMetadataIds(parsed.metadata).catch(
@@ -176,7 +197,31 @@ export default function QuestionBuilderUploader({
           );
           parsed.metadata = mergeResolvedMetadata(parsed.metadata, resolved);
         }
-        dataCacheRef.current[questionId] = parsed;
+        const warnings: string[] = [];
+        if (missing.length) {
+          warnings.push(
+            `${missing.length} image(s) could not be stored: ${missing.join(", ")}.`,
+          );
+        }
+        const topicName = coerceLabelString(parsed.metadata?.parsedTopicName);
+        if (!parsed.metadata?.topicId) {
+          warnings.push(
+            topicName
+              ? `No topic is named "${topicName}". Select the right topic before saving.`
+              : "The document has no topic. Select one before saving.",
+          );
+        }
+        if (warnings.length) {
+          toast({
+            title: `Check question ${questionId}`,
+            description: warnings.join(" "),
+            variant: "destructive",
+          });
+          void questionBuilderService.updateUpload(uploadIdFor(questionId), { warnings });
+        }
+
+        // Not cached when images are missing, so opening it again retries them.
+        if (!missing.length) dataCacheRef.current[questionId] = parsed;
         setActiveId(questionId);
         setCreatorData(parsed);
       } catch (err) {
@@ -202,7 +247,7 @@ export default function QuestionBuilderUploader({
     restoredRef.current = true;
     const saved = readPersistedBatch();
     if (!saved) return;
-    setBatchResults(saved.batchResults);
+    applyResults(saved.batchResults);
     setStatuses(saved.statuses ?? initialStatuses(saved.batchResults));
     setPhase("batch");
     const openId =
@@ -216,7 +261,7 @@ export default function QuestionBuilderUploader({
 
   const startBatch = (results: ConvertFileResult[]) => {
     const nextStatuses = initialStatuses(results);
-    setBatchResults(results);
+    applyResults(results);
     setStatuses(nextStatuses);
     setPhase("batch");
     setShowUploadPanel(false);
@@ -237,35 +282,45 @@ export default function QuestionBuilderUploader({
       const response = await questionBuilderService.convertFiles(selectedFiles);
       setSelectedFiles([]);
 
-      if (phase === "batch") {
-        setBatchResults((prev) => {
-          const merged = [...prev];
-          const names = new Set(prev.map((r) => r.sourceName));
-          for (const result of response.results) {
-            if (!names.has(result.sourceName)) merged.push(result);
-          }
-          return merged;
+      const { results, rejected } = rejectIdClashes(
+        phase === "batch"
+          ? mergeBatchResults(batchResults, response.results)
+          : response.results,
+        phase === "batch" ? statuses : {},
+      );
+      for (const clash of rejected) {
+        void questionBuilderService.updateUpload(clash.uploadId, {
+          status: "FAILED",
+          error: clash.error,
         });
-        setStatuses((prev) => ({
-          ...prev,
-          ...initialStatuses(response.results),
-        }));
+      }
+      const newNames = new Set(response.results.map((r) => r.sourceName));
+      const accepted = results.filter((r) => newNames.has(r.sourceName));
+      const failedCount = accepted.filter((r) => !r.success).length;
+
+      if (phase === "batch") {
+        const newStatuses = initialStatuses(accepted);
+        // Converted again, so the earlier copy in memory is out of date.
+        for (const id of Object.keys(newStatuses)) delete dataCacheRef.current[id];
+        applyResults(results);
+        setStatuses((prev) => ({ ...prev, ...newStatuses }));
         setShowUploadPanel(false);
 
-        const firstNew = response.results.find((r) => r.success && r.questionId);
+        const firstNew = accepted.find((r) => r.success && r.questionId);
         if (firstNew?.questionId) {
           void loadQuestionForEdit(firstNew.questionId);
         }
       } else {
-        startBatch(response.results);
+        startBatch(results);
       }
 
       toast({
-        title: response.failed > 0 ? "Conversion completed with errors" : "Success",
+        title: failedCount > 0 ? "Some files were not accepted" : "Files ready to review",
         description:
-          response.failed > 0
-            ? `${response.succeeded} succeeded, ${response.failed} failed validation`
-            : `Converted ${response.succeeded} question(s)`,
+          failedCount > 0
+            ? `${accepted.length - failedCount} ready to review, ${failedCount} failed. The reasons are in the list.`
+            : `${accepted.length} question(s) ready. Each one still has to be saved.`,
+        ...(failedCount > 0 ? { variant: "destructive" as const } : {}),
       });
     } catch (err) {
       toast({
@@ -281,9 +336,31 @@ export default function QuestionBuilderUploader({
   const handleEditorSave = async (questionData: QuestionCreatorData): Promise<boolean> => {
     if (!activeId || saving) return false;
     const savedId = activeId;
+    const uploadId = uploadIdFor(savedId);
+
+    const missing = missingImagesRef.current[savedId] ?? [];
+    if (missing.length) {
+      const proceed = await confirm({
+        title: "Save without all images?",
+        message: `${missing.length} image(s) from the document could not be stored: ${missing.join(", ")}. Go back and open the question again to retry, or save without them.`,
+        confirmText: "Save without images",
+        variant: "danger",
+      });
+      if (!proceed) return false;
+    }
+
     setSaving(true);
     try {
-      const ok = await onSave(questionData, { batchReview: true });
+      const ok = await onSave(questionData, {
+        batchReview: true,
+        uploadId,
+        questionCode: savedId,
+        onFailure: (reason) =>
+          void questionBuilderService.updateUpload(uploadId, {
+            status: "SAVE_FAILED",
+            error: reason,
+          }),
+      });
       if (!ok) return false;
 
       dataCacheRef.current[savedId] = {
@@ -581,11 +658,19 @@ export default function QuestionBuilderUploader({
               Upload structured .docx files — validated and converted without AI
             </p>
           </div>
-          {onCancel && (
-            <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-              Back to list
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" asChild>
+              <Link href="/admin/content/upload-history">
+                <History className="mr-1.5 h-4 w-4" />
+                Upload history
+              </Link>
             </Button>
-          )}
+            {onCancel && (
+              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+                Back to list
+              </Button>
+            )}
+          </div>
         </div>
 
         <div

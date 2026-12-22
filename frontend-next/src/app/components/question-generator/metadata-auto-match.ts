@@ -50,6 +50,18 @@ export function pickByName(
   return filtered.find((item: any) => fuzzyMatch(item?.name || "", n)) || null;
 }
 
+/**
+ * Match a topic by name only, ignoring case, spacing and punctuation.
+ * Topics are too alike for fuzzy matching: "COVID-19" is contained in every
+ * "COVID-19 – ..." topic, so it used to file questions under whichever came first.
+ */
+export function pickTopicByName(list: any[], name?: string): any | null {
+  const key = (value: string) => normalizeName(value).replace(/[^\p{L}\p{N}]+/gu, "");
+  const wanted = key(String(name || ""));
+  if (!wanted || !Array.isArray(list)) return null;
+  return list.find((item: any) => key(item?.name || "") === wanted) || null;
+}
+
 export interface AutoMatchInput {
   parsedCategory?: string;
   parsedProduct?: string;
@@ -86,10 +98,12 @@ export async function runAutoMatch(
     categories?: any[];
     getTopicsForSystem: GetTopicsForSystem;
     getSubtopicsForTopic: GetSubtopicsForTopic;
+    /** Only accept a topic whose name is the same, never a similar one. */
+    exactTopic?: boolean;
   }
 ): Promise<Partial<AutoMatchResult>> {
   const { parsedCategory, parsedProduct, parsedSystem, parsedTopic, parsedSubtopic } = input;
-  const { products = [], categories = [], getTopicsForSystem, getSubtopicsForTopic } = options;
+  const { products = [], categories = [], getTopicsForSystem, getSubtopicsForTopic, exactTopic = false } = options;
 
   let matchedProductId = "";
   let matchedSystemId = "";
@@ -156,7 +170,9 @@ export async function runAutoMatch(
 
       const systemTopics = await getTopicsForSystem(matchedSystemId);
       if (parsedTopic && systemTopics.length > 0) {
-        const matchedTopic = pickByName(systemTopics, parsedTopic);
+        const matchedTopic = exactTopic
+          ? pickTopicByName(systemTopics, parsedTopic)
+          : pickByName(systemTopics, parsedTopic);
         if (matchedTopic) matchedTopicId = matchedTopic.id;
       }
 
@@ -192,7 +208,9 @@ export async function runAutoMatch(
         matchedSystemId = matchedSystem.id;
         const systemTopics = await getTopicsForSystem(matchedSystemId);
         if (parsedTopic && systemTopics.length > 0) {
-          const matchedTopic = pickByName(systemTopics, parsedTopic);
+          const matchedTopic = exactTopic
+          ? pickTopicByName(systemTopics, parsedTopic)
+          : pickByName(systemTopics, parsedTopic);
           if (matchedTopic) matchedTopicId = matchedTopic.id;
           else if (systemTopics.length === 1)
             matchedTopicId = systemTopics[0].id;

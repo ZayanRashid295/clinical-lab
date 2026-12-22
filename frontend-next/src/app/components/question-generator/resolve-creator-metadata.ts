@@ -1,4 +1,4 @@
-import { pickByName, runAutoMatch } from "./metadata-auto-match";
+import { pickByName, pickTopicByName, runAutoMatch } from "./metadata-auto-match";
 import { CategoriesService } from "@/app/services/categories/categories.service";
 import { ProductsService } from "@/app/services/products/products.service";
 import { SystemsService } from "@/app/services/systems/systems.service";
@@ -22,6 +22,17 @@ export interface ResolvedMetadataIds {
 export async function resolveCreatorMetadataIds(
   metadata: QuestionMetadata,
 ): Promise<ResolvedMetadataIds> {
+  // A topic that is already selected wins over the name in the document.
+  if (metadata.topicId) {
+    return {
+      categoryId: metadata.categoryId,
+      productId: metadata.productId,
+      systemId: metadata.systemId,
+      topicId: metadata.topicId,
+      subtopicId: metadata.subtopicId,
+    };
+  }
+
   const parsedCategory =
     coerceLabelString(metadata.parsedCategoryName) ||
     coerceLabelString(metadata.subject);
@@ -85,6 +96,7 @@ export async function resolveCreatorMetadataIds(
       categories,
       getTopicsForSystem,
       getSubtopicsForTopic,
+      exactTopic: true,
     },
   );
 
@@ -94,7 +106,7 @@ export async function resolveCreatorMetadataIds(
 
   if (systemId && parsedTopic && !topicId) {
     const topics = await getTopicsForSystem(systemId);
-    const topic = pickByName(topics, parsedTopic);
+    const topic = pickTopicByName(topics, parsedTopic);
     if (topic) topicId = topic.id;
   }
 

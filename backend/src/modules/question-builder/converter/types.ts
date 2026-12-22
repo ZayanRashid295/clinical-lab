@@ -100,4 +100,8 @@ export interface ConvertFileResult {
   success: boolean;
   error?: string;
   validation?: ValidationResult;
+  /** Id of the upload history record. */
+  uploadId?: string;
+  /** Problems that do not stop the upload, e.g. a likely duplicate. */
+  warnings?: string[];
 }

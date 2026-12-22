@@ -39,6 +39,7 @@ import { QueryQuestionDto } from "./dto/query-question.dto";
 import { QueryQuestionChoiceDto } from "./dto/query-question-choice.dto";
 import { FilteredQuestionsDto } from "./dto/filtered-questions.dto";
 import { ConvertDocxDto } from "./dto/convert-docx.dto";
+import { QuestionUploadsService } from "../question-builder/question-uploads.service";
 import { ActivityLogService } from "../activity-log/activity-log.service";
 import {
   ACTIVITY_COMPONENTS,
@@ -52,6 +53,7 @@ export class QuestionsController {
   constructor(
     private readonly questionsService: QuestionsService,
     private readonly activityLogService: ActivityLogService,
+    private readonly uploads: QuestionUploadsService,
   ) {}
 
   @Get()
@@ -316,7 +318,9 @@ export class QuestionsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Admin role required" })
   async create(@Request() req, @Body() createQuestionDto: CreateQuestionDto) {
-    const created = await this.questionsService.create(createQuestionDto);
+    const { uploadId, ...question } = createQuestionDto;
+    const created = await this.questionsService.create(question);
+    if (uploadId) await this.uploads.markSaved(uploadId, created.id);
     const ctx = extractRequestContext(req);
     this.activityLogService.logAsync({
       userId: req.user?.userId,

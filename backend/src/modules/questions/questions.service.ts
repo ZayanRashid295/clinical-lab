@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { ConflictException, Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
+import { ConflictException, HttpException, Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { BillingSubscriptionsService } from "../billing/subscriptions/billing-subscriptions.service";
@@ -50,6 +50,9 @@ interface RandomQuestionFilters {
  * Override with OPENAI_DOCX_MODEL in .env.
  */
 const DOCX_CONVERSION_MODEL = "gpt-4.1";
+
+/** question_choices.text is VARCHAR(191). */
+const MAX_CHOICE_LENGTH = 191;
 
 @Injectable()
 export class QuestionsService {
@@ -496,6 +499,7 @@ export class QuestionsService {
   }
 
   async create(createQuestionDto: CreateQuestionDto) {
+    this.assertChoicesFit(createQuestionDto.choices);
     try {
       // Extract rich explanation parts not directly mappable to Question fields
       const {
@@ -505,6 +509,7 @@ export class QuestionsService {
         tags,
         topicId,
         subtopicId,
+        choices,
         ...questionCore
       } = createQuestionDto as any;
 
@@ -658,6 +663,17 @@ export class QuestionsService {
           // Persist tags as Json if present
           ...(tagsJson ? { tags: tagsJson as unknown as any } : {}),
           // Nested relations
+          ...(Array.isArray(choices) && choices.length > 0
+            ? {
+                choices: {
+                  create: choices.map((c: any, idx: number) => ({
+                    text: c.text,
+                    isCorrect: Boolean(c.isCorrect),
+                    order: typeof c.order === "number" ? c.order : idx,
+                  })),
+                },
+              }
+            : {}),
           ...(questionStemBlocksCreate
             ? { questionStemBlocks: questionStemBlocksCreate }
             : {}),
@@ -691,18 +707,38 @@ export class QuestionsService {
     } catch (error: any) {
       console.error("Error creating question:", error);
       console.error("Question DTO:", JSON.stringify(createQuestionDto, null, 2));
-      
-      // Provide more detailed error message
-      if (error.code === "P2002") {
-        throw new Error(`Unique constraint violation: ${error.meta?.target}`);
-      } else if (error.code === "P2003") {
-        throw new Error(`Foreign key constraint violation: ${error.meta?.field_name}`);
-      } else if (error.message) {
-        throw new Error(`Failed to create question: ${error.message}`);
-      } else {
-        throw new Error(`Failed to create question: ${JSON.stringify(error)}`);
+
+      // Tell the admin what is wrong: a plain Error here only ever reached
+      // them as "Internal server error".
+      if (error instanceof HttpException) throw error;
+      if (error.code === "P2000") {
+        throw new BadRequestException(
+          `The text for "${error.meta?.column_name ?? "a field"}" is too long to save.`
+        );
       }
+      if (error.code === "P2002") {
+        throw new BadRequestException("Two answer options have the same position.");
+      }
+      if (error.code === "P2003") {
+        throw new BadRequestException(
+          "The selected category, system, topic or subtopic no longer exists. Select it again."
+        );
+      }
+      throw new InternalServerErrorException(
+        "The question could not be saved because of a server error. Try again."
+      );
     }
+  }
+
+  /** Options are limited by the database column; say which one is too long. */
+  private assertChoicesFit(choices?: Array<{ text: string }>) {
+    choices?.forEach((choice, index) => {
+      if (choice.text.length > MAX_CHOICE_LENGTH) {
+        throw new BadRequestException(
+          `Option ${String.fromCharCode(65 + index)} is ${choice.text.length} characters long. The limit is ${MAX_CHOICE_LENGTH}.`
+        );
+      }
+    });
   }
 
   async update(id: string, updateQuestionDto: UpdateQuestionDto) {

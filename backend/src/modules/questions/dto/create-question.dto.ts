@@ -8,9 +8,32 @@ import {
   IsIn,
   IsArray,
   IsObject,
+  ValidateNested,
 } from "class-validator";
+import { Type } from "class-transformer";
+import { CreateQuestionChoiceDto } from "./create-question-choice.dto";
 
 export class CreateQuestionDto {
+  @ApiProperty({
+    description:
+      "Answer options, saved together with the question: either everything is stored or nothing is.",
+    required: false,
+    type: [CreateQuestionChoiceDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateQuestionChoiceDto)
+  choices?: CreateQuestionChoiceDto[];
+
+  @ApiProperty({
+    description: "Upload history record this question came from",
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  uploadId?: string;
+
   @ApiProperty({
     description: "Subtopic ID this question belongs to (optional)",
     example: "cmguoh2dg000hlj45zxmb3rsl",

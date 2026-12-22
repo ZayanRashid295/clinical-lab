@@ -21,6 +21,7 @@ import { QuestionCreatorData } from "./question-creator/types"
 import { convertOldQuestionToNew, convertNewQuestionToOld, convertNewBlocksToOld, convertNewPerAnswerExplanationsToOld } from "./migration-utils"
 import { blocksToHTML } from "./unified-editor/content-utils"
 import { QuestionsService } from "@/app/services/questions/questions.service"
+import { QuestionBuilderService } from "@/app/services/questions/question-builder.service"
 import { QuestionChoice } from "@/app/types/question"
 import { CreateQuestionDto } from "@/app/types/question"
 import { authService } from "@/shared/services/auth.service"
@@ -205,6 +206,7 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
   const filtersRef = useRef({ currentPage, debouncedSearchTerm, systemFilter })
   filtersRef.current = { currentPage, debouncedSearchTerm, systemFilter }
   const questionsService = useMemo(() => new QuestionsService(), [])
+  const questionBuilderService = useMemo(() => new QuestionBuilderService(), [])
   const systemsService = useMemo(() => new SystemsService(), [])
   const layoutHeader = useLayoutHeaderLeading()
 
@@ -1305,13 +1307,11 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
 
       if (!questionData.metadata.topicId) {
         const topicLabel = questionData.metadata.parsedTopicName
-        toast({
-          title: "Registration Error",
-          description: topicLabel
-            ? `Could not match topic "${topicLabel}" in the database. Select an existing topic from the dropdown or use + to add it.`
-            : "Please select a topic for this question.",
-          variant: "destructive",
-        })
+        const reason = topicLabel
+          ? `Could not match topic "${topicLabel}" in the database. Select an existing topic from the dropdown or use + to add it.`
+          : "Please select a topic for this question."
+        toast({ title: "Not saved", description: reason, variant: "destructive" })
+        options?.onFailure?.(reason)
         return false
       }
 
@@ -1362,6 +1362,12 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
         ? questionData.metadata.demoPack || null
         : null
       
+      // blob: addresses only work in this browser tab, so students would see a
+      // broken image.
+      if (JSON.stringify(finalPayload).includes('"blob:')) {
+        throw new Error("An image has not finished uploading. Remove it, add it again, then save.")
+      }
+
       if (editingId) {
         // Transform explanation blocks if they exist as ContentBlocks
         const updatedData: any = {
@@ -1404,7 +1410,7 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
             // Delete removed choices
             for (const ec of existingChoices) {
               if (!newChoiceIds.includes(ec.id)) {
-                try { await choicesService.deleteQuestionChoice(ec.id) } catch (e) { console.error("Failed to delete choice", e) }
+                await choicesService.deleteQuestionChoice(ec.id)
               }
             }
             
@@ -1430,6 +1436,9 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
             }
           } catch (error) {
             console.error("Failed to sync choices:", error)
+            throw new Error(
+              `The question text was saved, but its answer options were not: ${getApiErrorMessage(error, "unknown error")} Save again before leaving this page.`
+            )
           }
         }
         // Reload questions to get updated data
@@ -1450,17 +1459,41 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
           window.dispatchEvent(new CustomEvent("questionsUpdated", { detail: { timestamp, questionId: editingId } }))
         }
       } else {
+        // Warn before adding a second copy. If the check itself fails, saving still works.
+        const duplicates = await questionBuilderService
+          .findDuplicates(questionData.metadata.title, options?.questionCode)
+          .catch(() => [])
+        if (duplicates.length > 0) {
+          const first = duplicates[0]
+          const where = first.topicName ? ` under "${first.topicName}"` : ""
+          const saveCopy = await confirm({
+            title: "Already in the question bank",
+            message: `"${first.title || questionData.metadata.title || "This question"}" is already saved${where}${first.isActive ? "" : " (inactive)"}. Save another copy?`,
+            confirmText: "Save another copy",
+            variant: "danger",
+          })
+          if (!saveCopy) {
+            options?.onFailure?.(`Not saved: this question is already in the bank${where}.`)
+            return false
+          }
+        }
+
+        // The options go with the question, so it is saved whole or not at all.
+        finalPayload.choices = choices.map((choice: any) => ({
+          text: String(choice.text ?? ""),
+          isCorrect: Boolean(choice.isCorrect),
+          order: choice.order,
+        }))
+        if (options?.uploadId) finalPayload.uploadId = options.uploadId
+
         // Create new question
         let createdQuestion
         try {
           createdQuestion = await questionsService.createQuestion(finalPayload)
-        } catch (createError: any) {
+        } catch (createError: unknown) {
           console.error("[Save] Error creating question:", createError)
-          console.error("[Save] Error response:", createError.response?.data)
-          console.error("[Save] Error status:", createError.response?.status)
           console.error("[Save] Payload that failed:", JSON.stringify(finalPayload, null, 2))
-          const errorMessage = createError.response?.data?.message || createError.response?.data?.error || createError.message || "Internal server error"
-          throw new Error(`Failed to save question: ${errorMessage}`)
+          throw createError
         }
         
         if (!createdQuestion) {
@@ -1475,24 +1508,6 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
         if (!questionId) {
           console.error("Created question response:", createdQuestion)
           throw new Error("Failed to get question ID after creation")
-        }
-
-        // Then add choices using the question choices service
-        const QuestionChoicesService = (await import("@/app/services/questions/question-choices.service")).QuestionChoicesService
-        const choicesService = new QuestionChoicesService()
-        
-        for (const choice of choices) {
-          try {
-            await choicesService.createQuestionChoice({
-              questionId: questionId,
-              text: choice.text,
-              isCorrect: choice.isCorrect,
-              order: choice.order,
-            })
-          } catch (choiceError: any) {
-            console.error(`Failed to create choice ${choice.order}:`, choiceError)
-            // Continue with other choices even if one fails
-          }
         }
 
         // Reload questions to get new question with all data
@@ -1519,10 +1534,12 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
     } catch (err: unknown) {
       console.error("Failed to save question:", err)
 
-      setError(getApiErrorMessage(err, "Failed to save question"))
+      const reason = getApiErrorMessage(err, "The question could not be saved. Try again.")
+      options?.onFailure?.(reason)
+      setError(reason)
       toast({
-        title: "Error",
-        description: getApiErrorMessage(err, "Unknown error during save"),
+        title: "Not saved",
+        description: reason,
         variant: "destructive",
       })
       return false

@@ -80,7 +80,7 @@ export function BatchReviewSidebar({
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium">{result.sourceName}</p>
-                    <p className="mt-0.5 text-[11px] text-red-700 dark:text-red-300 line-clamp-2">
+                    <p className="mt-0.5 text-[11px] text-red-700 dark:text-red-300 whitespace-pre-line break-words">
                       {result.error ?? result.validation?.summary ?? "Validation failed"}
                     </p>
                   </div>
@@ -137,6 +137,11 @@ export function BatchReviewSidebar({
                         <p className="truncate text-[11px] text-muted-foreground">
                           {result.sourceName}
                         </p>
+                        {!isSaved && result.warnings?.length ? (
+                          <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-400">
+                            {result.warnings.join(" ")}
+                          </p>
+                        ) : null}
                       </div>
                       {result.validation?.warnings.length ? (
                         <span className="shrink-0 text-[10px] text-amber-600 dark:text-amber-400">

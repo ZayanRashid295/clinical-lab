@@ -6,7 +6,7 @@ import type { ConvertFileResult } from "./converter/types";
 
 @Injectable()
 export class QuestionBuilderService {
-  private readonly uploadsDir = path.resolve(process.cwd(), "uploads", "question-builder");
+  readonly uploadsDir = path.resolve(process.cwd(), "uploads", "question-builder");
 
   getQuestionDir(questionId: string): string {
     return path.join(this.uploadsDir, questionId);

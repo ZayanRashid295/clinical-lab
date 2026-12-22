@@ -1,10 +1,13 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   NotFoundException,
   Param,
+  Patch,
   Post,
+  Query,
   Res,
   StreamableFile,
   UploadedFiles,
@@ -28,6 +31,12 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { QuestionBuilderService } from "./question-builder.service";
+import { QuestionUploadsService } from "./question-uploads.service";
+import {
+  QueryQuestionUploadsDto,
+  ReportFailedUploadsDto,
+  UpdateQuestionUploadDto,
+} from "./dto/question-upload.dto";
 import { ActivityLogService } from "../activity-log/activity-log.service";
 import {
   ACTIVITY_COMPONENTS,
@@ -55,6 +64,7 @@ const DOCX_FILE_FILTER = (
 export class QuestionBuilderController {
   constructor(
     private readonly questionBuilderService: QuestionBuilderService,
+    private readonly uploads: QuestionUploadsService,
     private readonly activityLogService: ActivityLogService,
   ) {}
 
@@ -76,7 +86,11 @@ export class QuestionBuilderController {
       throw new BadRequestException("No files uploaded");
     }
 
-    const results = await this.questionBuilderService.convertMultiple(files);
+    const results = await this.uploads.recordConversion(
+      await this.questionBuilderService.convertMultiple(files),
+      this.questionBuilderService.uploadsDir,
+      req.user?.userId,
+    );
     const succeeded = results.filter((result) => result.success);
     const failed = results.filter((result) => !result.success);
 
@@ -102,6 +116,30 @@ export class QuestionBuilderController {
       failed: failed.length,
       results,
     };
+  }
+
+  @Get("uploads")
+  @ApiOperation({ summary: "Upload history: every file and what became of it" })
+  async listUploads(@Query() query: QueryQuestionUploadsDto) {
+    return this.uploads.list(query);
+  }
+
+  @Get("uploads/duplicates")
+  @ApiOperation({ summary: "Questions already in the bank with this title or Question Id" })
+  async findDuplicates(@Query("title") title?: string, @Query("code") code?: string) {
+    return this.uploads.findDuplicates(title, code);
+  }
+
+  @Post("uploads/failed")
+  @ApiOperation({ summary: "Record files that failed before conversion" })
+  async reportFailedUploads(@Request() req, @Body() dto: ReportFailedUploadsDto) {
+    return this.uploads.reportFailed(dto.sourceNames, dto.error, req.user?.userId);
+  }
+
+  @Patch("uploads/:id")
+  @ApiOperation({ summary: "Record a failed save or a warning on an upload" })
+  async updateUpload(@Param("id") id: string, @Body() dto: UpdateQuestionUploadDto) {
+    return this.uploads.update(id, dto);
   }
 
   @Get("preview/:id")
