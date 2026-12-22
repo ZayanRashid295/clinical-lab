@@ -46,6 +46,19 @@ function plainText(html: string): string {
     .trim();
 }
 
+/**
+ * Questions hang off one combined topic such as
+ * "Acute Coronary Syndrome (ACS) - Complications of ACS" with no subtopic.
+ * Split it at the first dash into topic and subtopic, as the original
+ * "MCQs for Launching" sheet did.
+ */
+function splitTopic(name: string): [string, string] {
+  const spaced = /\s[-–]\s/.exec(name);
+  const m = spaced ?? /\s*[-–]\s*/.exec(name);
+  if (!m || m.index === 0) return [name, ""];
+  return [name.slice(0, m.index).trim(), name.slice(m.index + m[0].length).trim()];
+}
+
 function toRow(q: Question): InventoryRow {
   const anyQ = q as Question & {
     system?: { name?: string } | null;
@@ -55,11 +68,14 @@ function toRow(q: Question): InventoryRow {
     title?: string | null;
   };
   const title = anyQ.title?.trim() || plainText(q.question ?? "").slice(0, 140);
+  let topic = anyQ.topic?.name?.trim() || "";
+  let subtopic = anyQ.subtopic?.name?.trim() || "";
+  if (topic && !subtopic) [topic, subtopic] = splitTopic(topic);
   return {
     id: q.id,
     system: anyQ.system?.name?.trim() || NONE,
-    topic: anyQ.topic?.name?.trim() || NONE,
-    subtopic: anyQ.subtopic?.name?.trim() || NONE,
+    topic: topic || NONE,
+    subtopic: subtopic || NONE,
     title,
     active: q.isActive !== false,
     demo: anyQ.isDemo === true,
