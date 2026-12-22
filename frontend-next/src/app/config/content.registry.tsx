@@ -20,6 +20,7 @@ import SubtopicManagementContent from "../components/Content/SubtopicManagementC
 import QuestionPaperManagementContent from "../components/Content/QuestionPaperManagementContent";
 import QuestionPaperQuestionManagementContent from "../components/Content/QuestionPaperQuestionManagementContent";
 import QuestionManagementContent from "../components/Content/QuestionManagementContent";
+import QuestionInventoryContent from "../components/Content/QuestionInventoryContent";
 import QuestionChoiceManagementContent from "../components/Content/QuestionChoiceManagementContent";
 import { adminDashboardConfig } from "./dashboard.configs";
 
@@ -160,6 +161,7 @@ export const appContentRegistry: ContentRegistry = {
     "/admin/content/topics": () => <TopicManagementContent />,
     "/admin/content/subtopics": () => <SubtopicManagementContent />,
     "/admin/content/questions": () => <QuestionManagementContent />,
+    "/admin/content/question-inventory": () => <QuestionInventoryContent />,
     "/admin/content/question-choices": () => (
       <QuestionChoiceManagementContent />
     ),

@@ -85,6 +85,13 @@ export const MENU_CONFIG = {
           roles: ["SUPERADMIN", "ADMIN"],
         },
         {
+          id: "question-inventory",
+          label: "Question Inventory",
+          icon: "📊",
+          path: "/admin/content/question-inventory",
+          roles: ["SUPERADMIN", "ADMIN"],
+        },
+        {
           id: "question-choices",
           label: "menu.questionChoices",
           icon: "⭕",
