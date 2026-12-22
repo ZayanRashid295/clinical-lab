@@ -1,15 +1,44 @@
 import {
   findFirstKeyConceptIndex,
   findPrimaryKeyConceptIndex,
+  findQuestionStemIndex,
+  findQuestionStemStarts,
   isClassicTriadHeadingLine,
   isKeyConceptHeading,
   isProseParagraph,
   isSystemInvolvedHeading,
+  matchQuestionStem,
   parseOptionLine,
   splitStemAndOptionTexts,
 } from "./parser-utils";
 
 describe("parser-utils", () => {
+  describe("question number line", () => {
+    it.each([
+      "Q 07: A 35-year-old patient",
+      "Q 07 A 35-year-old patient",
+      "Q07. A 35-year-old patient",
+      "Q 07) A 35-year-old patient",
+      "Q 07 – A 35-year-old patient",
+    ])("reads %s", (line) => {
+      const match = matchQuestionStem(line);
+      expect(match?.[1]).toBe("07");
+      expect(match?.[2]).toBe("A 35-year-old patient");
+    });
+
+    it.each(["Q fever is caused by Coxiella", "Q12 hourly dosing", "Q8h dosing", "Question Id: 512021"])(
+      "does not read %s as a question",
+      (line) => expect(matchQuestionStem(line)).toBeNull(),
+    );
+
+    it("ignores lines without a colon when another line has one", () => {
+      const lines = ["Q 12 Hours apart", "Q 01: A patient", "Q 02: Another"];
+      expect(findQuestionStemStarts(lines)).toEqual([1, 2]);
+      expect(findQuestionStemIndex(["Title", "Q 07 A patient"])).toBe(1);
+      expect(findQuestionStemIndex(["Title"])).toBe(-1);
+    });
+  });
+
   describe("isSystemInvolvedHeading", () => {
     it("matches System involved lines in answer explanations", () => {
       expect(isSystemInvolvedHeading("System involved: Oral cavity")).toBe(true);

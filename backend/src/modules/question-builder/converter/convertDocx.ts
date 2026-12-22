@@ -31,10 +31,11 @@ import {
 import {
   ANSWER_RE,
   COMPETENCY_DOMAIN_VALUES,
-  QUESTION_NUM_RE,
   QUESTION_ID_RE,
   findQuestionContentEnd,
   findQuestionId,
+  findQuestionStemIndex,
+  findQuestionStemStarts,
   findSectionIndex,
   findFirstKeyConceptIndex,
   findPrimaryKeyConceptIndex,
@@ -43,6 +44,7 @@ import {
   isKeywordsSectionFooterLine,
   isLikelyTriadContentLine,
   isMetadataLine,
+  matchQuestionStem,
   normalizeQuestionId,
   normalizeStemText,
   normalizeTriadTitle,
@@ -171,7 +173,7 @@ function stemContentOffset(text: string, rawStem: string): number {
   const trimmed = rawStem.trim();
   const index = text.indexOf(trimmed);
   if (index >= 0) return index;
-  const match = text.match(QUESTION_NUM_RE);
+  const match = matchQuestionStem(text);
   if (match) return match[0].length;
   return 0;
 }
@@ -206,10 +208,10 @@ function parseQuestionBlock(entries: FormattedParagraphEntry[]) {
   const questionId = findQuestionId(paragraphs);
   if (!questionId) throw new Error("Could not find Question Id");
 
-  const stemIndex = paragraphs.findIndex((paragraph) => QUESTION_NUM_RE.test(paragraph));
+  const stemIndex = findQuestionStemIndex(paragraphs);
   if (stemIndex === -1) throw new Error("Could not find question stem");
 
-  const stemMatch = paragraphs[stemIndex].match(QUESTION_NUM_RE);
+  const stemMatch = matchQuestionStem(paragraphs[stemIndex]);
   if (!stemMatch) throw new Error("Could not parse question stem");
 
   const answerIndex = paragraphs.findIndex((paragraph) => ANSWER_RE.test(paragraph));
@@ -484,7 +486,7 @@ function enrichMetadata(metadata: QuestionMetadata, paragraphs: string[]): void 
   if (!metadata.category) {
     for (const paragraph of paragraphs.slice(0, 15)) {
       const trimmed = paragraph.trim();
-      if (QUESTION_ID_RE.test(trimmed) || QUESTION_NUM_RE.test(trimmed)) continue;
+      if (QUESTION_ID_RE.test(trimmed) || matchQuestionStem(trimmed)) continue;
       if (/FCPS-?1|JCAT|NRE/i.test(trimmed)) {
         metadata.category = "FCPS-1/ JCAT";
         break;
@@ -525,14 +527,6 @@ function parseMetadata(paragraphs: string[], startIndex: number, endIndex: numbe
   }
   enrichMetadata(metadata, paragraphs);
   return metadata;
-}
-
-function findQuestionStemStarts(paragraphs: string[]): number[] {
-  const starts: number[] = [];
-  for (let index = 0; index < paragraphs.length; index += 1) {
-    if (QUESTION_NUM_RE.test(paragraphs[index])) starts.push(index);
-  }
-  return starts;
 }
 
 function parseQuestionFromEntries(

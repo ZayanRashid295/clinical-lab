@@ -4,10 +4,10 @@ import {
   CLASSIC_TRIAD_RE,
   DIAGRAM_RE,
   METADATA_LABELS,
-  QUESTION_NUM_RE,
   REQUIRED_METADATA_LABELS,
   collectMetadataPresence,
   findQuestionId,
+  findQuestionStemIndex,
   findSectionIndex,
   findFirstKeyConceptIndex,
   findMetadataBlockStart,
@@ -52,7 +52,7 @@ function validateParagraphs(paragraphs: string[]): ValidationResult {
     );
   }
 
-  const stemIndex = paragraphs.findIndex((p) => QUESTION_NUM_RE.test(p));
+  const stemIndex = findQuestionStemIndex(paragraphs);
   if (stemIndex === -1) {
     addError(
       "MISSING_STEM",

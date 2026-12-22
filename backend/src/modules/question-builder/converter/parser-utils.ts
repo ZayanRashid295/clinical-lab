@@ -1,6 +1,29 @@
 export const ANSWER_RE = /^ANSWER:\s*([A-E])\s*$/i;
 export const QUESTION_ID_RE = /Question Id:\s*(\S+)/i;
 export const QUESTION_NUM_RE = /^Q\s*([\dA]+):\s*(.+)$/i;
+/**
+ * "Q 07 A 35-year-old…", "Q 07. …", "Q 07) …": the colon was left out. Stricter
+ * than the colon form so prose such as "Q12 hourly dosing" is not a question.
+ */
+const QUESTION_NUM_NO_COLON_RE =
+  /^Q\s*(\d{1,3}A?)(?:\s*[.;)–—-]\s*|\s+)((?=["“‘'(]?[A-Z0-9]).+)$/;
+
+/** Groups: 1 = question number, 2 = stem text. */
+export function matchQuestionStem(paragraph: string): RegExpMatchArray | null {
+  return paragraph.match(QUESTION_NUM_RE) ?? paragraph.match(QUESTION_NUM_NO_COLON_RE);
+}
+
+/** Lines that start a question. Lines without a colon count only if none has one. */
+export function findQuestionStemStarts(paragraphs: string[]): number[] {
+  const matching = (re: RegExp) =>
+    paragraphs.flatMap((paragraph, index) => (re.test(paragraph) ? [index] : []));
+  const withColon = matching(QUESTION_NUM_RE);
+  return withColon.length ? withColon : matching(QUESTION_NUM_NO_COLON_RE);
+}
+
+export function findQuestionStemIndex(paragraphs: string[]): number {
+  return findQuestionStemStarts(paragraphs)[0] ?? -1;
+}
 export const DIAGRAM_RE =
   /^(?:This (?:medical educational )?|The )diagram\b/i;
 export const CLASSIC_TRIAD_RE = /^Classic Triad/i;
@@ -160,7 +183,7 @@ export function normalizeQuestionId(raw: string): string {
 }
 
 export function findQuestionId(paragraphs: string[]): string | null {
-  const stemIndex = paragraphs.findIndex((p) => QUESTION_NUM_RE.test(p));
+  const stemIndex = findQuestionStemIndex(paragraphs);
   const answerIndex = paragraphs.findIndex((p) => ANSWER_RE.test(p));
   // Prefer the stem window (through ANSWER) so multi-question docs and
   // stems that put "(Question Id: N)" on a continuation line both work.
