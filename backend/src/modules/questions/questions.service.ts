@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { ConflictException, HttpException, Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { BillingSubscriptionsService } from "../billing/subscriptions/billing-subscriptions.service";
 import * as fs from "fs";
@@ -22,6 +23,16 @@ import {
   getDocxCompletionMaxTokens,
 } from "./docx-hierarchy-metadata";
 import { sortQuestionsByCurriculumOrder, buildCurriculumOrderMaps } from "../../common/utils/question-curriculum-order.util";
+
+const CREATED_QUESTION_INCLUDE = {
+  choices: { orderBy: { order: "asc" } },
+  questionStemBlocks: { orderBy: { order: "asc" } },
+  explanationBlocks: { orderBy: { order: "asc" } },
+  perAnswerExplanations: { include: { blocks: { orderBy: { order: "asc" } } } },
+  system: { include: { product: { select: { id: true, name: true } } } },
+  topic: true,
+  subtopic: true,
+} satisfies Prisma.QuestionInclude;
 
 interface QuestionFilters {
   subtopicId?: string;
@@ -498,9 +509,13 @@ export class QuestionsService {
     return question;
   }
 
-  async create(createQuestionDto: CreateQuestionDto) {
+  /** With an `id`, a repeated request returns the question the first one created. */
+  async create(createQuestionDto: CreateQuestionDto, id?: string) {
     this.assertChoicesFit(createQuestionDto.choices);
     try {
+      const existing = id ? await this.findCreated(id) : null;
+      if (existing) return existing;
+
       // Extract rich explanation parts not directly mappable to Question fields
       const {
         explanationBlocks,
@@ -658,6 +673,7 @@ export class QuestionsService {
       return await this.prisma.question.create({
         data: {
           ...cleanedQuestionCore,
+          ...(id ? { id } : {}),
           ...(subtopicId ? { subtopicId } : {}),
           ...(finalTopicId ? { topicId: finalTopicId } : {}),
           // Persist tags as Json if present
@@ -682,29 +698,15 @@ export class QuestionsService {
             : {}),
           ...(perAnswerCreate ? { perAnswerExplanations: perAnswerCreate } : {}),
         },
-        include: {
-          choices: {
-            orderBy: { order: "asc" },
-          },
-          questionStemBlocks: {
-            orderBy: { order: "asc" },
-          },
-          explanationBlocks: {
-            orderBy: { order: "asc" },
-          },
-          perAnswerExplanations: {
-            include: {
-              blocks: {
-                orderBy: { order: "asc" },
-              },
-            },
-          },
-          system: { include: { product: { select: { id: true, name: true } } } },
-          topic: true,
-          subtopic: true,
-        },
+        include: CREATED_QUESTION_INCLUDE,
       });
     } catch (error: any) {
+      // The same save arrived twice at once and the other one was stored first.
+      if (error.code === "P2002" && id) {
+        const existing = await this.findCreated(id);
+        if (existing) return existing;
+      }
+
       console.error("Error creating question:", error);
       console.error("Question DTO:", JSON.stringify(createQuestionDto, null, 2));
 
@@ -728,6 +730,10 @@ export class QuestionsService {
         "The question could not be saved because of a server error. Try again."
       );
     }
+  }
+
+  private findCreated(id: string) {
+    return this.prisma.question.findUnique({ where: { id }, include: CREATED_QUESTION_INCLUDE });
   }
 
   /** Options are limited by the database column; say which one is too long. */

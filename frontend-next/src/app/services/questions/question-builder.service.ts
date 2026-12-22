@@ -1,4 +1,6 @@
+import { ApiHttpError } from "../base/api-http-error";
 import { BaseApiService } from "../base/base-api.service";
+import { withRetry } from "../base/with-retry";
 import type {
   ConvertResponse,
   QuestionData,
@@ -114,13 +116,13 @@ export class QuestionBuilderService extends BaseApiService {
           : Array.isArray(errorData.message)
             ? errorData.message.join(". ")
             : "Upload failed";
-      throw new Error(message);
+      throw new ApiHttpError(message, response.status);
     }
 
     return response.json() as Promise<ConvertResponse>;
   }
 
-  async convertFiles(files: File[]): Promise<ConvertResponse> {
+  async convertFiles(files: File[], onWaiting?: () => () => void): Promise<ConvertResponse> {
     const batches = chunkFilesForUpload(files);
 
     const merged: ConvertResponse = {
@@ -133,7 +135,7 @@ export class QuestionBuilderService extends BaseApiService {
     for (const batch of batches) {
       let response: ConvertResponse;
       try {
-        response = await this.convertBatch(batch);
+        response = await withRetry(() => this.convertBatch(batch), { onWaiting });
       } catch (err) {
         // One failed group must not lose the groups that already converted.
         const error = err instanceof Error ? err.message : "Upload failed";
@@ -165,15 +167,16 @@ export class QuestionBuilderService extends BaseApiService {
   }
 
   async findDuplicates(title?: string, code?: string): Promise<DuplicateQuestion[]> {
-    return this.get(`${this.endpoint}/uploads/duplicates`, { title, code, _t: Date.now() });
+    return withRetry(() =>
+      this.get(`${this.endpoint}/uploads/duplicates`, { title, code, _t: Date.now() }),
+    );
   }
 
   /** Record files that never reached conversion. History only, so never throws. */
   async reportFailed(sourceNames: string[], error: string): Promise<void> {
-    await this.post(`${this.endpoint}/uploads/failed`, {
-      sourceNames,
-      error: error.slice(0, 2000),
-    }).catch(() => undefined);
+    await withRetry(() =>
+      this.post(`${this.endpoint}/uploads/failed`, { sourceNames, error: error.slice(0, 2000) }),
+    ).catch(() => undefined);
   }
 
   /** Record a failed save or a warning. History only, so never throws. */
@@ -182,10 +185,12 @@ export class QuestionBuilderService extends BaseApiService {
     body: { status?: "FAILED" | "SAVE_FAILED"; error?: string; warnings?: string[] },
   ): Promise<void> {
     if (!uploadId) return;
-    await this.patch(`${this.endpoint}/uploads/${uploadId}`, {
-      ...body,
-      ...(body.error ? { error: body.error.slice(0, 2000) } : {}),
-    }).catch(() => undefined);
+    await withRetry(() =>
+      this.patch(`${this.endpoint}/uploads/${uploadId}`, {
+        ...body,
+        ...(body.error ? { error: body.error.slice(0, 2000) } : {}),
+      }),
+    ).catch(() => undefined);
   }
 
   async getQuestion(questionId: string): Promise<QuestionData> {
@@ -198,7 +203,7 @@ export class QuestionBuilderService extends BaseApiService {
       { headers: this.authHeaders() },
     );
     if (!response.ok) {
-      throw new Error(`Failed to fetch image ${filename}`);
+      throw new ApiHttpError(`Failed to fetch image ${filename}`, response.status);
     }
     return response.blob();
   }

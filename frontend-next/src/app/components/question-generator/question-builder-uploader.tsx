@@ -10,6 +10,7 @@ import { Loader2, FileText, Upload, X, FileQuestion, History } from "lucide-reac
 import { QuestionBuilderService } from "@/app/services/questions/question-builder.service";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
+import { isConnectionError, withRetry } from "@/app/services/base/with-retry";
 import type { ConvertFileResult, QuestionData } from "./question-builder/types";
 import { BatchReviewSidebar } from "./question-builder/BatchReviewSidebar";
 import type { BatchItemStatus } from "./question-builder/batch-review-utils";
@@ -129,6 +130,17 @@ export default function QuestionBuilderUploader({
     });
   };
 
+  /** Shown while a request is being repeated; returns how to take it away. */
+  const showReconnecting = useCallback(
+    () =>
+      toast({
+        title: "Connection lost",
+        description: "Trying again by itself. Keep this page open.",
+        duration: Infinity,
+      }).dismiss,
+    [toast],
+  );
+
   const uploadImagesForQuestion = async (
     questionId: string,
     data: QuestionData,
@@ -144,18 +156,20 @@ export default function QuestionBuilderUploader({
     for (const diagram of diagramSources) {
       for (const img of diagram.images ?? []) {
         try {
-          const blob = await questionBuilderService.fetchImageBlob(
-            questionId,
-            img.filename,
+          const blob = await withRetry(
+            () => questionBuilderService.fetchImageBlob(questionId, img.filename),
+            { onWaiting: showReconnecting },
           );
           const file = new File([blob], img.filename, {
             type: blob.type || "image/png",
           });
           // Never fall back to a blob: address. It only works in this browser
           // tab, so the saved question would show a broken image to students.
-          const result = await questionsService
-            .uploadImage(file)
-            .catch(() => questionsService.uploadImage(file));
+          const store = () => questionsService.uploadImage(file);
+          const result = await withRetry(
+            () => store().catch((err) => (isConnectionError(err) ? Promise.reject(err) : store())),
+            { onWaiting: showReconnecting },
+          );
           imageUrls[img.filename] = result.url;
         } catch {
           missing.push(img.filename);
@@ -187,7 +201,9 @@ export default function QuestionBuilderUploader({
 
       setLoadingId(questionId);
       try {
-        const data = await questionBuilderService.getQuestion(questionId);
+        const data = await withRetry(() => questionBuilderService.getQuestion(questionId), {
+          onWaiting: showReconnecting,
+        });
         const { imageUrls, missing } = await uploadImagesForQuestion(questionId, data);
         missingImagesRef.current[questionId] = missing;
         const parsed = convertQuestionBuilderToCreatorData(data, imageUrls);
@@ -234,8 +250,16 @@ export default function QuestionBuilderUploader({
         setLoadingId(null);
       }
     },
-    [questionBuilderService, questionsService, toast],
+    [questionBuilderService, questionsService, showReconnecting, toast],
   );
+
+  // Leaving now would lose the work that is still on its way to the server.
+  useEffect(() => {
+    if (!saving && !uploading) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saving, uploading]);
 
   useEffect(() => {
     if (phase !== "batch" || !batchResults.length) return;
@@ -279,7 +303,10 @@ export default function QuestionBuilderUploader({
     setUploading(true);
 
     try {
-      const response = await questionBuilderService.convertFiles(selectedFiles);
+      const response = await questionBuilderService.convertFiles(
+        selectedFiles,
+        showReconnecting,
+      );
       setSelectedFiles([]);
 
       const { results, rejected } = rejectIdClashes(

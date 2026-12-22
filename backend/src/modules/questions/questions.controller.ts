@@ -22,6 +22,7 @@ import {
   ApiConsumes,
   ApiBody,
 } from "@nestjs/swagger";
+import { createHash } from "node:crypto";
 import { Express } from "express";
 import { QuestionsService } from "./questions.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -46,6 +47,10 @@ import {
   ACTIVITY_EVENTS,
 } from "../activity-log/activity-log.constants";
 import { extractRequestContext } from "../../common/utils/request-context.util";
+
+/** The same save always gives the same id, so a repeated request cannot add a second question. */
+const questionIdForSave = (userId: string | undefined, saveKey: string) =>
+  `q${createHash("sha256").update(`${userId ?? ""}:${saveKey}`).digest("hex").slice(0, 24)}`;
 
 @ApiTags("questions")
 @Controller("questions")
@@ -318,8 +323,11 @@ export class QuestionsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Admin role required" })
   async create(@Request() req, @Body() createQuestionDto: CreateQuestionDto) {
-    const { uploadId, ...question } = createQuestionDto;
-    const created = await this.questionsService.create(question);
+    const { uploadId, saveKey, ...question } = createQuestionDto;
+    const created = await this.questionsService.create(
+      question,
+      saveKey ? questionIdForSave(req.user?.userId, saveKey) : undefined,
+    );
     if (uploadId) await this.uploads.markSaved(uploadId, created.id);
     const ctx = extractRequestContext(req);
     this.activityLogService.logAsync({

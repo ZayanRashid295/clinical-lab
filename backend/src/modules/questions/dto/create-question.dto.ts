@@ -8,6 +8,7 @@ import {
   IsIn,
   IsArray,
   IsObject,
+  Length,
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
@@ -33,6 +34,16 @@ export class CreateQuestionDto {
   @IsOptional()
   @IsString()
   uploadId?: string;
+
+  @ApiProperty({
+    description:
+      "Unique key for this save. Sending the same key again returns the question already created instead of a second copy.",
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @Length(16, 64)
+  saveKey?: string;
 
   @ApiProperty({
     description: "Subtopic ID this question belongs to (optional)",

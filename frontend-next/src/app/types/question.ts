@@ -109,6 +109,8 @@ export interface CreateQuestionDto {
     isCorrect: boolean;
     order: number;
   }>;
+  /** Unique per save; sending it again returns the question already created. */
+  saveKey?: string;
 }
 export interface UpdateQuestionDto {
   subtopicId?: string;

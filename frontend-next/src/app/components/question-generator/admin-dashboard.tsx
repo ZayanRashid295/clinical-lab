@@ -22,6 +22,7 @@ import { convertOldQuestionToNew, convertNewQuestionToOld, convertNewBlocksToOld
 import { blocksToHTML } from "./unified-editor/content-utils"
 import { QuestionsService } from "@/app/services/questions/questions.service"
 import { QuestionBuilderService } from "@/app/services/questions/question-builder.service"
+import { withRetry } from "@/app/services/base/with-retry"
 import { QuestionChoice } from "@/app/types/question"
 import { CreateQuestionDto } from "@/app/types/question"
 import { authService } from "@/shared/services/auth.service"
@@ -1293,6 +1294,17 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
     }
   }, [loadQuestions])
 
+  /** Shown while a save is being repeated; returns how to take it away. */
+  const showReconnecting = () =>
+    toast({
+      title: "Connection lost",
+      description: "Still trying to save by itself. Keep this page open.",
+      duration: Infinity,
+    }).dismiss
+
+  /** The last save that got no answer, so pressing Save again cannot add a second copy. */
+  const unansweredSaveRef = useRef<{ content: string; key: string } | null>(null)
+
   const handleSaveQuestion = async (
     questionData: QuestionCreatorData,
     options?: SaveQuestionOptions,
@@ -1395,7 +1407,9 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
         cleanUpdated.demoPack = cleanUpdated.isDemo
           ? questionData.metadata.demoPack || null
           : null
-        await questionsService.updateQuestion(editingId, cleanUpdated)
+        await withRetry(() => questionsService.updateQuestion(editingId, cleanUpdated), {
+          onWaiting: showReconnecting,
+        })
 
         // Update choices separately
         if (questionData.choices) {
@@ -1459,10 +1473,25 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
           window.dispatchEvent(new CustomEvent("questionsUpdated", { detail: { timestamp, questionId: editingId } }))
         }
       } else {
+        // The options go with the question, so it is saved whole or not at all.
+        finalPayload.choices = choices.map((choice: any) => ({
+          text: String(choice.text ?? ""),
+          isCorrect: Boolean(choice.isCorrect),
+          order: choice.order,
+        }))
+        if (options?.uploadId) finalPayload.uploadId = options.uploadId
+
+        const content = JSON.stringify(finalPayload)
+        const repeated =
+          unansweredSaveRef.current?.content === content ? unansweredSaveRef.current : null
+
         // Warn before adding a second copy. If the check itself fails, saving still works.
-        const duplicates = await questionBuilderService
-          .findDuplicates(questionData.metadata.title, options?.questionCode)
-          .catch(() => [])
+        // Not on a repeated save: the copy it would find may be that same save.
+        const duplicates = repeated
+          ? []
+          : await questionBuilderService
+              .findDuplicates(questionData.metadata.title, options?.questionCode)
+              .catch(() => [])
         if (duplicates.length > 0) {
           const first = duplicates[0]
           const where = first.topicName ? ` under "${first.topicName}"` : ""
@@ -1478,18 +1507,19 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
           }
         }
 
-        // The options go with the question, so it is saved whole or not at all.
-        finalPayload.choices = choices.map((choice: any) => ({
-          text: String(choice.text ?? ""),
-          isCorrect: Boolean(choice.isCorrect),
-          order: choice.order,
-        }))
-        if (options?.uploadId) finalPayload.uploadId = options.uploadId
+        // The key makes repeating safe: the server stores one question per key.
+        const save = repeated ?? { content, key: crypto.randomUUID() }
+        unansweredSaveRef.current = save
+        finalPayload.saveKey = save.key
 
         // Create new question
         let createdQuestion
         try {
-          createdQuestion = await questionsService.createQuestion(finalPayload)
+          createdQuestion = await withRetry(() => questionsService.createQuestion(finalPayload), {
+            onWaiting: showReconnecting,
+            timeoutMs: 45_000,
+          })
+          unansweredSaveRef.current = null
         } catch (createError: unknown) {
           console.error("[Save] Error creating question:", createError)
           console.error("[Save] Payload that failed:", JSON.stringify(finalPayload, null, 2))
