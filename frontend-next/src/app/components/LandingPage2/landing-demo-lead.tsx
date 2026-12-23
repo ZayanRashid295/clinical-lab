@@ -91,11 +91,21 @@ export async function submitMarketingDemoLead(payload: DemoLeadPayload) {
   }>;
 }
 
-export async function fetchMarketingDemoPack(pack: string, token: string) {
-  const res = await fetch(
-    `${API_BASE}/marketing/demo/packs/${encodeURIComponent(pack)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+export type DemoSystem = { id: string; name: string; questionCount: number };
+
+export function fetchMarketingDemoSystems(pack: string, token: string): Promise<DemoSystem[]> {
+  return getDemo(`${encodeURIComponent(pack)}/systems`, token);
+}
+
+export function fetchMarketingDemoPack(pack: string, token: string, systemIds: string[]) {
+  const systems = encodeURIComponent(systemIds.join(","));
+  return getDemo(`${encodeURIComponent(pack)}?systems=${systems}`, token);
+}
+
+async function getDemo(path: string, token: string) {
+  const res = await fetch(`${API_BASE}/marketing/demo/packs/${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   if (!res.ok) {
     const { message, kind } = await readErrorMessage(res, "Could not load sample questions");
     const err = new Error(message) as Error & { kind?: DemoFetchErrorKind };

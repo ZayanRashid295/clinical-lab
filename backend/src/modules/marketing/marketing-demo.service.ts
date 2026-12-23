@@ -119,11 +119,27 @@ export class MarketingDemoService {
     }
   }
 
+  /** The systems a visitor can choose from, with the number of sample questions in each. */
+  async getDemoSystems(pack: MarketingDemoPack) {
+    const inPack = { isDemo: true, isActive: true, demoPack: pack };
+    const systems = await this.prisma.system.findMany({
+      where: { questions: { some: inPack } },
+      select: {
+        id: true,
+        name: true,
+        _count: { select: { questions: { where: inPack } } },
+      },
+      orderBy: { name: "asc" },
+    });
+    return systems.map((s) => ({ id: s.id, name: s.name, questionCount: s._count.questions }));
+  }
+
   /**
-   * Returns only admin-marked demo questions for a landing pack.
+   * Returns only admin-marked demo questions for a landing pack,
+   * limited to the given systems when there are any.
    * Shape matches what UnifiedQuestionPreview / QuestionCreatorData expects.
    */
-  async getDemoPack(pack: MarketingDemoPack) {
+  async getDemoPack(pack: MarketingDemoPack, systemIds: string[] = []) {
     if (!MARKETING_DEMO_PACKS.includes(pack)) {
       throw new BadRequestException("Unknown demo pack");
     }
@@ -133,6 +149,7 @@ export class MarketingDemoService {
         isDemo: true,
         isActive: true,
         demoPack: pack,
+        ...(systemIds.length ? { systemId: { in: systemIds } } : {}),
       },
       include: {
         choices: { orderBy: { order: "asc" } },
@@ -144,8 +161,7 @@ export class MarketingDemoService {
         system: { select: { id: true, name: true } },
         topic: { select: { id: true, name: true } },
       },
-      orderBy: { createdAt: "asc" },
-      take: 50,
+      orderBy: [{ system: { name: "asc" } }, { createdAt: "asc" }],
     });
 
     if (!questions.length) {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { DemoQuestionView, type DemoAnswer } from "./DemoQuestionView";
+import { DemoSystemPicker } from "./DemoSystemPicker";
 import type { QuestionCreatorData } from "../question-generator/question-creator/types";
 import type { ContentBlock } from "../question-generator/rich-editor/types";
 import {
@@ -10,8 +11,10 @@ import {
   DEMO_PACK_KEY,
   DEMO_TOKEN_KEY,
   fetchMarketingDemoPack,
+  fetchMarketingDemoSystems,
   productPathForDemoPack,
   type DemoFetchErrorKind,
+  type DemoSystem,
   type MarketingDemoPackId,
 } from "./landing-demo-lead";
 import type { ExamTrack } from "./landing-v2-data";
@@ -244,9 +247,41 @@ export function LandingDemoPreviewSample({
   const [items, setItems] = useState<
     Array<{ id: string; displayQuestionId: string | null; data: QuestionCreatorData }>
   >([]);
+  const [systems, setSystems] = useState<DemoSystem[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [picking, setPicking] = useState(true);
+  const [starting, setStarting] = useState(false);
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [answers, setAnswers] = useState<Record<string, DemoAnswer>>({});
+
+  const showError = (e: any) => {
+    setErrorKind((e?.kind as DemoFetchErrorKind) || "generic");
+    setError(e?.message || "Failed to load demo");
+  };
+
+  const start = async (systemIds: string[]) => {
+    setStarting(true);
+    try {
+      const token = sessionStorage.getItem(DEMO_TOKEN_KEY) || "";
+      const data = await fetchMarketingDemoPack(pack, token, systemIds);
+      setItems(
+        (data.questions || []).map((q: any) => ({
+          id: q.id,
+          displayQuestionId: q.displayQuestionId || null,
+          data: mapPackQuestionToCreatorData(q, pack),
+        })),
+      );
+      setSelected(systemIds);
+      setIndex(0);
+      setFinished(false);
+      setPicking(false);
+    } catch (e: any) {
+      showError(e);
+    } finally {
+      setStarting(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -271,26 +306,10 @@ export function LandingDemoPreviewSample({
           setLoading(false);
           return;
         }
-        const data = await fetchMarketingDemoPack(pack, token);
-        if (cancelled) return;
-        const mapped = (data.questions || []).map((q: any) => {
-          const humanId =
-            q.displayQuestionId ||
-            (typeof q.questionId === "string" && !q.questionId.startsWith("cm")
-              ? q.questionId
-              : null);
-          return {
-            id: q.id,
-            displayQuestionId: humanId,
-            data: mapPackQuestionToCreatorData(q, pack),
-          };
-        });
-        setItems(mapped);
+        const list = await fetchMarketingDemoSystems(pack, token);
+        if (!cancelled) setSystems(list);
       } catch (e: any) {
-        if (!cancelled) {
-          setErrorKind((e?.kind as DemoFetchErrorKind) || "generic");
-          setError(e?.message || "Failed to load demo");
-        }
+        if (!cancelled) showError(e);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -319,9 +338,9 @@ export function LandingDemoPreviewSample({
     );
   }
 
-  if (error || !items.length) {
+  if (error || !systems.length) {
     const isEmpty =
-      errorKind === "empty_pack" || (!error && !items.length);
+      errorKind === "empty_pack" || (!error && !systems.length);
     const isAuth = errorKind === "unauthorized";
 
     if (isEmpty) {
@@ -366,6 +385,21 @@ export function LandingDemoPreviewSample({
       />
     );
   }
+
+  if (picking) {
+    return (
+      <DemoSystemPicker
+        trackLabel={trackLabel}
+        systems={systems}
+        initialSelected={selected}
+        starting={starting}
+        onStart={(ids) => void start(ids)}
+      />
+    );
+  }
+
+  const answeredItems = items.filter((q) => answers[q.id]);
+  const correctCount = answeredItems.filter((q) => answers[q.id].correct).length;
 
   if (finished) {
     return (
@@ -526,7 +560,13 @@ export function LandingDemoPreviewSample({
 
           <p className="demo-sample-complete-eyebrow">Sample complete</p>
           <h1 className="demo-sample-complete-title">
-            You’ve previewed <span>{items.length}</span> Medicine and Allied questions
+            {answeredItems.length ? (
+              <>
+                You got <span>{correctCount}</span> of {answeredItems.length} right
+              </>
+            ) : (
+              "You’ve reached the end"
+            )}
           </h1>
           <p className="demo-sample-complete-lead">
             Keep the same exam-level format — every option explained — across the full {trackLabel} QBank.
@@ -535,7 +575,9 @@ export function LandingDemoPreviewSample({
           <ul className="demo-sample-complete-meta">
             <li>{trackLabel}</li>
             <li>Medicine and Allied</li>
-            <li>{items.length} of {items.length} answered</li>
+            <li>
+              {answeredItems.length} of {items.length} answered
+            </li>
           </ul>
 
           <div className="demo-sample-complete-actions">
@@ -549,9 +591,9 @@ export function LandingDemoPreviewSample({
             <button
               type="button"
               className="demo-sample-complete-secondary"
-              onClick={() => void router.push(productPath)}
+              onClick={() => setPicking(true)}
             >
-              Back to product
+              Practise other systems
             </button>
           </div>
         </div>
@@ -581,6 +623,7 @@ export function LandingDemoPreviewSample({
         }
         onGoTo={setIndex}
         onNext={goNext}
+        onChangeSystems={() => setPicking(true)}
         onBeginPrep={onBeginPrep}
       />
     </div>

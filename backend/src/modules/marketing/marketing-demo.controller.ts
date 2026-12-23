@@ -5,6 +5,7 @@ import {
   Headers,
   Param,
   Post,
+  Query,
   Req,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -37,6 +38,18 @@ export class MarketingDemoController {
     });
   }
 
+  @Get("packs/:pack/systems")
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Systems in a sample pack with their question counts (requires demo token)",
+  })
+  async getPackSystems(
+    @Param("pack") pack: string,
+    @Headers("authorization") authorization?: string,
+  ) {
+    return this.marketingDemo.getDemoSystems(this.authorizePack(pack, authorization));
+  }
+
   @Get("packs/:pack")
   @ApiBearerAuth()
   @ApiOperation({
@@ -45,13 +58,19 @@ export class MarketingDemoController {
   async getPack(
     @Param("pack") pack: string,
     @Headers("authorization") authorization?: string,
+    @Query("systems") systems?: string,
   ) {
+    const systemIds = String(systems ?? "").split(",").filter(Boolean);
+    return this.marketingDemo.getDemoPack(this.authorizePack(pack, authorization), systemIds);
+  }
+
+  private authorizePack(pack: string, authorization?: string): MarketingDemoPack {
     if (!MARKETING_DEMO_PACKS.includes(pack as MarketingDemoPack)) {
       throw new UnauthorizedException("Unknown demo pack");
     }
     const token = authorization?.replace(/^Bearer\s+/i, "").trim();
     if (!token) throw new UnauthorizedException("Demo token required");
     this.marketingDemo.verifyDemoToken(token, pack as MarketingDemoPack);
-    return this.marketingDemo.getDemoPack(pack as MarketingDemoPack);
+    return pack as MarketingDemoPack;
   }
 }

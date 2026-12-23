@@ -40,6 +40,7 @@ type Props = {
   onAnswer: (questionId: string, answer: DemoAnswer | null) => void;
   onGoTo: (index: number) => void;
   onNext: () => void;
+  onChangeSystems: () => void;
   onBeginPrep: () => void;
 };
 
@@ -52,8 +53,11 @@ const DEMO_QV_CSS = `
   .dqv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
   .dqv-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .dqv-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--mkt-text-muted); }
-  .dqv-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .dqv-chip { width: 30px; height: 30px; border-radius: 8px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  .dqv-bar-main { display: flex; align-items: center; gap: 16px; flex: none; }
+  .dqv-chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; scrollbar-color: var(--mkt-border) transparent; }
+  @media (min-width: 768px) { .dqv-bar { flex-wrap: nowrap; } }
+  @media (max-width: 767px) { .dqv-bar-main { width: 100%; justify-content: space-between; } .dqv-chips { width: 100%; } }
+  .dqv-chip { flex: none; width: 30px; height: 30px; border-radius: 8px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
               display: grid; place-items: center; border: 1px solid var(--mkt-border); background: transparent; color: var(--mkt-text-muted); cursor: pointer; transition: border-color .15s, background .15s; }
   .dqv-chip:hover { border-color: color-mix(in srgb, var(--mkt-accent) 50%, var(--mkt-border)); }
   .dqv-chip.is-current { border: 2px solid var(--mkt-accent); color: var(--mkt-text); }
@@ -105,7 +109,7 @@ const DEMO_QV_CSS = `
              background: color-mix(in srgb, var(--mkt-accent) 8%, var(--mkt-bg-elevated)); border: 1px solid color-mix(in srgb, var(--mkt-accent) 25%, var(--mkt-border)); }
   .dqv-cta h4 { margin: 0; font-size: 14px; font-weight: 600; }
   .dqv-cta p { margin: 2px 0 0; font-size: 12.5px; color: var(--mkt-text-muted); }
-  .dqv-btn { appearance: none; font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  .dqv-btn { appearance: none; flex: none; white-space: nowrap; font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
              border: 1px solid var(--mkt-border); background: var(--mkt-bg-elevated); color: var(--mkt-text); transition: background .15s, border-color .15s, opacity .15s; }
   .dqv-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--mkt-accent) 45%, var(--mkt-border)); }
   .dqv-btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -158,6 +162,7 @@ export function DemoQuestionView({
   onAnswer,
   onGoTo,
   onNext,
+  onChangeSystems,
   onBeginPrep,
 }: Props) {
   const current = questions[index];
@@ -166,6 +171,16 @@ export function DemoQuestionView({
   const answered = Boolean(answer);
   const isLast = index + 1 >= questions.length;
   const explanationRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLElement>(null);
+
+  // Keep the current number in sight when there are more than fit on one line.
+  useEffect(() => {
+    const row = chipsRef.current;
+    const chip = row?.children[index] as HTMLElement | undefined;
+    if (!row || !chip) return;
+    const offset = chip.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollLeft += offset - (row.clientWidth - chip.clientWidth) / 2;
+  }, [index]);
 
   const choices = data.choices || [];
   const correctChoice = choices.find((c) => c.correct);
@@ -220,13 +235,18 @@ export function DemoQuestionView({
       <style>{DEMO_QV_CSS}</style>
 
       <header className="dqv-card dqv-bar">
-        <div>
-          <p className="dqv-title">Medicine and allied · free sample</p>
-          <p className="dqv-sub">
-            {trackLabel} · {questions.length} questions · no sign-up needed
-          </p>
+        <div className="dqv-bar-main">
+          <div>
+            <p className="dqv-title">Medicine and allied · free sample</p>
+            <p className="dqv-sub">
+              {trackLabel} · {questions.length} {questions.length === 1 ? "question" : "questions"}
+            </p>
+          </div>
+          <button type="button" className="dqv-btn" onClick={onChangeSystems}>
+            Change systems
+          </button>
         </div>
-        <nav className="dqv-chips" aria-label="Sample questions">
+        <nav className="dqv-chips" ref={chipsRef} aria-label="Sample questions">
           {questions.map((q, i) => {
             const a = answers[q.id];
             const cls = [
@@ -282,7 +302,7 @@ export function DemoQuestionView({
               </button>
             </span>
           </div>
-          <div className="dqv-body">
+          <div className="dqv-body" key={current.id}>
             <div className="dqv-stem">
               {stemBlocks.length > 0 ? (
                 <RichContentRenderer
@@ -327,7 +347,12 @@ export function DemoQuestionView({
           </div>
         </section>
 
-        <section className="dqv-card dqv-pane" aria-label="Explanation" ref={explanationRef}>
+        <section
+          key={current.id}
+          className="dqv-card dqv-pane"
+          aria-label="Explanation"
+          ref={explanationRef}
+        >
           <div className="dqv-ph">
             <strong>Explanation</strong>
             {answered ? (

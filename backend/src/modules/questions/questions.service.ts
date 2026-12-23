@@ -313,7 +313,7 @@ export class QuestionsService {
   }
 
   async getRandomQuestions(filters: RandomQuestionFilters) {
-    const where: any = { isActive: true, isDemo: false };
+    const where: any = { isActive: true };
 
     if (filters.subtopicId) {
       where.subtopicId = filters.subtopicId;
@@ -1648,7 +1648,6 @@ export class QuestionsService {
       // Build where clause
       const where: any = {
         isActive: true,
-        isDemo: false,
       };
 
       // Filter by subtopics (if provided)
