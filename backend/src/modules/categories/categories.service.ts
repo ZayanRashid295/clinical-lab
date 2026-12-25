@@ -143,6 +143,15 @@ export class CategoriesService {
   async removePermanent(id: string) {
     const existing = await this.prisma.category.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Category with ID ${id} not found`);
+    // Deleting a category deletes its questions, which other categories may still use.
+    const shared = await this.prisma.question.count({
+      where: { categoryId: id, additionalCategories: { some: {} } },
+    });
+    if (shared > 0) {
+      throw new ConflictException(
+        `${shared} question${shared === 1 ? " is" : "s are"} also in another category and would be deleted from it too. Remove them from the other category first.`,
+      );
+    }
     try {
       await this.prisma.$transaction(async (tx) => {
         const products = await tx.product.findMany({

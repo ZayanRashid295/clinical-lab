@@ -79,6 +79,16 @@ export class CreateQuestionDto {
   categoryId?: string;
 
   @ApiProperty({
+    description: "Further categories the question also belongs to",
+    required: false,
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  additionalCategoryIds?: string[];
+
+  @ApiProperty({
     description: "Product ID (optional, persisted on question)",
     required: false,
   })

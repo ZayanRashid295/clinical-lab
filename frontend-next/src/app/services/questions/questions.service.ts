@@ -146,6 +146,15 @@ export class QuestionsService extends BaseDataService<
     return this.get(`${this.endpoint}/test-creation-data`, queryParams);
   }
 
+  /** Add questions to one more category, or take them out of it. */
+  async assignCategory(
+    questionIds: string[],
+    categoryId: string,
+    action: "add" | "remove"
+  ): Promise<{ changed: number; category: string }> {
+    return this.post(`${this.endpoint}/assign-category`, { questionIds, categoryId, action });
+  }
+
   /**
    * Get filtered questions for test taking based on systems, topics, subtopics, and question pool
    */

@@ -33,6 +33,7 @@ import { RequiredFeatures } from "../auth/decorators/features.decorator";
 import { RequiredEntitlements } from "../auth/decorators/entitlements.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { CreateQuestionDto } from "./dto/create-question.dto";
+import { AssignCategoryDto } from "./dto/assign-category.dto";
 import { UpdateQuestionDto } from "./dto/update-question.dto";
 import { CreateQuestionChoiceDto } from "./dto/create-question-choice.dto";
 import { UpdateQuestionChoiceDto } from "./dto/update-question-choice.dto";
@@ -340,6 +341,15 @@ export class QuestionsController {
       ...ctx,
     });
     return created;
+  }
+
+  @Post("assign-category")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Add questions to a further category, or remove them from it" })
+  assignCategory(@Body() dto: AssignCategoryDto) {
+    return this.questionsService.assignCategory(dto);
   }
 
   @Patch(":id")

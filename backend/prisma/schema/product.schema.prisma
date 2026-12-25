@@ -15,6 +15,7 @@ model Category {
   // Relations
   products  Product[]
   questions Question[]
+  additionalQuestions QuestionCategory[]
 
   @@map("categories")
 }

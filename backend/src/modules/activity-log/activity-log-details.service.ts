@@ -250,6 +250,7 @@ export class ActivityLogDetailsService {
         topic: { select: { name: true } },
         subtopic: { select: { name: true } },
         category: { select: { name: true } },
+        additionalCategories: { select: { category: { select: { name: true } } } },
       },
     });
 
@@ -263,7 +264,13 @@ export class ActivityLogDetailsService {
       fields: [
         { label: "Question ID", value: question.id },
         { label: "Title", value: question.title },
-        { label: "Category", value: question.category?.name ?? null },
+        {
+          label: "Category",
+          value:
+            [question.category, ...question.additionalCategories.map((c) => c.category)]
+              .flatMap((c) => c?.name ?? [])
+              .join(", ") || null,
+        },
         { label: "System", value: question.system?.name ?? null },
         { label: "Topic", value: question.topic?.name ?? null },
         { label: "Subtopic", value: question.subtopic?.name ?? null },

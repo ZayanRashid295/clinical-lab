@@ -12,6 +12,8 @@ export interface QuestionMetadata {
   subtopicId?: string
   productId?: string
   categoryId?: string // New 5-level hierarchy: Category -> Product -> System -> Topic -> Subtopic
+  /** Categories the question belongs to besides categoryId */
+  additionalCategoryIds?: string[]
   title?: string
   productTagId?: string // Deprecated: use categoryId
   productTagIds?: string[] // Deprecated: use categoryId

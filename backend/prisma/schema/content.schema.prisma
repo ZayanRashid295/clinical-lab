@@ -66,6 +66,8 @@ model Question {
   product                Product?                @relation(fields: [productId], references: [id], onDelete: SetNull)
   system                 System?                 @relation(fields: [systemId], references: [id], onDelete: SetNull)
   topic                  Topic?                  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  /// Further categories this question belongs to, besides `category`.
+  additionalCategories   QuestionCategory[]
   choices                QuestionChoice[]
   questionStemBlocks     QuestionStemBlock[]
   explanationBlocks      ExplanationBlock[]      @relation("QuestionExplanation")
@@ -81,6 +83,21 @@ model Question {
   @@index([isDemo, isActive])
   @@index([isDemo, demoPack])
   @@map("questions")
+}
+
+/// A question in a category other than its main one. Product, system, topic and
+/// content are shared; nothing is copied.
+model QuestionCategory {
+  questionId String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, categoryId])
+  @@index([categoryId])
+  @@map("question_categories")
 }
 
 model QuestionChoice {

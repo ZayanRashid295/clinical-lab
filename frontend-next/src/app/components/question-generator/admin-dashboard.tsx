@@ -69,6 +69,9 @@ function parseQuestionTags(tags: unknown): {
   return { storedQuestionId, storedProductName, storedMcqTitle, filteredTags }
 }
 
+const additionalCategoriesOf = (backendQuestion: any): Array<{ id: string; name: string }> =>
+  (backendQuestion.additionalCategories || []).map((link: any) => link.category)
+
 /** Fast path for admin list rows — skips heavy block/explanation transforms. */
 function transformBackendToListItem(backendQuestion: any): Question {
   const choices = backendQuestion.choices || []
@@ -108,6 +111,8 @@ function transformBackendToListItem(backendQuestion: any): Question {
     mcqTitle: storedMcqTitle || backendQuestion.title || "",
     chapterId: "",
     categoryId: backendQuestion.categoryId || "",
+    additionalCategoryIds: additionalCategoriesOf(backendQuestion).map((c) => c.id),
+    additionalCategoryNames: additionalCategoriesOf(backendQuestion).map((c) => c.name),
     productId: backendQuestion.system?.product?.id || backendQuestion.productId || "",
     chapterName: "",
     topicName,
@@ -149,6 +154,8 @@ interface Question {
   chapterName?: string
   topicName?: string
   categoryId?: string // New 5-level hierarchy: Category -> Product -> System -> Topic -> Subtopic
+  additionalCategoryIds?: string[]
+  additionalCategoryNames?: string[]
   productTagId?: string // Deprecated: use categoryId instead
   productTagIds?: string[] // Deprecated: use categoryId instead
   topic?: any // Topic object or string
@@ -632,6 +639,8 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
       mcqTitle: storedMcqTitle || backendQuestion.title || "",
       chapterId: backendQuestion.chapterId || "", // legacy fallback
       categoryId: backendQuestion.categoryId || backendQuestion.productTagId || "",
+      additionalCategoryIds: additionalCategoriesOf(backendQuestion).map((c) => c.id),
+      additionalCategoryNames: additionalCategoriesOf(backendQuestion).map((c) => c.name),
       productId: backendQuestion.system?.product?.id || backendQuestion.productId || "",
       chapterName,
       topicName,
@@ -952,6 +961,10 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
     // Only add optional fields if they have values
     if (frontendQuestion.categoryId && String(frontendQuestion.categoryId).trim()) {
       payload.categoryId = String(frontendQuestion.categoryId).trim()
+    }
+
+    if (Array.isArray(frontendQuestion.additionalCategoryIds)) {
+      payload.additionalCategoryIds = frontendQuestion.additionalCategoryIds
     }
 
     if (frontendQuestion.productId && String(frontendQuestion.productId).trim()) {
@@ -1388,6 +1401,7 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
           explanationBlocks: questionData.mainExplanation ? convertNewBlocksToOld(questionData.mainExplanation) : undefined,
           perAnswerExplanations: questionData.perAnswerExplanations ? convertNewPerAnswerExplanationsToOld(questionData.perAnswerExplanations) : undefined,
           categoryId: questionData.metadata.categoryId,
+          additionalCategoryIds: questionData.metadata.additionalCategoryIds,
           productId: questionData.metadata.productId,
           title: questionData.metadata.title,
           topicId: questionData.metadata.topicId,

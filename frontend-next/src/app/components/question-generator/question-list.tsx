@@ -11,6 +11,7 @@ interface Question {
   id: string
   stem: string
   subject: string
+  additionalCategoryNames?: string[]
   category?: string
   product?: string
   system?: string
@@ -169,7 +170,10 @@ export default function QuestionList({
                       {meta("Topic", question.topicName)}
                       {meta("Title", question.mcqTitle)}
                       {(question.category || question.subject) &&
-                        meta("Category", question.category || question.subject)}
+                        meta(
+                          "Category",
+                          [question.category || question.subject, ...(question.additionalCategoryNames ?? [])].join(", "),
+                        )}
                     </div>
                     <div className="space-y-3 min-w-0">
                       {meta("System", question.system || question.chapterName)}

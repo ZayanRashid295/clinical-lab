@@ -219,6 +219,7 @@ export default function QuestionEditor({
     }
     setMetadata((prev) => ({
       ...prev,
+      additionalCategoryIds: m.additionalCategoryIds ?? prev.additionalCategoryIds,
       isDemo: Boolean(m.isDemo),
       demoPack: m.isDemo ? m.demoPack || prev.demoPack || "fcps-medicine-and-allied" : null,
     }))
@@ -1960,6 +1961,40 @@ export default function QuestionEditor({
                               Save Category
                             </Button>
                           </div>
+                          {(() => {
+                            const mainId = metadata.categoryId || metadata.productTagId
+                            const others = categories.filter((cat: any) => cat.id !== mainId)
+                            if (others.length === 0) return null
+                            const chosen = metadata.additionalCategoryIds ?? []
+                            return (
+                              <fieldset className="mt-3">
+                                <legend className="mb-1 text-xs font-medium text-muted-foreground dark:text-gray-300">
+                                  Also in
+                                </legend>
+                                {others.map((cat: any) => (
+                                  <label
+                                    key={cat.id}
+                                    className="flex cursor-pointer items-center gap-2 py-1 text-sm text-foreground dark:text-gray-100"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="h-4 w-4 accent-primary"
+                                      checked={chosen.includes(cat.id)}
+                                      onChange={(e) =>
+                                        setMetadata((prev) => ({
+                                          ...prev,
+                                          additionalCategoryIds: e.target.checked
+                                            ? [...(prev.additionalCategoryIds ?? []), cat.id]
+                                            : (prev.additionalCategoryIds ?? []).filter((id) => id !== cat.id),
+                                        }))
+                                      }
+                                    />
+                                    {cat.name}
+                                  </label>
+                                ))}
+                              </fieldset>
+                            )
+                          })()}
                         </div>
                         {/* Product */}
                         <div>

@@ -11,6 +11,7 @@ import * as sharp from "sharp";
 import OpenAI from "openai";
 import { CreateQuestionDto } from "./dto/create-question.dto";
 import { UpdateQuestionDto } from "./dto/update-question.dto";
+import { AssignCategoryDto } from "./dto/assign-category.dto";
 import { CreateQuestionChoiceDto } from "./dto/create-question-choice.dto";
 import { UpdateQuestionChoiceDto } from "./dto/update-question-choice.dto";
 import { QueryQuestionDto } from "./dto/query-question.dto";
@@ -25,7 +26,17 @@ import {
 import { sortQuestionsByCurriculumOrder, buildCurriculumOrderMaps } from "../../common/utils/question-curriculum-order.util";
 import { buildSelectionWhere, loadQuestionStatuses, matchesPoolAndMark } from "../../common/utils/question-selection.util";
 
+const ADDITIONAL_CATEGORIES = {
+  select: { category: { select: { id: true, name: true } } },
+} satisfies Prisma.Question$additionalCategoriesArgs;
+
+/** In the category either as the main one or as an additional one. */
+const inCategory = (categoryId: string): Prisma.QuestionWhereInput => ({
+  OR: [{ categoryId }, { additionalCategories: { some: { categoryId } } }],
+});
+
 const CREATED_QUESTION_INCLUDE = {
+  additionalCategories: ADDITIONAL_CATEGORIES,
   choices: { orderBy: { order: "asc" } },
   questionStemBlocks: { orderBy: { order: "asc" } },
   explanationBlocks: { orderBy: { order: "asc" } },
@@ -152,7 +163,7 @@ export class QuestionsService {
       }
 
       if (categoryId) {
-        where.categoryId = categoryId;
+        where.AND = [inCategory(categoryId)];
       }
 
       // Date range filter
@@ -202,6 +213,7 @@ export class QuestionsService {
                 orderBy: { order: "asc" },
               },
               category: { select: { id: true, name: true } },
+              additionalCategories: ADDITIONAL_CATEGORIES,
               system: {
                 select: {
                   id: true,
@@ -226,6 +238,7 @@ export class QuestionsService {
                 include: { blocks: { orderBy: { order: "asc" as const } } },
               },
               category: { select: { id: true, name: true } },
+              additionalCategories: ADDITIONAL_CATEGORIES,
               system: { include: { product: { select: { id: true, name: true } } } },
               topic: true,
               subtopic: true,
@@ -268,7 +281,7 @@ export class QuestionsService {
     }
 
     if (filters.categoryId) {
-      where.categoryId = filters.categoryId;
+      where.AND = [inCategory(filters.categoryId)];
     }
 
     if (filters.productId) {
@@ -276,7 +289,7 @@ export class QuestionsService {
     }
 
     if (filters.categoryId) {
-      where.categoryId = filters.categoryId;
+      where.AND = [inCategory(filters.categoryId)];
     }
 
     if (filters.difficulty) {
@@ -492,6 +505,7 @@ export class QuestionsService {
         perAnswerExplanations: {
           include: { blocks: { orderBy: { order: "asc" } } },
         },
+        additionalCategories: ADDITIONAL_CATEGORIES,
         system: { include: { product: { select: { id: true, name: true } } } },
         topic: true,
         subtopic: true,
@@ -513,6 +527,7 @@ export class QuestionsService {
   /** With an `id`, a repeated request returns the question the first one created. */
   async create(createQuestionDto: CreateQuestionDto, id?: string) {
     this.assertChoicesFit(createQuestionDto.choices);
+    await this.assertCategoriesExist(createQuestionDto.additionalCategoryIds);
     try {
       const existing = id ? await this.findCreated(id) : null;
       if (existing) return existing;
@@ -526,6 +541,7 @@ export class QuestionsService {
         topicId,
         subtopicId,
         choices,
+        additionalCategoryIds,
         ...questionCore
       } = createQuestionDto as any;
 
@@ -680,6 +696,15 @@ export class QuestionsService {
           // Persist tags as Json if present
           ...(tagsJson ? { tags: tagsJson as unknown as any } : {}),
           // Nested relations
+          ...(additionalCategoryIds?.length
+            ? {
+                additionalCategories: {
+                  create: this.otherCategories(additionalCategoryIds, questionCore.categoryId).map(
+                    (categoryId) => ({ categoryId }),
+                  ),
+                },
+              }
+            : {}),
           ...(Array.isArray(choices) && choices.length > 0
             ? {
                 choices: {
@@ -748,6 +773,42 @@ export class QuestionsService {
     });
   }
 
+  private async assertCategoriesExist(categoryIds?: string[]) {
+    if (!categoryIds?.length) return;
+    const wanted = [...new Set(categoryIds)];
+    const found = await this.prisma.category.count({ where: { id: { in: wanted } } });
+    if (found !== wanted.length) {
+      throw new BadRequestException("A selected category no longer exists. Refresh the page and select it again.");
+    }
+  }
+
+  private otherCategories(categoryIds: string[], mainCategoryId?: string | null): string[] {
+    return [...new Set(categoryIds)].filter((id) => id && id !== mainCategoryId);
+  }
+
+  /** Adds many questions to one more category, or takes them out again. Their main category never changes. */
+  async assignCategory({ questionIds, categoryId, action }: AssignCategoryDto) {
+    const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
+    if (!category) throw new NotFoundException("This category no longer exists. Refresh the page.");
+
+    if (action === "remove") {
+      const { count } = await this.prisma.questionCategory.deleteMany({
+        where: { categoryId, questionId: { in: questionIds } },
+      });
+      return { changed: count, category: category.name };
+    }
+
+    const questions = await this.prisma.question.findMany({
+      where: { id: { in: questionIds }, NOT: inCategory(categoryId) },
+      select: { id: true },
+    });
+    const { count } = await this.prisma.questionCategory.createMany({
+      data: questions.map(({ id }) => ({ questionId: id, categoryId })),
+      skipDuplicates: true,
+    });
+    return { changed: count, category: category.name };
+  }
+
   async update(id: string, updateQuestionDto: UpdateQuestionDto) {
     const question = await this.prisma.question.findUnique({
       where: { id },
@@ -757,6 +818,8 @@ export class QuestionsService {
       throw new NotFoundException(`Question with ID ${id} not found`);
     }
 
+    await this.assertCategoriesExist(updateQuestionDto.additionalCategoryIds);
+
     // For updates, replace explanation blocks if provided
     const {
       explanationBlocks,
@@ -765,6 +828,7 @@ export class QuestionsService {
       tags,
       topicId,
       subtopicId,
+      additionalCategoryIds,
       ...questionCore
     } = updateQuestionDto as any;
 
@@ -824,10 +888,24 @@ export class QuestionsService {
     // Execute in a transaction to keep consistency
     return this.prisma.$transaction(async (tx) => {
       // Update core fields
-      await tx.question.update({
+      const { categoryId: mainCategoryId } = await tx.question.update({
         where: { id },
         data,
+        select: { categoryId: true },
       });
+
+      if (Array.isArray(additionalCategoryIds)) {
+        await tx.questionCategory.deleteMany({ where: { questionId: id } });
+        await tx.questionCategory.createMany({
+          data: this.otherCategories(additionalCategoryIds, mainCategoryId).map((categoryId) => ({
+            questionId: id,
+            categoryId,
+          })),
+        });
+      } else if (mainCategoryId) {
+        // An additional category that has just become the main one is not listed twice.
+        await tx.questionCategory.deleteMany({ where: { questionId: id, categoryId: mainCategoryId } });
+      }
 
       // Replace main explanation blocks if provided
       if (Array.isArray(explanationBlocks)) {
@@ -942,6 +1020,7 @@ export class QuestionsService {
           perAnswerExplanations: {
             include: { blocks: { orderBy: { order: "asc" } } },
           },
+          additionalCategories: ADDITIONAL_CATEGORIES,
           system: { include: { product: { select: { id: true, name: true } } } },
           topic: true,
           subtopic: true,

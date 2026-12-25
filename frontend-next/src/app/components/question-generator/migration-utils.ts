@@ -124,6 +124,7 @@ export function convertOldQuestionToNew(oldQuestion: any): Partial<QuestionCreat
       subtopicId: oldQuestion.subtopicId,
       productId: oldQuestion.productId,
       categoryId: oldQuestion.categoryId,
+      additionalCategoryIds: oldQuestion.additionalCategoryIds || [],
       title: coerceLabelString(oldQuestion.mcqTitle ?? oldQuestion.title),
       parsedProductName: coerceLabelString(oldQuestion.product),
       parsedTopicName: coerceLabelString(oldQuestion.topic ?? (oldQuestion as any).topicName),
@@ -161,6 +162,7 @@ export function convertNewQuestionToOld(newData: QuestionCreatorData): any {
     subtopicId: newData.metadata.subtopicId,
     title: newData.metadata.title,
     categoryId: newData.metadata.categoryId,
+    additionalCategoryIds: newData.metadata.additionalCategoryIds,
     productTagId:
       newData.metadata.categoryId ||
       newData.metadata.productTagId ||
