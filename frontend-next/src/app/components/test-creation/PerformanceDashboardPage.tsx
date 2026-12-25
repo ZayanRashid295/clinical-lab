@@ -37,6 +37,7 @@ interface TestSummary {
   name: string;
   score: number;
   questionCount: number;
+  answeredCount: number;
   date: Date;
   dateLabel: string;
 }
@@ -164,7 +165,9 @@ function KpiCard({
 export default function PerformanceDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  /** Finished tests only: blank questions would count as wrong answers. */
   const [tests, setTests] = useState<TestSummary[]>([]);
+  const [unfinishedCount, setUnfinishedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const questionPapersService = useMemo(() => new QuestionPapersService(), []);
@@ -214,12 +217,17 @@ export default function PerformanceDashboardPage() {
                 ? Math.round((correctAnswers / totalQuestions) * 100)
                 : 0;
 
+            const answeredCount = questionsArray.filter(
+              (q) => q.userAnswer
+            ).length;
+
             const created = new Date(paper.createdAt);
             return {
               id: paper.id,
               name: paper.name || "Untitled test",
               score,
               questionCount: totalQuestions,
+              answeredCount,
               date: created,
               dateLabel: created.toLocaleDateString(undefined, {
                 month: "short",
@@ -231,7 +239,12 @@ export default function PerformanceDashboardPage() {
         );
 
         summaries.sort((a, b) => b.date.getTime() - a.date.getTime());
-        setTests(summaries);
+        // Same rule as the "In progress" label on Previous Tests.
+        const finished = summaries.filter(
+          (t) => t.questionCount > 0 && t.answeredCount >= t.questionCount
+        );
+        setTests(finished);
+        setUnfinishedCount(summaries.length - finished.length);
       } catch (e) {
         console.error(e);
         setError(
@@ -327,7 +340,7 @@ export default function PerformanceDashboardPage() {
                 <Sparkles className="h-4 w-4" />
                 Learning analytics
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
+              <h1 className="text-2xl font-semibold tracking-tight text-white">
                 Performance insights
               </h1>
               <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
@@ -345,7 +358,7 @@ export default function PerformanceDashboardPage() {
                 All tests
               </Button>
               <Button
-                className="border-0 bg-white font-semibold text-slate-900 shadow-lg shadow-black/20 hover:bg-slate-100"
+                className="border-0 bg-white font-semibold text-slate-900 shadow-lg shadow-black/20 hover:bg-slate-100 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                 onClick={() => router.push("/test-creation/study-create")}
               >
                 <FileQuestion className="mr-2 h-4 w-4" />
@@ -371,11 +384,12 @@ export default function PerformanceDashboardPage() {
               </div>
               <div className="max-w-md space-y-3">
                 <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-                  No sessions yet
+                  {unfinishedCount > 0 ? "No finished tests yet" : "No sessions yet"}
                 </h2>
                 <p className="text-slate-600 dark:text-slate-400">
-                  Complete a practice test or question paper to unlock your
-                  performance dashboard. Sign in to sync your history.
+                  {unfinishedCount > 0
+                    ? "Answer every question in a test and its score will show here. You can resume your tests from Previous tests."
+                    : "Complete a practice test or question paper to unlock your performance dashboard. Sign in to sync your history."}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
@@ -401,11 +415,21 @@ export default function PerformanceDashboardPage() {
 
         {hasData && (
           <>
+            {unfinishedCount > 0 && (
+              <p
+                className="text-sm text-slate-600 dark:text-slate-400"
+                data-testid="text-unfinished-note"
+              >
+                {unfinishedCount === 1
+                  ? "1 unfinished test is not counted here."
+                  : `${unfinishedCount} unfinished tests are not counted here.`}
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <KpiCard
                 title="Average score"
                 value={`${aggregates.avgScore}%`}
-                subtitle="Mean across all graded sessions"
+                subtitle="Mean across all finished tests"
                 icon={Target}
                 accent="slate"
               />
@@ -419,7 +443,7 @@ export default function PerformanceDashboardPage() {
               <KpiCard
                 title="Sessions"
                 value={`${aggregates.totalTests}`}
-                subtitle="Question papers in your history"
+                subtitle="Finished tests in your history"
                 icon={BarChart3}
                 accent="violet"
               />
