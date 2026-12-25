@@ -38,6 +38,22 @@ export class QuestionPapersService extends BaseDataService<
   }
 
   /**
+   * Get every matching question paper, not just the first page (latest first).
+   */
+  async getAllQuestionPapers(
+    params?: Omit<QuestionPaperQueryParams, "page" | "limit">
+  ): Promise<QuestionPaper[]> {
+    const papers = new Map<string, QuestionPaper>();
+    for (let page = 1; ; page++) {
+      const response = await this.getQuestionPapers({ ...params, page, limit: 100 });
+      const rows = Array.isArray(response) ? response : response.data ?? [];
+      rows.forEach((paper) => papers.set(paper.id, paper));
+      const totalPages = Array.isArray(response) ? 1 : response.pagination?.totalPages ?? 1;
+      if (rows.length === 0 || page >= totalPages) return [...papers.values()];
+    }
+  }
+
+  /**
    * Get a specific question paper by ID
    */
   async getQuestionPaper(id: string): Promise<QuestionPaper> {

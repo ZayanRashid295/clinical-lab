@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { TestTable } from "./TestTable";
 import { Button } from "@/shared/ui/button";
@@ -19,6 +19,7 @@ import { QuestionPaperQuestionsService } from "@/app/services/assessments/questi
 import { authService } from "@/shared/services/auth.service";
 import { getQuestionHierarchyColumns } from "@/app/utils/question-hierarchy-display";
 import { APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
+import { mapWithLimit } from "@/app/utils/map-with-limit";
 import { cn } from "@/shared/utils/cn";
 
 interface TestData {
@@ -34,135 +35,153 @@ interface TestData {
   answeredCount: number;
 }
 
+const questionPapersService = new QuestionPapersService();
+const questionsService = new QuestionPaperQuestionsService();
+
+/** Score, progress and subjects of one test, worked out from its questions. */
+async function loadTestDetails(paper: any): Promise<TestData> {
+  // Get questions for this paper (with pagination if needed)
+  // We need to fetch questions to calculate score and extract subjects/systems
+  let allQuestions: any[] = [];
+  let page = 1;
+  let hasMore = true;
+  const totalQuestionCount = paper._count?.questionPaperQuestions || paper.totalQuestions || 0;
+  
+  // Only fetch if we have questions
+  if (totalQuestionCount > 0) {
+    while (hasMore) {
+      const questionsResponse = await questionsService.getQuestionPaperQuestions({
+        questionPaperId: paper.id,
+        page,
+        // Tests hold at most 40 questions: one request instead of several 10-item pages.
+        limit: 100,
+      });
+
+      // Handle both array and paginated response formats
+      const questionsArray = Array.isArray(questionsResponse)
+        ? questionsResponse
+        : (questionsResponse as any)?.data || [];
+      
+      allQuestions = [...allQuestions, ...questionsArray];
+      
+      // Check if there are more pages
+      if (Array.isArray(questionsResponse)) {
+        hasMore = false; // If it's an array, we got everything
+      } else {
+        const pagination = (questionsResponse as any)?.pagination;
+        hasMore = pagination && page < pagination.totalPages;
+        page++;
+      }
+    }
+  }
+  
+  const questionsArray = allQuestions;
+
+  // Calculate score
+  const totalQuestions = totalQuestionCount || questionsArray.length;
+  const correctAnswers = questionsArray.filter((q) => q.isCorrect === true).length;
+  const answeredCount = questionsArray.filter(
+    (q) => q.userAnswer !== null && q.userAnswer !== undefined && q.userAnswer !== ""
+  ).length;
+  const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
+
+  // Extract unique subjects and systems from questions
+  const subjectsSet = new Set<string>();
+  const systemsSet = new Set<string>();
+
+  questionsArray.forEach((qpq) => {
+    const h = getQuestionHierarchyColumns(qpq.question);
+    if (h.subject !== "—") subjectsSet.add(h.subject);
+    if (h.system !== "—") systemsSet.add(h.system);
+  });
+
+  // Determine mode - check if any question has timeSpent (indicates timed test)
+  const hasTimeSpent = questionsArray.some((q) => q.timeSpent && q.timeSpent > 0);
+  const mode = hasTimeSpent ? "Timed" : "Tutored, Untimed";
+
+  // Determine question pool - for now, default to "Custom" or extract from paper type
+  const pool = paper.type === "practice" ? "USMLE Step 1" : "Custom";
+
+  return {
+    id: paper.id,
+    score,
+    name: paper.name,
+    date: new Date(paper.createdAt).toLocaleDateString(),
+    mode,
+    pool,
+    subjects: Array.from(subjectsSet).join(", ") || "Multiple",
+    systems: Array.from(systemsSet).join(", ") || "Multiple",
+    questionCount: totalQuestions,
+    answeredCount,
+  };
+}
+
 export default function PreviousTestsPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [tests, setTests] = useState<TestData[]>([]);
-  const questionPapersService = new QuestionPapersService();
-  const questionPaperQuestionsService = new QuestionPaperQuestionsService();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [papers, setPapers] = useState<any[]>([]);
+  const [details, setDetails] = useState<Record<string, TestData>>({});
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    const fetchTests = async () => {
+    const fetchPapers = async () => {
       try {
-        setIsLoading(true);
         const user = authService.getCurrentUser();
-        if (!user || !user.id) {
-          console.error("User not authenticated");
-          setIsLoading(false);
+        if (!user?.id) {
+          setLoadFailed(true);
           return;
         }
-
-        // Fetch all question papers for the user
-        const questionPapersResponse = await questionPapersService.getQuestionPapers({
-          userId: user.id,
-        });
-
-        // Handle both array and paginated response formats
-        const questionPapers = Array.isArray(questionPapersResponse)
-          ? questionPapersResponse
-          : (questionPapersResponse as any)?.data || [];
-
-
-        // For each question paper, calculate score and get metadata
-        const testsData = await Promise.all(
-          (questionPapers as any[]).map(async (paper: any) => {
-            // Get questions for this paper (with pagination if needed)
-            // We need to fetch questions to calculate score and extract subjects/systems
-            let allQuestions: any[] = [];
-            let page = 1;
-            let hasMore = true;
-            const totalQuestionCount = paper._count?.questionPaperQuestions || paper.totalQuestions || 0;
-            
-            // Only fetch if we have questions
-            if (totalQuestionCount > 0) {
-              while (hasMore) {
-                const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
-                  questionPaperId: paper.id,
-                  page,
-                  // Tests hold at most 40 questions: one request instead of several 10-item pages.
-                  limit: 100,
-                });
-
-                // Handle both array and paginated response formats
-                const questionsArray = Array.isArray(questionsResponse)
-                  ? questionsResponse
-                  : (questionsResponse as any)?.data || [];
-                
-                allQuestions = [...allQuestions, ...questionsArray];
-                
-                // Check if there are more pages
-                if (Array.isArray(questionsResponse)) {
-                  hasMore = false; // If it's an array, we got everything
-                } else {
-                  const pagination = (questionsResponse as any)?.pagination;
-                  hasMore = pagination && page < pagination.totalPages;
-                  page++;
-                }
-              }
-            }
-            
-            const questionsArray = allQuestions;
-
-            // Calculate score
-            const totalQuestions = totalQuestionCount || questionsArray.length;
-            const correctAnswers = questionsArray.filter((q) => q.isCorrect === true).length;
-            const answeredCount = questionsArray.filter(
-              (q) => q.userAnswer !== null && q.userAnswer !== undefined && q.userAnswer !== ""
-            ).length;
-            const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
-
-            // Extract unique subjects and systems from questions
-            const subjectsSet = new Set<string>();
-            const systemsSet = new Set<string>();
-
-            questionsArray.forEach((qpq) => {
-              const h = getQuestionHierarchyColumns(qpq.question);
-              if (h.subject !== "—") subjectsSet.add(h.subject);
-              if (h.system !== "—") systemsSet.add(h.system);
-            });
-
-            // Determine mode - check if any question has timeSpent (indicates timed test)
-            const hasTimeSpent = questionsArray.some((q) => q.timeSpent && q.timeSpent > 0);
-            const mode = hasTimeSpent ? "Timed" : "Tutored, Untimed";
-
-            // Determine question pool - for now, default to "Custom" or extract from paper type
-            const pool = paper.type === "practice" ? "USMLE Step 1" : "Custom";
-
-            return {
-              id: paper.id,
-              score,
-              name: paper.name,
-              date: new Date(paper.createdAt).toLocaleDateString(),
-              mode,
-              pool,
-              subjects: Array.from(subjectsSet).join(", ") || "Multiple",
-              systems: Array.from(systemsSet).join(", ") || "Multiple",
-              questionCount: totalQuestions,
-              answeredCount,
-            };
-          })
-        );
-
-        setTests(testsData);
+        setPapers(await questionPapersService.getAllQuestionPapers({ userId: user.id }));
       } catch (error) {
         console.error("Failed to fetch tests:", error);
-        console.error("Error details:", {
-          message: error instanceof Error ? error.message : "Unknown error",
-          stack: error instanceof Error ? error.stack : undefined,
-        });
-        setTests([]);
+        setLoadFailed(true);
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchTests();
+    fetchPapers();
   }, []);
 
-  const filteredTests = tests.filter((test) =>
-      test.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredPapers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return papers.filter((paper) => (paper.name ?? "").toLowerCase().includes(query));
+  }, [papers, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPapers.length / pageSize));
+  const firstIndex = (page - 1) * pageSize;
+  const visiblePapers = useMemo(
+    () => filteredPapers.slice(firstIndex, firstIndex + pageSize),
+    [filteredPapers, firstIndex, pageSize]
   );
+
+  // Questions are only needed for the tests on screen; loaded ones are kept.
+  useEffect(() => {
+    const missing = visiblePapers.filter((paper) => !details[paper.id]);
+    if (missing.length === 0 || loadFailed) return;
+    let cancelled = false;
+    // Short wait so typing in the search box doesn't start a load per letter.
+    const timer = setTimeout(async () => {
+      try {
+        const loaded = await mapWithLimit(missing, 6, loadTestDetails);
+        if (cancelled) return;
+        setDetails((prev) => ({ ...prev, ...Object.fromEntries(loaded.map((t) => [t.id, t])) }));
+      } catch (error) {
+        console.error("Failed to fetch test details:", error);
+        if (!cancelled) setLoadFailed(true);
+      }
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [visiblePapers, details, loadFailed]);
+
+  const visibleTests = visiblePapers.map((paper) => details[paper.id]).filter(Boolean);
+  const detailsReady = visibleTests.length === visiblePapers.length;
 
   if (isLoading) {
     return (
@@ -212,13 +231,22 @@ export default function PreviousTestsPage() {
           <Input
             placeholder="Search tests..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="border-slate-200/90 bg-white pl-9 text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
             data-testid="input-search-tests"
           />
         </div>
         <div className="flex gap-2">
-          <Select defaultValue="10">
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value));
+              setPage(1);
+            }}
+          >
             <SelectTrigger
               className="w-[180px] border-slate-200/90 bg-white text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
               data-testid="select-items-per-page"
@@ -242,27 +270,61 @@ export default function PreviousTestsPage() {
         </div>
       </div>
 
-      <TestTable
-        tests={filteredTests}
-        onResume={handleResume}
-        onViewResults={handleViewResults}
-        onViewAnalysis={handleViewAnalysis}
-      />
-
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground dark:text-slate-400">
-          Showing {filteredTests.length} of {tests.length} tests
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled className="dark:border-white/10 dark:bg-white/5 dark:text-slate-400" data-testid="button-previous">
-            Previous
-          </Button>
-          <Button variant="outline" size="sm" disabled className="dark:border-white/10 dark:bg-white/5 dark:text-slate-400" data-testid="button-next">
-            Next
+      {loadFailed ? (
+        <div
+          className="rounded-xl border border-slate-200/90 bg-white px-4 py-10 text-center text-sm text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+          role="alert"
+        >
+          <p>Your tests could not be loaded. Check your connection and try again.</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => window.location.reload()}>
+            Try again
           </Button>
         </div>
-      </div>
+      ) : detailsReady ? (
+        <TestTable
+          tests={visibleTests}
+          onResume={handleResume}
+          onViewResults={handleViewResults}
+          onViewAnalysis={handleViewAnalysis}
+        />
+      ) : (
+        <Skeleton className="h-64 w-full bg-muted dark:bg-white/10" />
+      )}
+
+      {!loadFailed && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground dark:text-slate-400" data-testid="text-tests-range">
+            {filteredPapers.length === 0
+              ? `Showing 0 of ${papers.length} tests`
+              : `Showing ${firstIndex + 1}–${firstIndex + visiblePapers.length} of ${filteredPapers.length} tests`}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+              className="dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+              data-testid="button-previous"
+            >
+              Previous
+            </Button>
+            <span className="text-sm tabular-nums text-muted-foreground dark:text-slate-400">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages}
+              onClick={() => setPage(page + 1)}
+              className="dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+              data-testid="button-next"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

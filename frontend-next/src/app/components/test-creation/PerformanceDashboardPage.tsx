@@ -28,6 +28,7 @@ import { Badge } from "@/shared/ui/badge";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
 import { authService } from "@/shared/services/auth.service";
+import { mapWithLimit } from "@/app/utils/map-with-limit";
 import { cn } from "@/shared/utils/cn";
 import type { LucideIcon } from "lucide-react";
 
@@ -55,6 +56,7 @@ function fetchAllQuestionsForPaper(
         await questionPaperQuestionsService.getQuestionPaperQuestions({
           questionPaperId: paperId,
           page,
+          limit: 100,
         });
       const questionsArray = Array.isArray(questionsResponse)
         ? questionsResponse
@@ -183,15 +185,14 @@ export default function PerformanceDashboardPage() {
           return;
         }
 
-        const response = await questionPapersService.getQuestionPapers({
+        const questionPapers = await questionPapersService.getAllQuestionPapers({
           userId: user.id,
         });
-        const questionPapers = Array.isArray(response)
-          ? response
-          : (response as any)?.data || [];
 
-        const summaries: TestSummary[] = await Promise.all(
-          (questionPapers as any[]).map(async (paper: any) => {
+        const summaries: TestSummary[] = await mapWithLimit(
+          questionPapers as any[],
+          6,
+          async (paper: any) => {
             const totalQuestionCount =
               paper._count?.questionPaperQuestions ||
               paper.totalQuestions ||
@@ -226,7 +227,7 @@ export default function PerformanceDashboardPage() {
                 year: "numeric",
               }),
             };
-          })
+          }
         );
 
         summaries.sort((a, b) => b.date.getTime() - a.date.getTime());
