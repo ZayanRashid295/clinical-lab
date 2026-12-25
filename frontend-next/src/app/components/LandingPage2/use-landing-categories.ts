@@ -38,19 +38,33 @@ function tracksForCategory(name: string): ExamTrack[] {
   return tracks;
 }
 
+/** The product pages the site already has for an exam. */
+function existingPages(track: ExamTrack): LandingNavProduct[] {
+  return CATEGORIES[track].products.map((product) => ({
+    id: `${track}-${product.slug}`,
+    label: product.label,
+    href: productPath(track, product.slug),
+  }));
+}
+
 function toNavCategory(category: PublicCategory): LandingNavCategory {
   const tracks = tracksForCategory(category.name);
   const track = tracks[0];
+  const products = category.products ?? [];
   return {
     id: category.id,
     label: category.name,
     tracks,
     href: track ? categoryPath(track) : null,
-    products: (category.products ?? []).map((product) => ({
-      id: product.id,
-      label: product.name,
-      href: track && /medicine.*allied/i.test(product.name) ? productPath(track) : null,
-    })),
+    // A category without products of its own (MDMS) still offers its existing pages.
+    products:
+      products.length === 0 && track
+        ? existingPages(track)
+        : products.map((product) => ({
+            id: product.id,
+            label: product.name,
+            href: track && /medicine.*allied/i.test(product.name) ? productPath(track) : null,
+          })),
   };
 }
 
@@ -60,11 +74,7 @@ const FALLBACK: LandingNavCategory[] = Object.values(CATEGORIES).map((category) 
   label: category.navLabel,
   tracks: [category.slug],
   href: categoryPath(category.slug),
-  products: category.products.map((product) => ({
-    id: `${category.slug}-${product.slug}`,
-    label: product.label,
-    href: productPath(category.slug, product.slug),
-  })),
+  products: existingPages(category.slug),
 }));
 
 let cached: LandingNavCategory[] | null = null;
