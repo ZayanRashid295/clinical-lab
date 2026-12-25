@@ -101,61 +101,6 @@ export default function StudentQuestionView() {
     setQuestions([])
   }
 
-  // #region agent log
-  useEffect(() => {
-    const measureLayout = () => {
-      if (typeof window === "undefined") return
-
-      const mainContainer = document.querySelector('[data-testid="student-question-view"]') as HTMLElement | null
-      const header = document.querySelector('[data-testid="student-question-header"]') as HTMLElement | null
-      const contentArea = document.querySelector('[data-testid="student-question-content"]') as HTMLElement | null
-      const grid = document.querySelector('[data-testid="student-question-grid"]') as HTMLElement | null
-      const leftColumn = document.querySelector('[data-testid="student-question-left"]') as HTMLElement | null
-      const navButtons = document.querySelector('[data-testid="student-question-nav"]') as HTMLElement | null
-
-      const measurements = {
-        viewportHeight: window.innerHeight,
-        viewportWidth: window.innerWidth,
-        mainContainerHeight: mainContainer?.offsetHeight || 0,
-        mainContainerScrollHeight: mainContainer?.scrollHeight || 0,
-        headerHeight: header?.offsetHeight || 0,
-        contentAreaHeight: contentArea?.offsetHeight || 0,
-        contentAreaScrollHeight: contentArea?.scrollHeight || 0,
-        gridHeight: grid?.offsetHeight || 0,
-        gridScrollHeight: grid?.scrollHeight || 0,
-        leftColumnHeight: leftColumn?.offsetHeight || 0,
-        leftColumnScrollHeight: leftColumn?.scrollHeight || 0,
-        navButtonsHeight: navButtons?.offsetHeight || 0,
-        documentScrollY: window.scrollY,
-        documentScrollHeight: document.documentElement.scrollHeight,
-        documentClientHeight: document.documentElement.clientHeight,
-      }
-
-      fetch("http://127.0.0.1:7243/ingest/dd4f1a30-0aa3-4851-b0c4-b4c06fa5c388", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: "student-question-view.tsx:measureLayout",
-          message: "Layout measurements",
-          data: measurements,
-          timestamp: Date.now(),
-          sessionId: "debug-session",
-          runId: "run1",
-          hypothesisId: "A,B,C,D,E",
-        }),
-      }).catch(() => {})
-    }
-
-    measureLayout()
-    const timeoutId = setTimeout(measureLayout, 100)
-    window.addEventListener("resize", measureLayout)
-    return () => {
-      clearTimeout(timeoutId)
-      window.removeEventListener("resize", measureLayout)
-    }
-  }, [currentQuestionIndex, answered])
-  // #endregion
-
   // Helper function to get URL search params
   const getSearchParams = () => {
     if (typeof window === "undefined") return new URLSearchParams()
