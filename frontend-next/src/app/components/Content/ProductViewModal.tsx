@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { productCategories } from "@/app/utils/product-categories";
 import {
   X,
   Package,
@@ -140,6 +141,13 @@ export default function ProductViewModal({
                   </p>
                   <p className="text-gray-900">
                     {product.description || "No description provided"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Categories</p>
+                  <p className="text-gray-900">
+                    {productCategories(product).map((category) => category.name).join(", ") || "Not in any category"}
                   </p>
                 </div>
 

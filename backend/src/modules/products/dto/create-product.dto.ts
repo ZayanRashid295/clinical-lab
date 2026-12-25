@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsString, IsOptional, IsBoolean, IsInt } from "class-validator";
+import { IsString, IsOptional, IsArray, IsBoolean, IsInt } from "class-validator";
 
 export class CreateProductDto {
   @ApiProperty({ description: "Product name", example: "USMLE Step 1" })
@@ -20,6 +20,12 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   categoryId?: string;
+
+  @ApiProperty({ description: "Further categories the product also belongs to", required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  additionalCategoryIds?: string[];
 
   @ApiProperty({ description: "Display order", required: false })
   @IsOptional()

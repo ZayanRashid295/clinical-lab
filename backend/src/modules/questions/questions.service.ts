@@ -11,6 +11,11 @@ import * as sharp from "sharp";
 import OpenAI from "openai";
 import { CreateQuestionDto } from "./dto/create-question.dto";
 import { UpdateQuestionDto } from "./dto/update-question.dto";
+import {
+  PRODUCT_CATEGORIES_SELECT,
+  linkProductsOfQuestions,
+  questionCategoryId,
+} from "../../common/utils/product-category.util";
 import { AssignCategoryDto } from "./dto/assign-category.dto";
 import { CreateQuestionChoiceDto } from "./dto/create-question-choice.dto";
 import { UpdateQuestionChoiceDto } from "./dto/update-question-choice.dto";
@@ -555,7 +560,7 @@ export class QuestionsService {
             topic: {
               include: {
                 system: {
-                  include: { product: { select: { id: true, categoryId: true, name: true } } }
+                  include: { product: { select: PRODUCT_CATEGORIES_SELECT } }
                 }
               }
             }
@@ -565,7 +570,7 @@ export class QuestionsService {
           // System matches the parent relation
           questionCore.systemId = subtopic.topic.systemId;
           questionCore.productId = subtopic.topic.system.productId;
-          questionCore.categoryId = subtopic.topic.system.product?.categoryId ?? null;
+          questionCore.categoryId = questionCategoryId(subtopic.topic.system.product, questionCore.categoryId);
           
           // Forcefully override topicId to guarantee hierarchy integrity
           finalTopicId = subtopic.topicId;
@@ -575,14 +580,14 @@ export class QuestionsService {
           where: { id: finalTopicId },
           include: {
             system: {
-              include: { product: { select: { id: true, categoryId: true, name: true } } },
+              include: { product: { select: PRODUCT_CATEGORIES_SELECT } },
             },
           },
         });
         if (topic?.system) {
           questionCore.systemId = topic.systemId;
           questionCore.productId = topic.system.productId;
-          questionCore.categoryId = topic.system.product?.categoryId ?? null;
+          questionCore.categoryId = questionCategoryId(topic.system.product, questionCore.categoryId);
         }
       }
 
@@ -687,7 +692,7 @@ export class QuestionsService {
       
       const { subject: _subject, system: _system, chapterId: _chapterId, productTagId: _productTagId, ...cleanedQuestionCore } = questionCore;
 
-      return await this.prisma.question.create({
+      const created = await this.prisma.question.create({
         data: {
           ...cleanedQuestionCore,
           ...(id ? { id } : {}),
@@ -726,6 +731,10 @@ export class QuestionsService {
         },
         include: CREATED_QUESTION_INCLUDE,
       });
+      for (const { category } of created.additionalCategories) {
+        await linkProductsOfQuestions(this.prisma, [created.id], category.id);
+      }
+      return created;
     } catch (error: any) {
       // The same save arrived twice at once and the other one was stored first.
       if (error.code === "P2002" && id) {
@@ -802,9 +811,13 @@ export class QuestionsService {
       where: { id: { in: questionIds }, NOT: inCategory(categoryId) },
       select: { id: true },
     });
-    const { count } = await this.prisma.questionCategory.createMany({
-      data: questions.map(({ id }) => ({ questionId: id, categoryId })),
-      skipDuplicates: true,
+    const count = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.questionCategory.createMany({
+        data: questions.map(({ id }) => ({ questionId: id, categoryId })),
+        skipDuplicates: true,
+      });
+      await linkProductsOfQuestions(tx, questionIds, categoryId);
+      return result.count;
     });
     return { changed: count, category: category.name };
   }
@@ -842,7 +855,7 @@ export class QuestionsService {
           topic: {
             include: {
               system: {
-                include: { product: { select: { id: true, categoryId: true, name: true } } }
+                include: { product: { select: PRODUCT_CATEGORIES_SELECT } }
               }
             }
           }
@@ -851,7 +864,7 @@ export class QuestionsService {
       if (subtopic?.topic?.system) {
         questionCore.systemId = subtopic.topic.systemId;
         questionCore.productId = subtopic.topic.system.productId;
-        questionCore.categoryId = subtopic.topic.system.product?.categoryId ?? null;
+        questionCore.categoryId = questionCategoryId(subtopic.topic.system.product, questionCore.categoryId);
         finalTopicId = subtopic.topicId;
       }
     } else if (finalTopicId) {
@@ -859,14 +872,14 @@ export class QuestionsService {
         where: { id: finalTopicId },
         include: {
           system: {
-            include: { product: { select: { id: true, categoryId: true, name: true } } },
+            include: { product: { select: PRODUCT_CATEGORIES_SELECT } },
           },
         },
       });
       if (topic?.system) {
         questionCore.systemId = topic.systemId;
         questionCore.productId = topic.system.productId;
-        questionCore.categoryId = topic.system.product?.categoryId ?? null;
+        questionCore.categoryId = questionCategoryId(topic.system.product, questionCore.categoryId);
       }
     }
 
@@ -902,6 +915,9 @@ export class QuestionsService {
             categoryId,
           })),
         });
+        for (const categoryId of this.otherCategories(additionalCategoryIds, mainCategoryId)) {
+          await linkProductsOfQuestions(tx, [id], categoryId);
+        }
       } else if (mainCategoryId) {
         // An additional category that has just become the main one is not listed twice.
         await tx.questionCategory.deleteMany({ where: { questionId: id, categoryId: mainCategoryId } });

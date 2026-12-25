@@ -1,3 +1,4 @@
+import { isProductInCategory } from "@/app/utils/product-categories";
 /**
  * Shared metadata auto-match: match parsed document values (category/system/topic)
  * to DB entities (system/topic/subtopic) using fuzzy name matching.
@@ -121,11 +122,7 @@ export async function runAutoMatch(
 
   const productPool =
     matchedCategoryId && products.length > 0
-      ? products.filter(
-          (product: any) =>
-            product.categoryId === matchedCategoryId ||
-            product.category?.id === matchedCategoryId,
-        )
+      ? products.filter((product: any) => isProductInCategory(product, matchedCategoryId))
       : products;
 
   // Match Product → Product (prefer products under matched category)

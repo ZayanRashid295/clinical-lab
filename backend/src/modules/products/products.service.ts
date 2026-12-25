@@ -8,13 +8,21 @@ import { QueryProductSubtypeDto } from "./dto/query-product-subtype.dto";
 import { CreateProductSubtypeDto } from "./dto/create-product-subtype.dto";
 import { UpdateProductSubtypeDto } from "./dto/update-product-subtype.dto";
 
+const PRODUCT_CATEGORIES = {
+  category: { select: { id: true, name: true, slug: true } },
+  additionalCategories: {
+    select: { category: { select: { id: true, name: true, slug: true } } },
+    orderBy: { category: { order: "asc" } },
+  },
+} satisfies Prisma.ProductInclude;
+
 @Injectable()
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
   private get productInclude() {
     return {
-      category: { select: { id: true, name: true, slug: true } },
+      ...PRODUCT_CATEGORIES,
       productSubtypes: true,
       _count: { select: { systems: true, productSubtypes: true } },
     };
@@ -88,7 +96,7 @@ export class ProductsService {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
-        category: { select: { id: true, name: true, slug: true } },
+        ...PRODUCT_CATEGORIES,
         systems: {
           include: { _count: { select: { topics: true } } },
           orderBy: { order: "asc" },
@@ -157,33 +165,81 @@ export class ProductsService {
     });
   }
 
+  private async assertCategoriesExist(categoryIds: Array<string | null | undefined>) {
+    const wanted = [...new Set(categoryIds.filter((id): id is string => Boolean(id)))];
+    if (wanted.length === 0) return;
+    const found = await this.prisma.category.count({ where: { id: { in: wanted } } });
+    if (found !== wanted.length) {
+      throw new BadRequestException("A selected category no longer exists. Refresh the page and select it again.");
+    }
+  }
+
   async create(createProductDto: CreateProductDto) {
-    const { categoryId, ...productData } = createProductDto;
+    const { categoryId, additionalCategoryIds = [], ...productData } = createProductDto;
+    await this.assertCategoriesExist([categoryId, ...additionalCategoryIds]);
+    const further = [...new Set(additionalCategoryIds)].filter((id) => id !== categoryId);
+    if (further.length > 0 && !categoryId) throw new BadRequestException("Choose the main category first.");
     return this.prisma.product.create({
       data: {
         ...productData,
         category: categoryId ? { connect: { id: categoryId } } : undefined,
+        additionalCategories: { create: further.map((id) => ({ category: { connect: { id } } })) },
       },
       include: this.productInclude,
     });
   }
 
   async update(id: string, updateProductDto: UpdateProductDto) {
-    const product = await this.prisma.product.findUnique({ where: { id } });
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: { additionalCategories: { include: { category: { select: { name: true } } } } },
+    });
     if (!product) throw new NotFoundException(`Product with ID ${id} not found`);
 
-    const { categoryId, ...productData } = updateProductDto;
-    return this.prisma.product.update({
-      where: { id },
-      data: {
-        ...productData,
-        category: categoryId !== undefined
-          ? categoryId
-            ? { connect: { id: categoryId } }
-            : { disconnect: true }
-          : undefined,
-      },
-      include: this.productInclude,
+    const { categoryId, additionalCategoryIds, ...productData } = updateProductDto;
+    await this.assertCategoriesExist([categoryId, ...(additionalCategoryIds ?? [])]);
+
+    // Without a category the product and its questions would drop out of the menu and filters.
+    if (categoryId !== undefined && !categoryId && product.categoryId) {
+      throw new BadRequestException("A product must stay in at least one category.");
+    }
+
+    const mainCategoryId = categoryId || product.categoryId;
+    const current = product.additionalCategories.map((link) => link.categoryId);
+    const further = [...new Set(additionalCategoryIds ?? current)].filter((c) => c !== mainCategoryId);
+    const removed = product.additionalCategories.filter(
+      (link) => link.categoryId !== mainCategoryId && !further.includes(link.categoryId),
+    );
+    for (const { categoryId: removedId, category } of removed) {
+      const count = await this.prisma.question.count({
+        where: { productId: id, additionalCategories: { some: { categoryId: removedId } } },
+      });
+      if (count > 0) {
+        throw new ConflictException(
+          `${count} question${count === 1 ? "" : "s"} of this product ${count === 1 ? "is" : "are"} still in ${category.name}. Take them out in Question Inventory first.`,
+        );
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Questions filed mainly under a category the product leaves move to its main
+      // category, so no question is left in a category without its product.
+      const left = [product.categoryId, ...current].filter((c) => c !== mainCategoryId && !(c && further.includes(c)));
+      for (const oldCategoryId of mainCategoryId ? left : []) {
+        const moving = { productId: id, categoryId: oldCategoryId };
+        await tx.questionCategory.deleteMany({ where: { categoryId: mainCategoryId, question: moving } });
+        await tx.question.updateMany({ where: moving, data: { categoryId: mainCategoryId } });
+      }
+      await tx.productCategory.deleteMany({ where: { productId: id, categoryId: { notIn: further } } });
+      await tx.productCategory.createMany({
+        data: further.map((c) => ({ productId: id, categoryId: c })),
+        skipDuplicates: true,
+      });
+      return tx.product.update({
+        where: { id },
+        data: { ...productData, ...(categoryId ? { categoryId } : {}) },
+        include: this.productInclude,
+      });
     });
   }
 

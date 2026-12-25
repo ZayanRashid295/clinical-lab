@@ -12,10 +12,24 @@ import { cn } from '@/shared/utils/cn'
  */
 export const SELECT_EMPTY_VALUE = '__select_empty__' as const
 
+/**
+ * Inside a form, Radix reports a change to "" when the chosen value has no item
+ * yet, such as while the options are still loading. No item can have that value,
+ * so it is never the user's choice and must not clear what is selected.
+ */
 function Select({
+  onValueChange,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />
+  return (
+    <SelectPrimitive.Root
+      data-slot="select"
+      onValueChange={(value) => {
+        if (value !== '') onValueChange?.(value)
+      }}
+      {...props}
+    />
+  )
 }
 
 function SelectGroup({

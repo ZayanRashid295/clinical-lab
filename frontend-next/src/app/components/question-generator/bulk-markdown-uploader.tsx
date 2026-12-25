@@ -1,5 +1,6 @@
 "use client"
 
+import { isProductInCategory } from "@/app/utils/product-categories"
 import type React from "react"
 import { useState, useRef, useMemo, useEffect } from "react"
 import { Card } from "@/shared/ui/card"
@@ -427,9 +428,8 @@ export default function BulkMarkdownUploader({
         const selectedCategoryId = meta.categoryId
         const systemProductId = s.productId || s.product?.id
         const systemProduct = products.find((p: any) => p.id === systemProductId)
-        const systemCategoryId = systemProduct?.categoryId
         if (selectedProductId && systemProductId !== selectedProductId) return false
-        if (selectedCategoryId && !selectedProductId && systemCategoryId && systemCategoryId !== selectedCategoryId) return false
+        if (selectedCategoryId && !selectedProductId && systemProduct?.categoryId && !isProductInCategory(systemProduct, selectedCategoryId)) return false
         return true
       })
 
@@ -1763,7 +1763,7 @@ export default function BulkMarkdownUploader({
                                   updateQuestionMetadata(result.fileName, {
                                     productId,
                                     categoryId: productId
-                                      ? (selected?.categoryId || metadata.categoryId || "")
+                                      ? (selected && metadata.categoryId && isProductInCategory(selected, metadata.categoryId) ? metadata.categoryId : selected?.categoryId || metadata.categoryId || "")
                                       : metadata.categoryId || "",
                                     productName: selected?.name || undefined
                                   })
@@ -1776,7 +1776,7 @@ export default function BulkMarkdownUploader({
                                   .filter((p: any) => {
                                     const selectedCategoryId = metadata.categoryId
                                     if (!selectedCategoryId) return true
-                                    return p.categoryId === selectedCategoryId
+                                    return isProductInCategory(p, selectedCategoryId)
                                   })
                                   .map((p: any) => (
                                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -1928,10 +1928,9 @@ export default function BulkMarkdownUploader({
                                       const selectedProductId = metadata.productId
                                       const systemProductId = c.productId || c.product?.id
                                       const systemProduct = products.find((p: any) => p.id === systemProductId)
-                                      const systemCategoryId = systemProduct?.categoryId
 
                                       if (selectedProductId && systemProductId !== selectedProductId) return false
-                                      if (selectedCategoryId && !selectedProductId && systemCategoryId && systemCategoryId !== selectedCategoryId) return false
+                                      if (selectedCategoryId && !selectedProductId && systemProduct?.categoryId && !isProductInCategory(systemProduct, selectedCategoryId)) return false
                                       return true
                                     })
                                     .map((c) => (

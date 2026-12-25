@@ -972,7 +972,7 @@ export default function QuestionEditor({
     const name = productEditName.trim()
     if (!productId || !name) return
     try {
-      await productsService.updateProduct(productId, { name, categoryId: metadata.categoryId || undefined })
+      await productsService.updateProduct(productId, { name })
       const list: any = await productsService.getProducts({ status: "ACTIVE" })
       const data = Array.isArray(list) ? list : (list as any)?.data || []
       setProducts(data)

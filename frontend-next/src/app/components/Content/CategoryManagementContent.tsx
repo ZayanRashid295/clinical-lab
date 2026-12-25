@@ -75,6 +75,11 @@ export default function CategoryManagementContent() {
   const handleView = (item: Category) => {
     setSelectedCategory(item);
     setViewModalOpen(true);
+    // The list only has counts; the details also name the products.
+    categoriesService
+      .getCategory(item.id)
+      .then((category) => setSelectedCategory((open) => (open?.id === category.id ? category : open)))
+      .catch((error) => console.error("Could not load category details:", error));
   };
 
   const handleEdit = (item: Category) => {

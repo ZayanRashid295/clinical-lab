@@ -10,20 +10,14 @@ import {
 import {
   Product,
   CreateProductDto,
+  UpdateProductDto,
 } from "../../types/product";
 import { ProductsService } from "../../services/products/products.service";
 import { CategoriesService } from "../../services/categories/categories.service";
 import { Category } from "../../types/category";
 import { CreateResponse } from "../../services/base/api-types";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  SELECT_EMPTY_VALUE,
-} from "@/shared/ui/select";
+import { productCategories } from "@/app/utils/product-categories";
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -44,9 +38,11 @@ export default function ProductFormModal({
     name: "",
     description: "",
     isActive: true,
-    categoryId: "",
   });
-  const [categories, setCategories] = useState<Category[]>([]);
+  /** Ticked categories. The first one is the main category. */
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -57,31 +53,27 @@ export default function ProductFormModal({
 
   useEffect(() => {
     if (isOpen) {
-      // Load categories
-      categoriesService.getCategories({ status: "ACTIVE", listAll: true })
-        .then((response) => {
-          if (Array.isArray(response)) {
-            setCategories(response);
-          } else {
-            setCategories(response.data || []);
-          }
-        })
-        .catch(() => setCategories([]));
+      setCategories(null);
+      setCategoriesFailed(false);
+      categoriesService
+        .getCategories({ listAll: true })
+        .then((response) => setCategories(Array.isArray(response) ? response : response.data || []))
+        .catch(() => setCategoriesFailed(true));
 
       if (isCreateMode) {
         setFormData({
           name: "",
           description: "",
           isActive: true,
-          categoryId: "",
         });
+        setCategoryIds([]);
       } else if (product) {
         setFormData({
           name: product.name,
           description: product.description || "",
           isActive: product.isActive,
-          categoryId: (product as any).categoryId || "",
         });
+        setCategoryIds(productCategories(product).map((category) => category.id));
       }
       setError(null);
       setSuccess(false);
@@ -125,6 +117,9 @@ export default function ProductFormModal({
     if (!formData.name.trim()) {
       return "Product name is required";
     }
+    if (categoryIds.length === 0) {
+      return "Choose at least one category";
+    }
     return null;
   };
 
@@ -141,13 +136,15 @@ export default function ProductFormModal({
     setError(null);
     setSuccess(false);
 
+    const [categoryId, ...additionalCategoryIds] = categoryIds;
     try {
       if (isCreateMode) {
-        const createData: any = {
+        const createData: CreateProductDto = {
           name: formData.name,
           description: formData.description,
           isActive: formData.isActive,
-          categoryId: formData.categoryId || undefined,
+          categoryId,
+          additionalCategoryIds,
         };
         const response = await productsService.createProduct(createData);
         setSuccess(true);
@@ -169,11 +166,12 @@ export default function ProductFormModal({
           }
         }, 1000);
       } else if (product) {
-        const updateData: any = {
+        const updateData: UpdateProductDto = {
           name: formData.name,
           description: formData.description,
           isActive: formData.isActive,
-          categoryId: formData.categoryId === "" ? null : formData.categoryId,
+          categoryId,
+          additionalCategoryIds,
         };
         const response = await productsService.updateProduct(
           product.id,
@@ -274,35 +272,53 @@ export default function ProductFormModal({
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Category
-              </label>
-              <Select
-                value={formData.categoryId || SELECT_EMPTY_VALUE}
-                onValueChange={(v) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    categoryId: v === SELECT_EMPTY_VALUE ? "" : v,
-                  }))
-                }
-              >
-                <SelectTrigger className="h-10 w-full border-gray-300 focus:ring-2 focus:ring-blue-500">
-                  <SelectValue placeholder="No Category / Unassigned" />
-                </SelectTrigger>
-                <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)]">
-                  <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
-                    No Category / Unassigned
-                  </SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.icon ? `${cat.icon} ` : ""}
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <fieldset>
+              <legend className="block text-sm font-medium text-gray-700 mb-1">
+                Categories *
+              </legend>
+              <p className="mb-2 text-sm text-gray-500">
+                The product appears in the website menu under every active category you tick.
+              </p>
+              {categoriesFailed ? (
+                <p className="text-sm text-red-600">
+                  Categories could not be loaded. Close this window and open it again.
+                </p>
+              ) : categories === null ? (
+                <p className="text-sm text-gray-500">Loading categories...</p>
+              ) : (
+                <div className="rounded-md border border-gray-300 px-3 py-2">
+                  {categories
+                    .filter((category) => category.isActive || categoryIds.includes(category.id))
+                    .map((category) => (
+                      <label
+                        key={category.id}
+                        className="flex cursor-pointer items-center gap-2 py-1 text-sm text-gray-700"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={categoryIds.includes(category.id)}
+                          onChange={(e) =>
+                            setCategoryIds((prev) =>
+                              e.target.checked
+                                ? [...prev, category.id]
+                                : prev.filter((id) => id !== category.id),
+                            )
+                          }
+                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
+                        {category.icon ? `${category.icon} ` : ""}
+                        {category.name}
+                        {categoryIds[0] === category.id && categoryIds.length > 1 ? (
+                          <span className="text-xs text-gray-500">Main</span>
+                        ) : null}
+                        {category.isActive ? null : (
+                          <span className="text-xs text-gray-500">Inactive</span>
+                        )}
+                      </label>
+                    ))}
+                </div>
+              )}
+            </fieldset>
 
 
             <div className="flex items-center">
@@ -329,7 +345,7 @@ export default function ProductFormModal({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || categories === null}
               className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
             >
               {loading ? (

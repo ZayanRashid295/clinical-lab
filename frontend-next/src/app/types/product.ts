@@ -10,6 +10,8 @@ export interface Product {
     name: string;
     slug: string;
   };
+  /** Categories the product belongs to besides `category`. */
+  additionalCategories?: Array<{ category: { id: string; name: string; slug: string } }>;
   order?: number;
   isActive: boolean;
   createdAt: string;
@@ -88,13 +90,15 @@ export interface CreateProductDto {
   description?: string;
   isActive?: boolean;
   categoryId?: string;
+  additionalCategoryIds?: string[];
 }
 
 export interface UpdateProductDto {
   name?: string;
   description?: string;
   isActive?: boolean;
-  categoryId?: string | null;
+  categoryId?: string;
+  additionalCategoryIds?: string[];
 }
 
 export interface CreateProductSubtypeDto {

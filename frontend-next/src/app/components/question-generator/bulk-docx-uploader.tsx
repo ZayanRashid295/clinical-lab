@@ -1,5 +1,6 @@
 "use client";
 
+import { isProductInCategory } from "@/app/utils/product-categories";
 import type React from "react";
 import { useState, useRef, useMemo, useEffect } from "react";
 import { Card } from "@/shared/ui/card";
@@ -1548,7 +1549,7 @@ export default function BulkDocxUploader({
                                 updateQuestionMetadata(result.fileName, {
                                   productId,
                                   categoryId: productId
-                                    ? (selected?.categoryId || fileMeta?.categoryId || "")
+                                    ? (selected && fileMeta?.categoryId && isProductInCategory(selected, fileMeta?.categoryId) ? fileMeta?.categoryId : selected?.categoryId || fileMeta?.categoryId || "")
                                     : fileMeta?.categoryId || "",
                                   productName: selected?.name ?? (productId ? fileMeta?.productName : undefined),
                                 });
@@ -1559,7 +1560,7 @@ export default function BulkDocxUploader({
                                 .filter((p: any) => {
                                   const selectedCategoryId = fileMeta?.categoryId;
                                   if (!selectedCategoryId) return true;
-                                  return p.categoryId === selectedCategoryId;
+                                  return isProductInCategory(p, selectedCategoryId);
                                 })
                                 .map((p: any) => (
                                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -1685,10 +1686,9 @@ export default function BulkDocxUploader({
                                   const selectedProductId = questionMetadata[result.fileName]?.productId;
                                   const systemProductId = c.productId || c.product?.id;
                                   const systemProduct = products.find((p: any) => p.id === systemProductId);
-                                  const systemCategoryId = systemProduct?.categoryId;
 
                                   if (selectedProductId && systemProductId !== selectedProductId) return false;
-                                  if (selectedCategoryId && !selectedProductId && systemCategoryId && systemCategoryId !== selectedCategoryId) return false;
+                                  if (selectedCategoryId && !selectedProductId && systemProduct?.categoryId && !isProductInCategory(systemProduct, selectedCategoryId)) return false;
                                   return true;
                                 })
                                 .map((c) => (

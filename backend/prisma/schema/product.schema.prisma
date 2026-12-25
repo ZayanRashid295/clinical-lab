@@ -16,6 +16,7 @@ model Category {
   products  Product[]
   questions Question[]
   additionalQuestions QuestionCategory[]
+  additionalProducts  ProductCategory[]
 
   @@map("categories")
 }
@@ -33,10 +34,27 @@ model Product {
   // Relations
   category        Category?        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   systems         System[]
+  /// Further categories this product belongs to, besides `category`.
+  additionalCategories ProductCategory[]
   productSubtypes ProductSubtype[]
   questions       Question[]
 
   @@map("products")
+}
+
+/// A product in a category other than its main one. Its systems, topics and
+/// questions are shared; nothing is copied.
+model ProductCategory {
+  productId  String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+  @@map("product_categories")
 }
 
 model System {

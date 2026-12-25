@@ -6,6 +6,7 @@ import {
   FilterConfig,
   StatsConfig,
 } from "../../../shared/components/DataTable/types";
+import { productCategories } from "../../utils/product-categories";
 import { Product, ProductFilters } from "../../types/product";
 
 const productColumns: ColumnConfig<Product>[] = [
@@ -30,6 +31,19 @@ const productColumns: ColumnConfig<Product>[] = [
         </div>
       </div>
     ),
+  },
+  {
+    key: "category",
+    label: "Categories",
+    sortable: false,
+    render: (_value, row) => {
+      const names = productCategories(row).map((category) => category.name);
+      return (
+        <span className={`text-sm ${names.length > 0 ? "text-gray-900" : "text-red-600"}`}>
+          {names.join(", ") || "Not in any category"}
+        </span>
+      );
+    },
   },
   {
     key: "productSubtypes",
