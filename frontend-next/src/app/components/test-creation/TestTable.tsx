@@ -24,6 +24,7 @@ interface Test {
   questionCount: number;
   /** Questions with a saved answer. Optional for older callers. */
   answeredCount?: number;
+  type?: string;
   /** Set once the student has finished the test. */
   completedAt?: string | null;
 }

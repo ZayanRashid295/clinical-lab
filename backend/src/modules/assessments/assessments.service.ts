@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { buildSelectionWhere } from "../../common/utils/question-selection.util";
 import { CreateQuestionPaperDto } from "./dto/create-question-paper.dto";
@@ -11,13 +11,32 @@ import { SubmitAssessmentDto } from "./dto/submit-assessment.dto";
 import { QueryQuestionPaperDto } from "./dto/query-question-paper.dto";
 import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-question.dto";
 import { AchievementsService } from "../achievements/achievements.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
+
+/** Answers sent just before time ran out may arrive a little late. */
+const LATE_ANSWER_GRACE_MS = 60_000;
+
+/** When a mock exam's time runs out; null for every other test. */
+function mockExamDeadline(paper: {
+  type: string;
+  timeLimit: number | null;
+  createdAt: Date;
+}): Date | null {
+  if (paper.type !== "mock" || !paper.timeLimit) return null;
+  return new Date(paper.createdAt.getTime() + paper.timeLimit * 60_000);
+}
+
+function isPastDeadline(deadline: Date | null): boolean {
+  return !!deadline && Date.now() > deadline.getTime() + LATE_ANSWER_GRACE_MS;
+}
 
 @Injectable()
 export class AssessmentsService {
   constructor(
     private prisma: PrismaService,
-    private achievements: AchievementsService
+    private achievements: AchievementsService,
+    private notifications: NotificationsService
   ) {}
 
   // ========== QUESTION PAPERS ==========
@@ -243,7 +262,16 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
-    return questionPaper;
+    // Worked out here so the countdown does not depend on the student's clock.
+    const deadline = questionPaper.completedAt
+      ? null
+      : mockExamDeadline(questionPaper);
+    return {
+      ...questionPaper,
+      remainingSeconds: deadline
+        ? Math.max(0, Math.round((deadline.getTime() - Date.now()) / 1000))
+        : null,
+    };
   }
 
   async getQuestionPaperQuestions(id: string) {
@@ -335,9 +363,16 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
+    const data = { ...updateQuestionPaperDto };
+    if (questionPaper.type === "mock") {
+      // The exam sets its own time limit.
+      delete data.type;
+      delete data.timeLimit;
+    }
+
     return this.prisma.questionPaper.update({
       where: { id },
-      data: updateQuestionPaperDto,
+      data,
       include: {
         user: {
           select: {
@@ -383,6 +418,10 @@ export class AssessmentsService {
 
     if (!questionPaper) {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
+    }
+
+    if (questionPaper.type === "mock") {
+      throw new ForbiddenException("A mock exam can't be restarted. Start a new attempt instead.");
     }
 
     // Reset any existing answers for this user
@@ -431,7 +470,9 @@ export class AssessmentsService {
     }
 
     // Process each answer. A finished test keeps the answers it was finished with.
-    const answers = questionPaper.completedAt ? [] : submitAssessmentDto.answers;
+    const deadline = mockExamDeadline(questionPaper);
+    const closed = !!questionPaper.completedAt || isPastDeadline(deadline);
+    const answers = closed ? [] : submitAssessmentDto.answers;
     for (const answer of answers) {
       const questionPaperQuestion =
         await this.prisma.questionPaperQuestion.findUnique({
@@ -478,11 +519,23 @@ export class AssessmentsService {
     const score =
       totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
 
-    if (totalQuestions > 0 && !questionPaper.completedAt) {
-      await this.prisma.questionPaper.update({
-        where: { id },
-        data: { completedAt: new Date() },
-      });
+    if (totalQuestions > 0) {
+      const now = new Date();
+      const completedAt =
+        questionPaper.completedAt ?? (deadline && deadline < now ? deadline : now);
+      if (!questionPaper.completedAt) {
+        await this.prisma.questionPaper.update({
+          where: { id },
+          data: { completedAt },
+        });
+      }
+      if (questionPaper.type === "mock") {
+        await this.recordMockExamResult(questionPaper, completedAt, {
+          totalQuestions,
+          correctAnswers,
+          scorePercent: Math.round(score),
+        });
+      }
     }
 
     if (userId) {
@@ -516,6 +569,55 @@ export class AssessmentsService {
       },
       submittedAt: new Date(),
     };
+  }
+
+  /** Copies the result of a finished mock exam to the attempt shown in "My history". */
+  private async recordMockExamResult(
+    paper: { id: string; userId: string; createdAt: Date; timeLimit: number | null },
+    completedAt: Date,
+    result: { totalQuestions: number; correctAnswers: number; scorePercent: number }
+  ) {
+    const { count } = await this.prisma.mockExamAttempt.updateMany({
+      where: { questionPaperId: paper.id, status: "IN_PROGRESS" },
+      data: {
+        status: "COMPLETED",
+        completedAt,
+        ...result,
+        timeSpentSeconds: Math.min(
+          Math.max(0, Math.round((completedAt.getTime() - paper.createdAt.getTime()) / 1000)),
+          (paper.timeLimit ?? Infinity) * 60
+        ),
+      },
+    });
+    if (count === 0) return;
+
+    void this.notifications.emit({
+      userId: paper.userId,
+      type: "MOCK_EXAM_RESULT",
+      title: "Mock exam completed",
+      message: `You scored ${result.scorePercent}% (${result.correctAnswers}/${result.totalQuestions}).`,
+      data: { questionPaperId: paper.id },
+    });
+    void this.achievements
+      .recordActivity(paper.userId, "MOCK_EXAMS_COMPLETED" as any, 0)
+      .catch(() => undefined);
+  }
+
+  /** Finishes the user's mock exams whose time ran out while they were away. */
+  async finishOverdueMockExams(userId: string) {
+    const attempts = await this.prisma.mockExamAttempt.findMany({
+      where: { userId, status: "IN_PROGRESS", questionPaperId: { not: null } },
+      select: { questionPaperId: true },
+    });
+    if (attempts.length === 0) return;
+    const papers = await this.prisma.questionPaper.findMany({
+      where: { userId, id: { in: attempts.map((a) => a.questionPaperId!) } },
+      select: { id: true, type: true, timeLimit: true, createdAt: true, completedAt: true },
+    });
+    for (const paper of papers) {
+      if (!paper.completedAt && !isPastDeadline(mockExamDeadline(paper))) continue;
+      await this.submitAssessment(paper.id, { userId, answers: [] }, userId);
+    }
   }
 
   /** Compact audit snapshot for activity logs and admin review. */
@@ -994,7 +1096,15 @@ export class AssessmentsService {
       await this.prisma.questionPaperQuestion.findUnique({
         where: { id: questionPaperQuestionId },
         include: {
-          questionPaper: { select: { userId: true, completedAt: true } },
+          questionPaper: {
+            select: {
+              userId: true,
+              completedAt: true,
+              type: true,
+              timeLimit: true,
+              createdAt: true,
+            },
+          },
         },
       });
 
@@ -1011,7 +1121,8 @@ export class AssessmentsService {
       updateData.markedForReview = updateQuestionPaperQuestionDto.markedForReview;
     }
     // A finished test keeps its answers and score; marking for review still works.
-    if (questionPaperQuestion.questionPaper.completedAt) {
+    const paper = questionPaperQuestion.questionPaper;
+    if (paper.completedAt || isPastDeadline(mockExamDeadline(paper))) {
       delete updateData.userAnswer;
       delete updateData.isCorrect;
       delete updateData.timeSpent;

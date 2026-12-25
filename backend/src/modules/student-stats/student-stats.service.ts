@@ -64,7 +64,8 @@ export class StudentStatsService {
         (q) => q.isCorrect === true
       ).length;
       const isCompleted =
-        total > 0 && (p.completedAt !== null || answered === total);
+        total > 0 &&
+        (p.completedAt !== null || (p.type !== "mock" && answered === total));
       const isInProgress = !isCompleted && answered > 0;
       return {
         id: p.id,

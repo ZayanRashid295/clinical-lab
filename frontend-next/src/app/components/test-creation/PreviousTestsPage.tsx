@@ -33,6 +33,7 @@ interface TestData {
   systems: string;
   questionCount: number;
   answeredCount: number;
+  type?: string;
   completedAt?: string | null;
 }
 
@@ -114,6 +115,7 @@ async function loadTestDetails(paper: any): Promise<TestData> {
     systems: Array.from(systemsSet).join(", ") || "Multiple",
     questionCount: totalQuestions,
     answeredCount,
+    type: paper.type,
     completedAt: paper.completedAt,
   };
 }

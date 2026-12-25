@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Card } from "@/shared/ui/card"
 import { Button } from "@/shared/ui/button"
@@ -23,6 +23,7 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
 import { authService } from "@/shared/services/auth.service"
 import { savedAnswerIndex } from "@/app/utils/saved-answer"
+import { ExamCountdown } from "./exam-countdown"
 import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
@@ -65,6 +66,10 @@ export default function StudentQuestionView() {
   const [error, setError] = useState<string | null>(null)
   const [showEndTestDialog, setShowEndTestDialog] = useState(false)
   const [isEndingTest, setIsEndingTest] = useState(false)
+  /** Mock exam: no feedback until it is finished, and answers can be changed. */
+  const [isMockExam, setIsMockExam] = useState(false)
+  const [examEndsAt, setExamEndsAt] = useState<number | null>(null)
+  const timeUpHandled = useRef(false)
   const [accessBlocked, setAccessBlocked] = useState(false)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [markedQuestions, setMarkedQuestions] = useState<Set<string>>(new Set())
@@ -514,6 +519,17 @@ export default function StudentQuestionView() {
         if (paper?.completedAt) {
           router.replace(`/test-results/${questionPaperIdParam}`)
           return
+        }
+        if (paper?.type === "mock") {
+          if (paper.remainingSeconds === 0) {
+            // Time ran out while the student was away: score what was saved.
+            await questionPapersService.submitAssessment(questionPaperIdParam, { userId: paper.userId, answers: [] })
+            toast({ title: "Time is up", description: "This exam has ended. Your saved answers were scored." })
+            router.replace(`/test-results/${questionPaperIdParam}`)
+            return
+          }
+          setIsMockExam(true)
+          setExamEndsAt(paper.remainingSeconds ? Date.now() + paper.remainingSeconds * 1000 : null)
         }
         
         // Handle paginated response
@@ -1077,7 +1093,7 @@ export default function StudentQuestionView() {
   }
 
   const handleSelectAnswer = (option: string) => {
-    if (!answered) {
+    if (!answered || isMockExam) {
       setSelectedAnswer(option)
       setAnswered(true)
       // Save answer
@@ -1645,6 +1661,8 @@ export default function StudentQuestionView() {
       // Prompt upgrade when test ends without full qbank access
       if (!hasQbankAccess) {
         openUpgrade()
+      } else if (isMockExam) {
+        router.push(finish ? `/test-results/${questionPaperId}` : "/mock-exams")
       } else {
         router.push("/previous-tests")
       }
@@ -1659,6 +1677,13 @@ export default function StudentQuestionView() {
       setIsEndingTest(false)
       setShowEndTestDialog(false)
     }
+  }
+
+  const handleTimeUp = () => {
+    if (timeUpHandled.current || isEndingTest) return
+    timeUpHandled.current = true
+    toast({ title: "Time is up", description: "Your exam is being scored." })
+    void handleEndTest(true)
   }
 
   if (accessBlocked) {
@@ -1728,6 +1753,8 @@ export default function StudentQuestionView() {
   const isCorrect = selectedAnswer === correctOption?.value
   const correctAnswerLabel = correctOption?.label
   const correctAnswerText = correctOption?.text
+  /** Right or wrong and the explanation stay hidden during a mock exam. */
+  const showAnswer = answered && !isMockExam
   const unansweredCount = questions.filter((q) => !answers[q.id]).length
 
 
@@ -1786,7 +1813,8 @@ export default function StudentQuestionView() {
                 {loading ? "⏳ Loading..." : "↻ Refresh"}
               </button>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
+              {examEndsAt !== null && <ExamCountdown endsAt={examEndsAt} onTimeUp={handleTimeUp} />}
               <button
                 onClick={handlePrevious}
                 disabled={currentQuestionIndex === 0}
@@ -1807,7 +1835,7 @@ export default function StudentQuestionView() {
                 size="lg"
                 className="whitespace-nowrap font-semibold shadow-lg hover:shadow-xl transition-all text-white bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
               >
-                End Test
+                {isMockExam ? "End Exam" : "End Test"}
               </Button>
             </div>
           </div>
@@ -1819,15 +1847,16 @@ export default function StudentQuestionView() {
         <AlertDialogContent className="bg-card dark:bg-gray-800 border-border dark:border-gray-700">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-orange-600 dark:text-orange-400">
-              End Test
+              {isMockExam ? "End Exam" : "End Test"}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-foreground dark:text-gray-300">
               {unansweredCount > 0
                 ? `${unansweredCount} of ${questions.length} questions ${unansweredCount === 1 ? "has" : "have"} no answer.`
                 : "You have answered every question."}
               <span className="text-sm text-muted-foreground dark:text-gray-400 mt-2 block">
-                Finish the test to get your score. Skipped questions count as wrong, and you can&apos;t change your
-                answers afterwards. Or save it and resume later from Previous Tests.
+                {isMockExam
+                  ? "Finish the exam to get your score and the explanations. Skipped questions count as wrong, and you can't change your answers afterwards."
+                  : "Finish the test to get your score. Skipped questions count as wrong, and you can't change your answers afterwards. Or save it and resume later from Previous Tests."}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1835,21 +1864,23 @@ export default function StudentQuestionView() {
             <AlertDialogCancel disabled={isEndingTest} className="dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 dark:hover:text-gray-100">
               Keep working
             </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => void handleEndTest(false)}
-              disabled={isEndingTest}
-              className="border border-border bg-transparent text-foreground hover:bg-secondary/20 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-              data-testid="button-save-for-later"
-            >
-              Save for later
-            </AlertDialogAction>
+            {!isMockExam && (
+              <AlertDialogAction
+                onClick={() => void handleEndTest(false)}
+                disabled={isEndingTest}
+                className="border border-border bg-transparent text-foreground hover:bg-secondary/20 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                data-testid="button-save-for-later"
+              >
+                Save for later
+              </AlertDialogAction>
+            )}
             <AlertDialogAction
               onClick={() => void handleEndTest(true)}
               disabled={isEndingTest}
               data-testid="button-finish-test"
               className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white"
             >
-              {isEndingTest ? "Saving..." : "Finish test"}
+              {isEndingTest ? "Saving..." : isMockExam ? "Finish exam" : "Finish test"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1869,13 +1900,14 @@ export default function StudentQuestionView() {
                   <QuestionPanel
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
-                    answered={answered}
+                    answered={showAnswer}
+                    examMode={isMockExam}
                     onSelectAnswer={handleSelectAnswer}
                   />
                 </div>
                 
                 {/* Feedback Box - Inside scrollable area, moved up */}
-                {answered && (
+                {showAnswer && (
                   <div className="animate-slide-in-up">
                     <div
                       className={`p-3 rounded-xl border-l-4 backdrop-blur-sm shadow-md transition-all ${
@@ -1909,7 +1941,7 @@ export default function StudentQuestionView() {
 
           {/* Right column - Explanation */}
           <div className="lg:col-span-3 flex flex-col overflow-hidden min-h-0">
-            {answered ? (
+            {showAnswer ? (
               <div className="flex-1 min-h-0 pr-2">
                 <ExplanationPanel
                   correct={isCorrect}
@@ -1939,7 +1971,11 @@ export default function StudentQuestionView() {
                       </svg>
                     </div>
                     <p className="text-sm text-foreground/70 dark:text-gray-300 font-semibold tracking-wide">
-                      Select an answer to unlock the detailed explanation
+                      {!isMockExam
+                        ? "Select an answer to unlock the detailed explanation"
+                        : answered
+                          ? "Answer saved. You can change it until you finish the exam."
+                          : "Choose an answer. Explanations open when you finish the exam."}
                     </p>
                   </div>
                 </Card>

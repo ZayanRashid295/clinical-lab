@@ -39,6 +39,7 @@ interface TestSummary {
   score: number;
   questionCount: number;
   answeredCount: number;
+  type?: string;
   completedAt?: string | null;
   date: Date;
   dateLabel: string;
@@ -230,6 +231,7 @@ export default function PerformanceDashboardPage() {
               score,
               questionCount: totalQuestions,
               answeredCount,
+              type: paper.type,
               completedAt: paper.completedAt,
               date: created,
               dateLabel: created.toLocaleDateString(undefined, {

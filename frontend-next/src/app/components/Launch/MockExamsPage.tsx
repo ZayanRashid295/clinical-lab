@@ -28,6 +28,7 @@ import {
 } from "@/app/services/launch";
 import { useToast } from "@/shared/ui/use-toast";
 import { toastApiError } from "@/app/services/base/api-http-error";
+import { mockExamUrl } from "@/app/utils/test-completion";
 import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
@@ -55,10 +56,12 @@ export default function MockExamsPage() {
   const [exams, setExams] = useState<MockExam[]>([]);
   const [attempts, setAttempts] = useState<MockExamAttempt[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [e, a] = await Promise.all([
         mockExamsService.list(),
@@ -69,6 +72,7 @@ export default function MockExamsPage() {
     } catch {
       setExams([]);
       setAttempts([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -84,9 +88,7 @@ export default function MockExamsPage() {
     setStarting(exam.id);
     try {
       const { questionPaperId } = await mockExamsService.start(exam.id);
-      router.push(
-        `/question-generator/student?questionPaperId=${questionPaperId}&mode=tutor&tutor=true&limit=${exam.totalQuestions}&from=mock-exam`
-      );
+      router.push(mockExamUrl(questionPaperId));
     } catch (e) {
       if (handleSubscriptionError(e, "Mock Exams")) return;
       toastApiError(toast, e, "Couldn’t start exam");
@@ -103,7 +105,7 @@ export default function MockExamsPage() {
             Mock Exams
           </h1>
           <p className="mt-1 text-sm text-[color:var(--app-muted)]">
-            Full-length timed exams that feel like the real thing, with your past attempts.
+            Timed exams. The clock starts when you press Start exam, and explanations open when you finish.
           </p>
         </div>
         <div
@@ -138,6 +140,15 @@ export default function MockExamsPage() {
         <div className="flex items-center justify-center p-12 text-muted-foreground">
           <Loader2 className="animate-spin mr-2" /> Loading…
         </div>
+      ) : loadFailed ? (
+        <Card className={cn(APP_GLASS_CARD)} role="alert">
+          <CardContent className="p-12 text-center text-sm text-[color:var(--app-muted)]">
+            <p>Mock exams could not be loaded. Check your connection and try again.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void load()}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
       ) : tab === "available" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {exams.length === 0 ? (
@@ -229,9 +240,12 @@ export default function MockExamsPage() {
                     <p className="text-xs text-muted-foreground">
                       {new Date(a.startedAt).toLocaleString()}
                     </p>
-                    <Progress value={a.scorePercent} className="h-1.5 mt-2 max-w-md" />
+                    {a.status === "COMPLETED" && (
+                      <Progress value={a.scorePercent} className="h-1.5 mt-2 max-w-md" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    {a.status === "COMPLETED" && (<>
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">Score</p>
                       <p className="font-bold text-lg">
@@ -249,9 +263,12 @@ export default function MockExamsPage() {
                       <p className="text-xs text-muted-foreground">Time</p>
                       <p className="font-bold text-lg flex items-center gap-1">
                         <Clock className="h-4 w-4 text-rose-600" />
-                        {Math.floor(a.timeSpentSeconds / 60)}m
+                        {a.timeSpentSeconds < 60
+                          ? `${a.timeSpentSeconds}s`
+                          : `${Math.floor(a.timeSpentSeconds / 60)}m`}
                       </p>
                     </div>
+                    </>)}
                     <Badge
                       className={
                         a.status === "COMPLETED"
@@ -261,8 +278,23 @@ export default function MockExamsPage() {
                             : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
                       }
                     >
-                      {a.status.replace("_", " ")}
+                      {titleCase(a.status.replace("_", " "))}
                     </Badge>
+                    {a.questionPaperId && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void router.push(
+                            a.status === "IN_PROGRESS"
+                              ? mockExamUrl(a.questionPaperId!)
+                              : `/test-results/${a.questionPaperId}`
+                          )
+                        }
+                      >
+                        {a.status === "IN_PROGRESS" ? "Resume" : "Results"}
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

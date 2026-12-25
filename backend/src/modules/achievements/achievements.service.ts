@@ -501,6 +501,7 @@ export class AchievementsService {
     const papers = await this.prisma.questionPaper.findMany({
       where: { userId },
       select: {
+        type: true,
         completedAt: true,
         questionPaperQuestions: {
           select: { userAnswer: true },
@@ -515,7 +516,8 @@ export class AchievementsService {
         (q) =>
           q.userAnswer != null && String(q.userAnswer).trim().length > 0
       ).length;
-      if (answered === qs.length || (p.completedAt && answered > 0)) n++;
+      const inFull = p.type !== "mock" && answered === qs.length;
+      if (inFull || (p.completedAt && answered > 0)) n++;
     }
     return n;
   }

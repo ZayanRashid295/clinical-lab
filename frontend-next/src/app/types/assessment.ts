@@ -11,6 +11,8 @@ export interface QuestionPaper {
   isActive: boolean;
   /** When the student finished the test; skipped questions then count as wrong. */
   completedAt?: string | null;
+  /** Time left in an open mock exam; null for every other test. */
+  remainingSeconds?: number | null;
   createdAt: string;
   updatedAt: string;
   user?: {

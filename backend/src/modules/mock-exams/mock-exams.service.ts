@@ -6,7 +6,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
-import { AchievementsService } from "../achievements/achievements.service";
+import { AssessmentsService } from "../assessments/assessments.service";
 import { BillingSubscriptionsService } from "../billing/subscriptions/billing-subscriptions.service";
 import {
   CreateMockExamDto,
@@ -19,7 +19,7 @@ export class MockExamsService {
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
-    private achievements: AchievementsService,
+    private assessments: AssessmentsService,
     private billingService: BillingSubscriptionsService
   ) {}
 
@@ -112,7 +112,7 @@ export class MockExamsService {
     }
 
     // Pull a random pool of questions matching configured filters
-    const where: any = {};
+    const where: any = { isActive: true };
     const systemIds = (exam.systemIds as string[] | null) ?? [];
     const topicIds = (exam.topicIds as string[] | null) ?? [];
     if (systemIds?.length) where.systemId = { in: systemIds };
@@ -121,17 +121,7 @@ export class MockExamsService {
     const candidates = await this.prisma.question.findMany({
       where,
       select: { id: true },
-      take: Math.max(exam.totalQuestions * 4, exam.totalQuestions),
     });
-
-    if (candidates.length === 0) {
-      // Fallback: any question
-      const fallback = await this.prisma.question.findMany({
-        select: { id: true },
-        take: exam.totalQuestions * 2,
-      });
-      candidates.push(...fallback);
-    }
 
     if (candidates.length === 0) {
       throw new NotFoundException(
@@ -190,81 +180,21 @@ export class MockExamsService {
       throw new ForbiddenException("Attempt already completed");
     }
 
-    // Persist answers via question paper questions; correctness is computed
-    // by matching the user's answer against the question's correct choice text.
-    let correct = 0;
-    let totalTime = 0;
-    for (const a of dto.answers) {
-      const qpq = await this.prisma.questionPaperQuestion.findUnique({
-        where: { id: a.questionPaperQuestionId },
-        include: { question: { include: { choices: true } } },
-      });
-      if (!qpq) continue;
-      const correctChoice = qpq.question.choices.find((c) => c.isCorrect);
-      const isCorrect =
-        !!a.userAnswer && !!correctChoice && a.userAnswer === correctChoice.text;
-      if (isCorrect) correct++;
-      totalTime += a.timeSpent ?? 0;
-      await this.prisma.questionPaperQuestion.update({
-        where: { id: qpq.id },
-        data: {
-          userAnswer: a.userAnswer,
-          isCorrect,
-          timeSpent: a.timeSpent ?? null,
-          markedForReview: a.markedForReview ?? false,
-        },
-      });
+    if (!attempt.questionPaperId) {
+      throw new NotFoundException("This attempt has no questions");
     }
 
-    if (attempt.questionPaperId) {
-      await this.prisma.questionPaper.updateMany({
-        where: { id: attempt.questionPaperId, completedAt: null },
-        data: { completedAt: new Date() },
-      });
-    }
-
-    const total = attempt.totalQuestions || dto.answers.length;
-    const scorePercent = total > 0 ? Math.round((correct / total) * 100) : 0;
-
-    const updated = await this.prisma.mockExamAttempt.update({
-      where: { id: attemptId },
-      data: {
-        status: "COMPLETED",
-        completedAt: new Date(),
-        correctAnswers: correct,
-        scorePercent,
-        timeSpentSeconds: totalTime,
-      },
-    });
-
-    this.notifications.emit({
-      userId,
-      type: "MOCK_EXAM_RESULT",
-      title: "Mock exam completed",
-      message: `You scored ${scorePercent}% (${correct}/${total}).`,
-      data: { mockExamId: attempt.mockExamId, attemptId },
-    });
-
-    void this.achievements
-      .recordActivity(userId, "MOCK_EXAMS_COMPLETED" as any, 0)
-      .catch(() => undefined);
-    void this.achievements
-      .recordActivity(userId, "QUESTIONS_ANSWERED" as any, 0)
-      .catch(() => undefined);
-    void this.achievements
-      .recordActivity(userId, "CORRECT_ANSWERS" as any, 0)
-      .catch(() => undefined);
-    void this.achievements
-      .recordActivity(userId, "TESTS_COMPLETED" as any, 0)
-      .catch(() => undefined);
-    void this.achievements
-      .recordActivity(userId, "STUDY_MINUTES" as any, 0)
-      .catch(() => undefined);
-
-    return updated;
+    // Saves only answers that belong to this exam, scores it and records the result.
+    await this.assessments.submitAssessment(
+      attempt.questionPaperId,
+      { userId, answers: dto.answers },
+      userId
+    );
+    return this.prisma.mockExamAttempt.findUnique({ where: { id: attemptId } });
   }
 
   async listMyAttempts(userId: string) {
+    await this.assessments.finishOverdueMockExams(userId);
     return this.prisma.mockExamAttempt.findMany({
       where: { userId },
       include: { mockExam: true },

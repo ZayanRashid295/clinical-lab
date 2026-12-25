@@ -11,7 +11,7 @@ import {
   type QuestionHierarchySlice,
 } from "@/app/utils/question-hierarchy-display";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
-import { isTestFinished } from "@/app/utils/test-completion";
+import { isOpenMockExam, isTestFinished, mockExamUrl } from "@/app/utils/test-completion";
 
 interface QuestionPaperQuestion {
   id: string;
@@ -61,6 +61,10 @@ export default function TestResultsPage() {
       try {
         setIsLoading(true);
         const data = await questionPapersService.getAssessmentResults(id);
+        if (isOpenMockExam(data.questionPaper)) {
+          await router.replace(mockExamUrl(id));
+          return;
+        }
         // Backend returns a compatible shape but TS types differ slightly, so cast for now
         setResults(data as any);
       } catch (err) {
@@ -115,6 +119,7 @@ export default function TestResultsPage() {
   const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
   const completion = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
   const finished = isTestFinished({
+    type: questionPaper.type,
     completedAt: questionPaper.completedAt,
     questionCount: totalCount,
     answeredCount,

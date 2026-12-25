@@ -30,9 +30,14 @@ export class MockExamsController {
 
   @Get()
   @ApiOperation({ summary: "List published mock exams" })
-  list(@Query("includeUnpublished") includeUnpublished?: string) {
+  list(
+    @Request() req,
+    @Query("includeUnpublished") includeUnpublished?: string
+  ) {
+    const roles: string[] = req.user?.roles ?? [];
+    const isAdmin = roles.includes("ADMIN") || roles.includes("SUPERADMIN");
     return this.service.list({
-      onlyPublished: includeUnpublished !== "true",
+      onlyPublished: !(isAdmin && includeUnpublished === "true"),
     });
   }
 

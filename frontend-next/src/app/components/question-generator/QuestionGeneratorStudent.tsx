@@ -35,11 +35,11 @@ export default function QuestionGeneratorStudent() {
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            Back to Home
+            {router.query.from === "mock-exam" ? "Back to Mock Exams" : "Back to Home"}
           </button>
           <div className="flex items-center gap-4">
             <div className="text-xs sm:text-sm text-foreground/50 dark:text-gray-400 font-medium tracking-wide uppercase">
-              Practice
+              {router.query.from === "mock-exam" ? "Mock exam" : "Practice"}
             </div>
             <ThemeToggle />
           </div>

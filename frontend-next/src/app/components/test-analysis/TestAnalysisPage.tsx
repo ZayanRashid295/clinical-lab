@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import { isTestFinished } from "@/app/utils/test-completion";
+import { isOpenMockExam, isTestFinished, mockExamUrl } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -99,6 +99,10 @@ export default function TestAnalysisPage() {
         
         // Fetch question paper
         const paper = await questionPapersService.getQuestionPaper(id);
+        if (isOpenMockExam(paper)) {
+          await router.replace(mockExamUrl(id));
+          return;
+        }
         setQuestionPaper(paper);
 
         // Fetch all questions for this paper
@@ -276,6 +280,7 @@ export default function TestAnalysisPage() {
 
   const ps = performanceStats;
   const finished = isTestFinished({
+    type: questionPaper.type,
     completedAt: questionPaper.completedAt,
     questionCount: ps.totalQuestions,
     answeredCount: ps.answeredQuestions,
