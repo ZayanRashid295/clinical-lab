@@ -12,8 +12,6 @@ import { getNotificationRoute } from "@/lib/notifications/notification-routes";
 import { getSocket } from "@/app/services/realtime/socket";
 
 const POLL_MS = 30_000;
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:43817";
 
 function timeAgo(iso: string): string {
   const d = new Date(iso);
@@ -64,13 +62,17 @@ export default function NotificationBell({
   useEffect(() => {
     fetchCount();
 
-    // Transport priority: WebSocket (socket.io) -> SSE -> polling
+    // New notifications arrive over the socket. While it is not connected, the
+    // count is checked every 30 seconds instead.
     let pollId: number | undefined;
-    let es: EventSource | undefined;
 
     const startPolling = () => {
       if (pollId !== undefined) return;
-      pollId = window.setInterval(fetchCount, POLL_MS) as unknown as number;
+      pollId = window.setInterval(fetchCount, POLL_MS);
+    };
+    const stopPolling = () => {
+      window.clearInterval(pollId);
+      pollId = undefined;
     };
 
     const onIncoming = (n: any) => {
@@ -82,86 +84,23 @@ export default function NotificationBell({
       setUnread((u) => u + (n.isRead ? 0 : 1));
       emitNotification(n);
     };
-
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
-
-    const socket = token ? getSocket() : null;
-    let usingSocket = false;
-    let sseStarted = false;
-
-    const startSse = () => {
-      if (sseStarted || !token || typeof window === "undefined") return;
-      if (!("EventSource" in window)) {
-        startPolling();
-        return;
-      }
-      sseStarted = true;
-      try {
-        es = new EventSource(
-          `${API_BASE_URL}/notifications/me/stream?token=${encodeURIComponent(token)}`
-        );
-        es.addEventListener("notification", (evt) => {
-          try {
-            const payload = JSON.parse((evt as MessageEvent).data);
-            onIncoming(payload?.data ?? payload);
-          } catch {
-            // ignore malformed payloads
-          }
-        });
-        es.onerror = () => {
-          es?.close();
-          es = undefined;
-          startPolling();
-        };
-      } catch {
-        startPolling();
-      }
+    const onConnect = () => {
+      stopPolling();
+      // Picks up anything that arrived while the socket was not connected.
+      fetchCount();
     };
 
-    if (socket) {
-      const onNotif = (n: any) => onIncoming(n);
-      const onConnect = () => {
-        usingSocket = true;
-        if (es) {
-          es.close();
-          es = undefined;
-        }
-        if (pollId !== undefined) {
-          clearInterval(pollId);
-          pollId = undefined;
-        }
-      };
-      const onDisconnect = () => {
-        usingSocket = false;
-        // Fall back while disconnected; socket will reconnect automatically.
-        startSse();
-      };
+    const socket = getSocket();
+    if (!socket?.connected) startPolling();
+    socket?.on("notification", onIncoming);
+    socket?.on("connect", onConnect);
+    socket?.on("disconnect", startPolling);
 
-      socket.on("notification", onNotif);
-      socket.on("connect", onConnect);
-      socket.on("disconnect", onDisconnect);
-      if (socket.connected) onConnect();
-      // If socket fails to connect within 4s, lean on SSE/polling.
-      const fallbackTimer = window.setTimeout(() => {
-        if (!usingSocket) startSse();
-      }, 4000);
-
-      return () => {
-        socket.off("notification", onNotif);
-        socket.off("connect", onConnect);
-        socket.off("disconnect", onDisconnect);
-        clearTimeout(fallbackTimer);
-        if (pollId !== undefined) clearInterval(pollId);
-        es?.close();
-      };
-    }
-
-    // No auth or no socket support: SSE + polling fallback
-    startSse();
     return () => {
-      if (pollId !== undefined) clearInterval(pollId);
-      es?.close();
+      socket?.off("notification", onIncoming);
+      socket?.off("connect", onConnect);
+      socket?.off("disconnect", startPolling);
+      stopPolling();
     };
   }, []);
 
