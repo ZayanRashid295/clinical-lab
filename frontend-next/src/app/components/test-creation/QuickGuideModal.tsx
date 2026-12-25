@@ -56,8 +56,8 @@ export function QuickGuideModal({ open, onOpenChange }: QuickGuideModalProps) {
               </div>
               <p className="text-sm text-muted-foreground dark:text-slate-400 leading-relaxed">
                 Enable <span className="font-medium text-foreground dark:text-slate-100">Tutor Mode</span> to see explanations after each
-                question. Toggle <span className="font-medium text-foreground dark:text-slate-100">Timed Mode</span> for time-based
-                practice. Both can be enabled together for a guided yet timed experience.
+                question. Turn it off to see them only when you finish. <span className="font-medium text-foreground dark:text-slate-100">Timed Mode</span> gives
+                you 90 seconds per question, and the test ends when time runs out. You can use both together.
               </p>
               <div className="flex gap-2 mt-2">
                 <Badge variant="secondary" className="text-xs">
@@ -72,40 +72,11 @@ export function QuickGuideModal({ open, onOpenChange }: QuickGuideModalProps) {
 
           <div className="border-t border-border/50 dark:border-white/10" />
 
-          {/* Step 2 - Marked Questions */}
+          {/* Step 2 - Question Pool */}
           <div className="flex gap-4">
             <div className="flex-shrink-0">
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
                 2
-              </div>
-            </div>
-            <div className="flex-1 space-y-2">
-              <div className="flex items-center gap-2">
-                <Bookmark className="h-4 w-4 text-primary" />
-                <h3 className="font-semibold text-foreground dark:text-slate-100">Include Marked Questions</h3>
-              </div>
-              <p className="text-sm text-muted-foreground dark:text-slate-400 leading-relaxed">
-                Enable <span className="font-medium text-foreground dark:text-slate-100">Include marked questions</span> to filter your test
-                to only show questions you&apos;ve previously marked for review. This is perfect for revisiting challenging
-                topics you want to focus on.
-              </p>
-              <div className="bg-muted/50 dark:bg-white/10 rounded-lg p-3 mt-2 flex items-start gap-2">
-                <Sparkles className="h-4 w-4 text-amber-500 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-                <p className="text-xs text-muted-foreground dark:text-slate-400">
-                  <span className="font-medium text-foreground dark:text-slate-100">Pro tip:</span> Mark questions during practice to build
-                  a personalized review bank.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-border/50 dark:border-white/10" />
-
-          {/* Step 3 - Question Pool */}
-          <div className="flex gap-4">
-            <div className="flex-shrink-0">
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
-                3
               </div>
             </div>
             <div className="flex-1 space-y-2">
@@ -133,6 +104,35 @@ export function QuickGuideModal({ open, onOpenChange }: QuickGuideModalProps) {
                 <Badge variant="outline" className="text-xs border-amber-500/30 dark:border-amber-400/40 text-amber-600 dark:text-amber-400">
                   Omitted
                 </Badge>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-border/50 dark:border-white/10" />
+
+          {/* Step 3 - Marked Questions */}
+          <div className="flex gap-4">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
+                3
+              </div>
+            </div>
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <Bookmark className="h-4 w-4 text-primary" />
+                <h3 className="font-semibold text-foreground dark:text-slate-100">Only Marked Questions (Optional)</h3>
+              </div>
+              <p className="text-sm text-muted-foreground dark:text-slate-400 leading-relaxed">
+                Enable <span className="font-medium text-foreground dark:text-slate-100">Only marked questions</span> to limit your test
+                to questions you&apos;ve previously marked for review. This is perfect for revisiting challenging
+                topics you want to focus on.
+              </p>
+              <div className="bg-muted/50 dark:bg-white/10 rounded-lg p-3 mt-2 flex items-start gap-2">
+                <Sparkles className="h-4 w-4 text-amber-500 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-muted-foreground dark:text-slate-400">
+                  <span className="font-medium text-foreground dark:text-slate-100">Pro tip:</span> Mark questions during practice to build
+                  a personalized review bank.
+                </p>
               </div>
             </div>
           </div>

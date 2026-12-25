@@ -36,7 +36,9 @@ export function TestModeSelector({ isTutor, isTimed, onTutorChange, onTimedChang
                 <span className={`text-sm block ${isTutor ? "text-foreground dark:text-gray-100 font-medium" : "text-muted-foreground dark:text-gray-400"}`}>
                   Tutor Mode
                 </span>
-                <span className="text-[11px] text-muted-foreground dark:text-gray-400">See explanations after each question</span>
+                <span className="text-[11px] text-muted-foreground dark:text-gray-400">
+                  {isTutor ? "See explanations after each question" : "Explanations open when you finish the test"}
+                </span>
               </div>
             </div>
             <Switch id="tutor" checked={isTutor} onCheckedChange={onTutorChange} data-testid="switch-tutor" />
@@ -58,7 +60,7 @@ export function TestModeSelector({ isTutor, isTimed, onTutorChange, onTimedChang
                 <span className={`text-sm block ${isTimed ? "text-foreground dark:text-gray-100 font-medium" : "text-muted-foreground dark:text-gray-400"}`}>
                   Timed Mode
                 </span>
-                <span className="text-[11px] text-muted-foreground dark:text-gray-400">90 seconds per question</span>
+                <span className="text-[11px] text-muted-foreground dark:text-gray-400">90 seconds per question; the test ends when time runs out</span>
               </div>
             </div>
             <Switch id="timed" checked={isTimed} onCheckedChange={onTimedChange} data-testid="switch-timed" />

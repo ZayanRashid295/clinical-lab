@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { endsOnlyWhenFinished } from "../../common/utils/test-rules.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { StudyTaskStatus } from "@prisma/client";
 
@@ -65,7 +66,7 @@ export class StudentStatsService {
       ).length;
       const isCompleted =
         total > 0 &&
-        (p.completedAt !== null || (p.type !== "mock" && answered === total));
+        (p.completedAt !== null || (!endsOnlyWhenFinished(p.type) && answered === total));
       const isInProgress = !isCompleted && answered > 0;
       return {
         id: p.id,

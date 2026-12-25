@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { ConflictException, HttpException, Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
+import { pickRandom } from "../../common/utils/pick-random.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { BillingSubscriptionsService } from "../billing/subscriptions/billing-subscriptions.service";
 import * as fs from "fs";
@@ -1763,11 +1764,16 @@ export class QuestionsService {
         matching = matching.filter((q) => matchesPoolAndMark(statuses.get(q.id), pool, marked));
       }
 
-      // Canonical curriculum order for newly assembled tests (system → topic → subtopic → createdAt).
+      // A test gets a random pick of everything that matches, not always the first ones.
+      if (limit && limit < matching.length) {
+        matching = pickRandom(matching, limit);
+      }
+
+      // The picked questions are shown in curriculum order (system → topic → subtopic → createdAt).
       const curriculumOrderMaps = await buildCurriculumOrderMaps(this.prisma);
-      const selectedIds = sortQuestionsByCurriculumOrder(matching, curriculumOrderMaps)
-        .slice(0, limit || matching.length)
-        .map((q) => q.id);
+      const selectedIds = sortQuestionsByCurriculumOrder(matching, curriculumOrderMaps).map(
+        (q) => q.id
+      );
 
       if (!hasQbankAccess) {
         return selectedIds.map((id) => ({ id }));

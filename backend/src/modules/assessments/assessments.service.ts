@@ -13,23 +13,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
-
-/** Answers sent just before time ran out may arrive a little late. */
-const LATE_ANSWER_GRACE_MS = 60_000;
-
-/** When a mock exam's time runs out; null for every other test. */
-function mockExamDeadline(paper: {
-  type: string;
-  timeLimit: number | null;
-  createdAt: Date;
-}): Date | null {
-  if (paper.type !== "mock" || !paper.timeLimit) return null;
-  return new Date(paper.createdAt.getTime() + paper.timeLimit * 60_000);
-}
-
-function isPastDeadline(deadline: Date | null): boolean {
-  return !!deadline && Date.now() > deadline.getTime() + LATE_ANSWER_GRACE_MS;
-}
+import { isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
 @Injectable()
 export class AssessmentsService {
@@ -265,7 +249,7 @@ export class AssessmentsService {
     // Worked out here so the countdown does not depend on the student's clock.
     const deadline = questionPaper.completedAt
       ? null
-      : mockExamDeadline(questionPaper);
+      : testDeadline(questionPaper);
     return {
       ...questionPaper,
       remainingSeconds: deadline
@@ -364,8 +348,8 @@ export class AssessmentsService {
     }
 
     const data = { ...updateQuestionPaperDto };
-    if (questionPaper.type === "mock") {
-      // The exam sets its own time limit.
+    if (TIMED_TEST_TYPES.includes(questionPaper.type)) {
+      // The rules a test was started with stay as they are.
       delete data.type;
       delete data.timeLimit;
     }
@@ -420,8 +404,8 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
-    if (questionPaper.type === "mock") {
-      throw new ForbiddenException("A mock exam can't be restarted. Start a new attempt instead.");
+    if (questionPaper.type === "mock" || testDeadline(questionPaper)) {
+      throw new ForbiddenException("A timed test can't be restarted. Start a new one instead.");
     }
 
     // Reset any existing answers for this user
@@ -470,7 +454,7 @@ export class AssessmentsService {
     }
 
     // Process each answer. A finished test keeps the answers it was finished with.
-    const deadline = mockExamDeadline(questionPaper);
+    const deadline = testDeadline(questionPaper);
     const closed = !!questionPaper.completedAt || isPastDeadline(deadline);
     const answers = closed ? [] : submitAssessmentDto.answers;
     for (const answer of answers) {
@@ -603,7 +587,25 @@ export class AssessmentsService {
       .catch(() => undefined);
   }
 
-  /** Finishes the user's mock exams whose time ran out while they were away. */
+  /** Finishes the user's timed tests whose time ran out while they were away. */
+  async finishOverdueTests(userId: string) {
+    const papers = await this.prisma.questionPaper.findMany({
+      where: {
+        userId,
+        type: { in: TIMED_TEST_TYPES },
+        timeLimit: { not: null },
+        completedAt: null,
+        questionPaperQuestions: { some: {} },
+      },
+      select: { id: true, type: true, timeLimit: true, createdAt: true },
+    });
+    for (const paper of papers) {
+      if (!isPastDeadline(testDeadline(paper))) continue;
+      await this.submitAssessment(paper.id, { userId, answers: [] }, userId);
+    }
+  }
+
+  /** Brings the user's mock exam history up to date. */
   async finishOverdueMockExams(userId: string) {
     const attempts = await this.prisma.mockExamAttempt.findMany({
       where: { userId, status: "IN_PROGRESS", questionPaperId: { not: null } },
@@ -615,7 +617,7 @@ export class AssessmentsService {
       select: { id: true, type: true, timeLimit: true, createdAt: true, completedAt: true },
     });
     for (const paper of papers) {
-      if (!paper.completedAt && !isPastDeadline(mockExamDeadline(paper))) continue;
+      if (!paper.completedAt && !isPastDeadline(testDeadline(paper))) continue;
       await this.submitAssessment(paper.id, { userId, answers: [] }, userId);
     }
   }
@@ -1122,7 +1124,7 @@ export class AssessmentsService {
     }
     // A finished test keeps its answers and score; marking for review still works.
     const paper = questionPaperQuestion.questionPaper;
-    if (paper.completedAt || isPastDeadline(mockExamDeadline(paper))) {
+    if (paper.completedAt || isPastDeadline(testDeadline(paper))) {
       delete updateData.userAnswer;
       delete updateData.isCorrect;
       delete updateData.timeSpent;

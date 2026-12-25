@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { TestTable } from "./TestTable";
+import { openTestUrl } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
@@ -97,12 +98,15 @@ async function loadTestDetails(paper: any): Promise<TestData> {
     if (h.system !== "—") systemsSet.add(h.system);
   });
 
-  // Determine mode - check if any question has timeSpent (indicates timed test)
-  const hasTimeSpent = questionsArray.some((q) => q.timeSpent && q.timeSpent > 0);
-  const mode = hasTimeSpent ? "Timed" : "Tutored, Untimed";
+  const mode =
+    paper.type === "mock"
+      ? "Mock exam"
+      : paper.type === "exam"
+        ? paper.timeLimit ? "Timed" : "Untimed"
+        : paper.type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
 
   // Determine question pool - for now, default to "Custom" or extract from paper type
-  const pool = paper.type === "practice" ? "USMLE Step 1" : "Custom";
+  const pool = ["practice", "timed", "exam"].includes(paper.type) ? "USMLE Step 1" : "Custom";
 
   return {
     id: paper.id,
@@ -208,7 +212,7 @@ export default function PreviousTestsPage() {
   const handleResume = (id: string) => {
     // Use window.location to ensure full navigation with query params
     // This ensures the route is properly matched and query params are preserved
-    const url = `/question-generator/student?questionPaperId=${encodeURIComponent(id)}`;
+    const url = openTestUrl(id, papers.find((paper) => paper.id === id)?.type);
     window.location.href = url;
   };
 

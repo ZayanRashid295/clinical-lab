@@ -40,6 +40,7 @@ export function MarkedToggle({ isMarked, onMarkedChange, selectedPool, refreshTr
       <div className="border-b border-[color:var(--app-border)] px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">3</span>
             <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Marked questions</h3>
           </div>
           <span className="text-xs text-muted-foreground dark:text-gray-400">
@@ -50,8 +51,8 @@ export function MarkedToggle({ isMarked, onMarkedChange, selectedPool, refreshTr
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-foreground dark:text-gray-100">Include marked questions</p>
-            <p className="text-xs text-muted-foreground dark:text-gray-400 mt-0.5">Filter questions marked for review</p>
+            <p className="text-sm font-medium text-foreground dark:text-gray-100">Only marked questions</p>
+            <p className="text-xs text-muted-foreground dark:text-gray-400 mt-0.5">Use only questions you marked for review</p>
           </div>
           <Switch checked={isMarked} onCheckedChange={onMarkedChange} data-testid="switch-marked" />
         </div>

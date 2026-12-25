@@ -112,7 +112,7 @@ export function TopicSelector({ systems, error, selection, onSelectionChange }: 
           ) : allTopics.length === 0 ? (
             <p className="text-sm text-muted-foreground dark:text-gray-400 text-center py-12">No data found</p>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {allTopics.map((topic) => {
                 const parentSystemId = getParentSystemId(topic.id);
                 const isSystemSelected = parentSystemId ? selectedSystems.includes(parentSystemId) : false;
@@ -121,7 +121,7 @@ export function TopicSelector({ systems, error, selection, onSelectionChange }: 
                 const topicExpanded = expandedTopics.includes(topic.id);
 
                 return (
-                  <div key={topic.id} className="space-y-0.5">
+                  <div key={topic.id} className={`space-y-0.5 ${isSystemSelected ? "" : "max-md:hidden"}`}>
                     <div
                       className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition-all border ${
                         topicDisabled

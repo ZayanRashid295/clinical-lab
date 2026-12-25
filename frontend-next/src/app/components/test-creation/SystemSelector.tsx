@@ -36,7 +36,7 @@ export function SystemSelector({ systems, error, selectedSystems, onSystemsChang
               />
             </label>
             <div className="flex items-center gap-2 border-l border-border/50 pl-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">3</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">4</span>
               <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Systems</h3>
             </div>
           </div>

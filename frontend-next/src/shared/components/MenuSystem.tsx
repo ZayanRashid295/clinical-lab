@@ -283,7 +283,8 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onLogout={handleLogout}
       >
-        <div key={activeMenu} className="h-full min-h-0 flex flex-col">
+        {/* Keyed by path: the active menu is only known after the first render, and would rebuild the page. */}
+        <div key={pathWithoutQueryAndHash(currentPath)} className="h-full min-h-0 flex flex-col">
           {renderContent()}
         </div>
       </AdaptiveLayout>

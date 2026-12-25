@@ -1,17 +1,23 @@
 // Assessment Management Types (Question Papers)
 
+/**
+ * "timed" has a time limit. "exam" and "mock" reveal nothing until they are
+ * finished; "exam" may have a time limit, "mock" always does.
+ */
+export type QuestionPaperType = "practice" | "timed" | "exam" | "mock" | "assessment";
+
 export interface QuestionPaper {
   id: string;
   userId: string;
   name: string;
   description?: string;
-  type: "practice" | "mock" | "assessment";
+  type: QuestionPaperType;
   totalQuestions: number;
   timeLimit?: number;
   isActive: boolean;
   /** When the student finished the test; skipped questions then count as wrong. */
   completedAt?: string | null;
-  /** Time left in an open mock exam; null for every other test. */
+  /** Time left in an open test with a clock; null for every other test. */
   remainingSeconds?: number | null;
   createdAt: string;
   updatedAt: string;
@@ -34,7 +40,7 @@ export interface QuestionPaperQueryParams {
   sortOrder?: "asc" | "desc";
   search?: string;
   status?: "ACTIVE" | "INACTIVE";
-  type?: "practice" | "mock" | "assessment";
+  type?: QuestionPaperType;
   userId?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -45,7 +51,7 @@ export interface CreateQuestionPaperDto {
   userId: string;
   name: string;
   description?: string;
-  type?: "practice" | "mock" | "assessment";
+  type?: QuestionPaperType;
   totalQuestions?: number;
   timeLimit?: number;
   isActive?: boolean;
@@ -55,7 +61,7 @@ export interface UpdateQuestionPaperDto {
   userId?: string;
   name?: string;
   description?: string;
-  type?: "practice" | "mock" | "assessment";
+  type?: QuestionPaperType;
   totalQuestions?: number;
   timeLimit?: number;
   isActive?: boolean;

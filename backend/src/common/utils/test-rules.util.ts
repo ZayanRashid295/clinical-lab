@@ -1,0 +1,30 @@
+/**
+ * How a test behaves depends on its type:
+ * - "timed": explanations after each answer, with a time limit.
+ * - "exam": nothing is revealed until the test is finished; the time limit is optional.
+ * - "mock": like "exam", started from the Mock Exams page.
+ * Any other type is an ordinary practice test, and its time limit is only informative.
+ */
+export const TIMED_TEST_TYPES = ["timed", "exam", "mock"];
+
+/** These keep their answers open to change, so answering everything does not finish them. */
+export function endsOnlyWhenFinished(type: string): boolean {
+  return type === "exam" || type === "mock";
+}
+
+/** Answers sent just before time ran out may arrive a little late. */
+const LATE_ANSWER_GRACE_MS = 60_000;
+
+/** When the test's time runs out; null if it has no clock. */
+export function testDeadline(paper: {
+  type: string;
+  timeLimit: number | null;
+  createdAt: Date;
+}): Date | null {
+  if (!TIMED_TEST_TYPES.includes(paper.type) || !paper.timeLimit) return null;
+  return new Date(paper.createdAt.getTime() + paper.timeLimit * 60_000);
+}
+
+export function isPastDeadline(deadline: Date | null): boolean {
+  return !!deadline && Date.now() > deadline.getTime() + LATE_ANSWER_GRACE_MS;
+}

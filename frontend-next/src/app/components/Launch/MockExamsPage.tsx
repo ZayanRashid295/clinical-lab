@@ -28,7 +28,7 @@ import {
 } from "@/app/services/launch";
 import { useToast } from "@/shared/ui/use-toast";
 import { toastApiError } from "@/app/services/base/api-http-error";
-import { mockExamUrl } from "@/app/utils/test-completion";
+import { openTestUrl } from "@/app/utils/test-completion";
 import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
@@ -88,7 +88,7 @@ export default function MockExamsPage() {
     setStarting(exam.id);
     try {
       const { questionPaperId } = await mockExamsService.start(exam.id);
-      router.push(mockExamUrl(questionPaperId));
+      router.push(openTestUrl(questionPaperId, "mock"));
     } catch (e) {
       if (handleSubscriptionError(e, "Mock Exams")) return;
       toastApiError(toast, e, "Couldn’t start exam");
@@ -287,7 +287,7 @@ export default function MockExamsPage() {
                         onClick={() =>
                           void router.push(
                             a.status === "IN_PROGRESS"
-                              ? mockExamUrl(a.questionPaperId!)
+                              ? openTestUrl(a.questionPaperId!, "mock")
                               : `/test-results/${a.questionPaperId}`
                           )
                         }

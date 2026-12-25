@@ -28,7 +28,7 @@ export class CreateQuestionPaperDto {
   @ApiProperty({
     description: "Type of question paper",
     example: "practice",
-    enum: ["practice", "mock", "assessment"],
+    enum: ["practice", "timed", "exam", "mock", "assessment"],
     default: "practice",
     required: false,
   })

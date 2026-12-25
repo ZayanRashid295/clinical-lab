@@ -23,6 +23,8 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
 import { authService } from "@/shared/services/auth.service"
 import { savedAnswerIndex } from "@/app/utils/saved-answer"
+import { hidesAnswers, timeLimitMinutes } from "@/app/utils/test-completion"
+import type { QuestionPaperType } from "@/app/types/assessment"
 import { ExamCountdown } from "./exam-countdown"
 import {
   STUDY_FEATURE_KEYS,
@@ -55,6 +57,9 @@ function parseQuestionTags(tags: unknown): {
   return { storedQuestionId, storedMcqTitle, filteredTags }
 }
 
+/** Tests being created right now, by the address that asked for them. */
+const testsBeingCreated = new Map<string, Promise<void>>()
+
 export default function StudentQuestionView() {
   const { toast } = useToast()
   const router = useRouter()
@@ -66,8 +71,10 @@ export default function StudentQuestionView() {
   const [error, setError] = useState<string | null>(null)
   const [showEndTestDialog, setShowEndTestDialog] = useState(false)
   const [isEndingTest, setIsEndingTest] = useState(false)
-  /** Mock exam: no feedback until it is finished, and answers can be changed. */
-  const [isMockExam, setIsMockExam] = useState(false)
+  const [testType, setTestType] = useState<QuestionPaperType>("practice")
+  const isMockExam = testType === "mock"
+  /** No feedback until the test is finished, and answers can be changed. */
+  const answersHidden = hidesAnswers(testType)
   const [examEndsAt, setExamEndsAt] = useState<number | null>(null)
   const timeUpHandled = useRef(false)
   const [accessBlocked, setAccessBlocked] = useState(false)
@@ -153,6 +160,16 @@ export default function StudentQuestionView() {
   const getSearchParams = () => {
     if (typeof window === "undefined") return new URLSearchParams()
     return new URLSearchParams(window.location.search)
+  }
+
+  /** What was chosen on the Create Test page. */
+  const getNewTestSettings = (questionCount: number): { type: QuestionPaperType; timeLimit?: number } => {
+    const params = getSearchParams()
+    const timed = params.get("timed") === "true"
+    return {
+      type: params.get("mode") === "exam" ? "exam" : timed ? "timed" : "practice",
+      timeLimit: timed ? timeLimitMinutes(questionCount) : undefined,
+    }
   }
 
   // Transform backend question to frontend format
@@ -476,6 +493,23 @@ export default function StudentQuestionView() {
   }, [])
 
   const loadQuestions = async () => {
+    const isNewTest = () => !getSearchParams().get("questionPaperId")
+    const search = window.location.search
+    // The layout can rebuild this page while a test is being created: wait for
+    // that test, whose id is then in the address, instead of creating a second one.
+    if (isNewTest()) await testsBeingCreated.get(search)
+    if (!isNewTest()) return loadTest()
+
+    const creating = loadTest()
+    testsBeingCreated.set(search, creating)
+    try {
+      await creating
+    } finally {
+      testsBeingCreated.delete(search)
+    }
+  }
+
+  const loadTest = async () => {
     try {
       setLoading(true)
       setError(null)
@@ -520,15 +554,15 @@ export default function StudentQuestionView() {
           router.replace(`/test-results/${questionPaperIdParam}`)
           return
         }
-        if (paper?.type === "mock") {
+        if (paper) {
           if (paper.remainingSeconds === 0) {
             // Time ran out while the student was away: score what was saved.
             await questionPapersService.submitAssessment(questionPaperIdParam, { userId: paper.userId, answers: [] })
-            toast({ title: "Time is up", description: "This exam has ended. Your saved answers were scored." })
+            toast({ title: "Time is up", description: "This test has ended. Your saved answers were scored." })
             router.replace(`/test-results/${questionPaperIdParam}`)
             return
           }
-          setIsMockExam(true)
+          setTestType(paper.type)
           setExamEndsAt(paper.remainingSeconds ? Date.now() + paper.remainingSeconds * 1000 : null)
         }
         
@@ -617,6 +651,7 @@ export default function StudentQuestionView() {
         })
         setAnswers(restoredAnswers)
       } else {
+        setTestType(getNewTestSettings(0).type)
         // Original logic for loading from filters or all questions
         const hasFilters = tagIdsParam || systemIdsParam || topicIdsParam
 
@@ -897,10 +932,11 @@ export default function StudentQuestionView() {
           try {
             const user = authService.getCurrentUser()
             if (user && user.id) {
+              const settings = getNewTestSettings(transformedQuestions.length)
               const questionPaper = await questionPapersService.createQuestionPaper({
                 userId: user.id,
                 name: `Practice Test - ${new Date().toLocaleDateString()}`,
-                type: "practice",
+                ...settings,
                 totalQuestions: transformedQuestions.length,
                 isActive: true,
               })
@@ -911,6 +947,7 @@ export default function StudentQuestionView() {
                 const currentUrl = new URL(window.location.href)
                 currentUrl.searchParams.set("questionPaperId", newQuestionPaperId)
                 window.history.replaceState({}, "", currentUrl.toString())
+                if (settings.timeLimit) setExamEndsAt(Date.now() + settings.timeLimit * 60_000)
                 
                 // Get current marked questions state (including previously marked ones)
                 // Use the marked questions that were already found above
@@ -1093,7 +1130,7 @@ export default function StudentQuestionView() {
   }
 
   const handleSelectAnswer = (option: string) => {
-    if (!answered || isMockExam) {
+    if (!answered || answersHidden) {
       setSelectedAnswer(option)
       setAnswered(true)
       // Save answer
@@ -1353,8 +1390,6 @@ export default function StudentQuestionView() {
       const systemIds = params.get("systemIds")?.split(",").filter(Boolean) || []
       const subjectIds = params.get("subjectIds")?.split(",").filter(Boolean) || []
       const topicIds = params.get("topicIds")?.split(",").filter(Boolean) || []
-      const mode = params.get("mode") || "tutor"
-      const isTimed = params.get("timed") === "true"
 
       let questionPaperId: string
 
@@ -1547,9 +1582,8 @@ export default function StudentQuestionView() {
         const questionPaper = await questionPapersService.createQuestionPaper({
           userId: user.id,
           name: `Practice Test - ${new Date().toLocaleDateString()}`,
-          type: "practice",
+          ...getNewTestSettings(questions.length),
           totalQuestions: questions.length,
-          timeLimit: isTimed ? undefined : undefined,
           isActive: true,
         })
 
@@ -1661,8 +1695,10 @@ export default function StudentQuestionView() {
       // Prompt upgrade when test ends without full qbank access
       if (!hasQbankAccess) {
         openUpgrade()
+      } else if (finish && testType !== "practice") {
+        router.push(`/test-results/${questionPaperId}`)
       } else if (isMockExam) {
-        router.push(finish ? `/test-results/${questionPaperId}` : "/mock-exams")
+        router.push("/mock-exams")
       } else {
         router.push("/previous-tests")
       }
@@ -1682,7 +1718,7 @@ export default function StudentQuestionView() {
   const handleTimeUp = () => {
     if (timeUpHandled.current || isEndingTest) return
     timeUpHandled.current = true
-    toast({ title: "Time is up", description: "Your exam is being scored." })
+    toast({ title: "Time is up", description: "Your test is being scored." })
     void handleEndTest(true)
   }
 
@@ -1753,8 +1789,10 @@ export default function StudentQuestionView() {
   const isCorrect = selectedAnswer === correctOption?.value
   const correctAnswerLabel = correctOption?.label
   const correctAnswerText = correctOption?.text
-  /** Right or wrong and the explanation stay hidden during a mock exam. */
-  const showAnswer = answered && !isMockExam
+  const showAnswer = answered && !answersHidden
+  /** The clock keeps running, so a timed test can't be put aside. */
+  const canSaveForLater = !isMockExam && examEndsAt === null
+  const testWord = isMockExam ? "exam" : "test"
   const unansweredCount = questions.filter((q) => !answers[q.id]).length
 
 
@@ -1854,9 +1892,8 @@ export default function StudentQuestionView() {
                 ? `${unansweredCount} of ${questions.length} questions ${unansweredCount === 1 ? "has" : "have"} no answer.`
                 : "You have answered every question."}
               <span className="text-sm text-muted-foreground dark:text-gray-400 mt-2 block">
-                {isMockExam
-                  ? "Finish the exam to get your score and the explanations. Skipped questions count as wrong, and you can't change your answers afterwards."
-                  : "Finish the test to get your score. Skipped questions count as wrong, and you can't change your answers afterwards. Or save it and resume later from Previous Tests."}
+                {`Finish the ${testWord} to get your score${answersHidden ? " and the explanations" : ""}. Skipped questions count as wrong, and you can't change your answers afterwards.`}
+                {canSaveForLater && " Or save it and resume later from Previous Tests."}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1864,7 +1901,7 @@ export default function StudentQuestionView() {
             <AlertDialogCancel disabled={isEndingTest} className="dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 dark:hover:text-gray-100">
               Keep working
             </AlertDialogCancel>
-            {!isMockExam && (
+            {canSaveForLater && (
               <AlertDialogAction
                 onClick={() => void handleEndTest(false)}
                 disabled={isEndingTest}
@@ -1901,7 +1938,7 @@ export default function StudentQuestionView() {
                     question={currentQuestion}
                     selectedAnswer={selectedAnswer}
                     answered={showAnswer}
-                    examMode={isMockExam}
+                    examMode={answersHidden}
                     onSelectAnswer={handleSelectAnswer}
                   />
                 </div>
@@ -1971,11 +2008,11 @@ export default function StudentQuestionView() {
                       </svg>
                     </div>
                     <p className="text-sm text-foreground/70 dark:text-gray-300 font-semibold tracking-wide">
-                      {!isMockExam
+                      {!answersHidden
                         ? "Select an answer to unlock the detailed explanation"
                         : answered
-                          ? "Answer saved. You can change it until you finish the exam."
-                          : "Choose an answer. Explanations open when you finish the exam."}
+                          ? `Answer saved. You can change it until you finish the ${testWord}.`
+                          : `Choose an answer. Explanations open when you finish the ${testWord}.`}
                     </p>
                   </div>
                 </Card>

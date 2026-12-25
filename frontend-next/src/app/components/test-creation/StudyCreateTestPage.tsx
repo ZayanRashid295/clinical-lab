@@ -242,10 +242,8 @@ export default function StudyCreateTestPage() {
     params.set("pool", selectedPool);
     if (isMarked) params.set("marked", "true");
     params.set("limit", questionCountNum.toString());
-    const mode = isTutor ? "tutor" : isTimed ? "timed" : "tutor";
-    params.set("mode", mode);
+    params.set("mode", isTutor ? "tutor" : "exam");
     if (isTimed) params.set("timed", "true");
-    if (isTutor) params.set("tutor", "true");
     params.set("from", "create-test");
 
     window.location.href = `/question-generator/student?${params.toString()}`;
@@ -342,7 +340,7 @@ export default function StudyCreateTestPage() {
             </div>
 
             <div className="mb-4 overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]">
-              <div className="grid min-h-[500px] grid-cols-[280px_1fr] divide-x divide-[color:var(--app-border)]">
+              <div className="grid grid-cols-1 divide-y divide-[color:var(--app-border)] md:min-h-[500px] md:grid-cols-[280px_1fr] md:divide-x md:divide-y-0">
                 <div
                   data-validation-error={!!validationErrors.systems}
                   className="flex flex-col"
@@ -363,7 +361,7 @@ export default function StudyCreateTestPage() {
                   )}
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-col">
                   <TopicSelector
                     systems={systems}
                     error={systemsError}
@@ -377,7 +375,7 @@ export default function StudyCreateTestPage() {
             <div className="mb-4 overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]">
               <div className="border-b border-[color:var(--app-border)] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">4</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.14)] text-[11px] font-semibold text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">5</span>
                   <h3 className="text-sm font-semibold text-[color:var(--app-text)]">Number of questions</h3>
                   <span className="ml-auto text-xs text-muted-foreground">max 40</span>
                 </div>
@@ -395,10 +393,7 @@ export default function StudyCreateTestPage() {
                       onChange={(e) => {
                         const val = e.target.value;
                         if (val === "" || /^\d+$/.test(val)) {
-                          const num = parseInt(val, 10) || 0;
-                          setQuestionCount(
-                            Math.min(40, Math.max(0, num)).toString() || ""
-                          );
+                          setQuestionCount(val === "" ? "" : String(Math.min(40, parseInt(val, 10))));
                         }
                       }}
                       onBlur={handleQuestionCountBlur}
@@ -437,7 +432,7 @@ export default function StudyCreateTestPage() {
           </div>
         </main>
 
-        <footer className="flex h-16 shrink-0 items-center justify-between gap-3 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 sm:px-6 lg:px-8">
+        <footer className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {filterSummaryParts.length > 0 ? (
               <span className="text-sm text-muted-foreground dark:text-slate-400">
@@ -476,6 +471,9 @@ export default function StudyCreateTestPage() {
                 setQuestionCount("");
                 setSelectedPool("unused");
                 setIsMarked(false);
+                setIsTutor(true);
+                setIsTimed(false);
+                setValidationErrors({});
               }}
             >
               Reset

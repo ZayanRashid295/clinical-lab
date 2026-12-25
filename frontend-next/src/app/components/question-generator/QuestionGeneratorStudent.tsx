@@ -4,6 +4,12 @@ import { useRouter } from "next/router"
 import StudentQuestionView from "./student-question-view"
 import { ThemeToggle } from "./theme-toggle"
 
+const BACK_LABELS: Record<string, string> = {
+  "mock-exam": "Back to Mock Exams",
+  "create-test": "Back to Create Test",
+  "previous-tests": "Back to Previous Tests",
+}
+
 export default function QuestionGeneratorStudent() {
   const router = useRouter()
 
@@ -15,6 +21,10 @@ export default function QuestionGeneratorStudent() {
     }
     if (from === "create-test") {
       void router.push("/test-creation/study-create")
+      return
+    }
+    if (from === "previous-tests") {
+      void router.push("/previous-tests")
       return
     }
     void router.push("/dashboard")
@@ -35,7 +45,7 @@ export default function QuestionGeneratorStudent() {
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            {router.query.from === "mock-exam" ? "Back to Mock Exams" : "Back to Home"}
+            {BACK_LABELS[String(router.query.from)] ?? "Back to Home"}
           </button>
           <div className="flex items-center gap-4">
             <div className="text-xs sm:text-sm text-foreground/50 dark:text-gray-400 font-medium tracking-wide uppercase">

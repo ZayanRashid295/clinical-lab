@@ -91,6 +91,9 @@ export class AssessmentsController {
     if (authenticatedUserId && (!query.userId || !AssessmentsController.isStaff(req))) {
       query.userId = authenticatedUserId;
     }
+    if (query.userId) {
+      await this.assessmentsService.finishOverdueTests(query.userId);
+    }
     return this.assessmentsService.findAll(query);
   }
 

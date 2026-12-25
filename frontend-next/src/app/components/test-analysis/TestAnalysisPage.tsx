@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import { isOpenMockExam, isTestFinished, mockExamUrl } from "@/app/utils/test-completion";
+import { isOpenHiddenTest, isTestFinished, openTestUrl } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -99,8 +99,8 @@ export default function TestAnalysisPage() {
         
         // Fetch question paper
         const paper = await questionPapersService.getQuestionPaper(id);
-        if (isOpenMockExam(paper)) {
-          await router.replace(mockExamUrl(id));
+        if (isOpenHiddenTest(paper)) {
+          await router.replace(openTestUrl(id, paper.type));
           return;
         }
         setQuestionPaper(paper);

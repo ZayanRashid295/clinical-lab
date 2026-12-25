@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AchievementMetric, Prisma } from "@prisma/client";
+import { endsOnlyWhenFinished } from "../../common/utils/test-rules.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
@@ -516,7 +517,7 @@ export class AchievementsService {
         (q) =>
           q.userAnswer != null && String(q.userAnswer).trim().length > 0
       ).length;
-      const inFull = p.type !== "mock" && answered === qs.length;
+      const inFull = !endsOnlyWhenFinished(p.type) && answered === qs.length;
       if (inFull || (p.completedAt && answered > 0)) n++;
     }
     return n;

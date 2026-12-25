@@ -18,7 +18,7 @@ interface QuestionPanelProps {
   answered: boolean
   onSelectAnswer: (option: string) => void
   isPreviewMode?: boolean
-  /** Mock exam: the choice is shown without saying whether it is right. */
+  /** Mock exam or tutor mode off: the choice is shown without saying whether it is right. */
   examMode?: boolean
 }
 

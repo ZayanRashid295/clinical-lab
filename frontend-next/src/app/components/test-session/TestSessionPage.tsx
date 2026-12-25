@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { savedAnswerIndex } from "@/app/utils/saved-answer";
-import { isOpenMockExam, mockExamUrl } from "@/app/utils/test-completion";
+import { needsTestPage, openTestUrl } from "@/app/utils/test-completion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -150,9 +150,9 @@ export default function TestSessionPage() {
         
         // Fetch question paper using the service
         const questionPaper = await questionPapersService.getQuestionPaper(id);
-        if (isOpenMockExam(questionPaper)) {
-          // Exams run on the exam page, with the countdown and without explanations.
-          await router.replace(mockExamUrl(id));
+        if (needsTestPage(questionPaper)) {
+          // Only the other page has the countdown and hides the explanations.
+          await router.replace(openTestUrl(id, questionPaper.type));
           return;
         }
         

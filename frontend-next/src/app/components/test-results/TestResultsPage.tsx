@@ -11,7 +11,7 @@ import {
   type QuestionHierarchySlice,
 } from "@/app/utils/question-hierarchy-display";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
-import { isOpenMockExam, isTestFinished, mockExamUrl } from "@/app/utils/test-completion";
+import { isOpenHiddenTest, isTestFinished, openTestUrl } from "@/app/utils/test-completion";
 
 interface QuestionPaperQuestion {
   id: string;
@@ -61,8 +61,8 @@ export default function TestResultsPage() {
       try {
         setIsLoading(true);
         const data = await questionPapersService.getAssessmentResults(id);
-        if (isOpenMockExam(data.questionPaper)) {
-          await router.replace(mockExamUrl(id));
+        if (isOpenHiddenTest(data.questionPaper)) {
+          await router.replace(openTestUrl(id, data.questionPaper.type));
           return;
         }
         // Backend returns a compatible shape but TS types differ slightly, so cast for now

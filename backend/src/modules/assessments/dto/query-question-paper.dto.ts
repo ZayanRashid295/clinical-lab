@@ -32,13 +32,13 @@ export class QueryQuestionPaperDto {
 
   @ApiProperty({
     description: "Filter by question paper type",
-    enum: ["practice", "mock", "assessment"],
+    enum: ["practice", "timed", "exam", "mock", "assessment"],
     example: "practice",
     required: false,
   })
   @IsOptional()
-  @IsEnum(["practice", "mock", "assessment"])
-  type?: "practice" | "mock" | "assessment";
+  @IsEnum(["practice", "timed", "exam", "mock", "assessment"])
+  type?: "practice" | "timed" | "exam" | "mock" | "assessment";
 
   @ApiProperty({
     description: "Filter by user ID",
