@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
@@ -76,6 +77,7 @@ export default function QuestionPaperFormModal({
         })
         .catch(() => {
           setUsers([]);
+          setError("The list of users could not be loaded. Close this window and open it again.");
         })
         .finally(() => {
           setLoadingUsers(false);
@@ -314,7 +316,7 @@ export default function QuestionPaperFormModal({
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a user
                     </SelectItem>
-                    {users.map((user) => (
+                    {withCurrentOption<Pick<User, "id" | "firstName" | "lastName" | "email">>(users, isCreateMode ? null : questionPaper?.user).map((user) => (
                       <SelectItem key={user.id} value={user.id}>
                         {user.firstName} {user.lastName} ({user.email})
                       </SelectItem>

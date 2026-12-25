@@ -55,8 +55,8 @@ export async function resolveCreatorMetadataIds(
   const subtopicsService = new SubtopicsService();
 
   const [categoriesRes, productsRes, systemsRes] = await Promise.all([
-    categoriesService.getCategories({ status: "ACTIVE" }),
-    productsService.getProducts({ status: "ACTIVE" }),
+    categoriesService.getCategories({ status: "ACTIVE", listAll: true }),
+    productsService.getProducts({ status: "ACTIVE", listAll: true }),
     systemsService.getSystems({ status: "ACTIVE", listAll: true }),
   ]);
 
@@ -100,9 +100,12 @@ export async function resolveCreatorMetadataIds(
     },
   );
 
-  const systemId = match.systemId || metadata.systemId;
-  let topicId = match.topicId || metadata.topicId;
-  let subtopicId = match.subtopicId || metadata.subtopicId;
+  // What was picked wins over a match by name, and a matched topic only counts
+  // when it belongs to the picked system.
+  const systemId = metadata.systemId || match.systemId;
+  const sameSystem = systemId === match.systemId;
+  let topicId = sameSystem ? match.topicId : undefined;
+  let subtopicId = sameSystem ? match.subtopicId : undefined;
 
   if (systemId && parsedTopic && !topicId) {
     const topics = await getTopicsForSystem(systemId);
@@ -117,8 +120,8 @@ export async function resolveCreatorMetadataIds(
   }
 
   return {
-    categoryId: match.categoryId || metadata.categoryId,
-    productId: match.productId || metadata.productId,
+    categoryId: metadata.categoryId || match.categoryId,
+    productId: metadata.productId || match.productId,
     systemId,
     topicId,
     subtopicId,

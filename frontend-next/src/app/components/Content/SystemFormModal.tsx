@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import { X, Layers, Save, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { System, CreateSystemDto } from "../../types/content";
@@ -43,7 +44,7 @@ export default function SystemFormModal({ isOpen, onClose, system, onSystemSaved
           const data = Array.isArray(response) ? response : (response as any)?.data || [];
           setProducts(data);
         })
-        .catch(() => setProducts([]))
+        .catch(() => { setProducts([]); setError("The list of products could not be loaded. Close this window and open it again."); })
         .finally(() => setLoadingProducts(false));
     }
   }, [isOpen, productsService, isCreateMode]);
@@ -116,7 +117,7 @@ export default function SystemFormModal({ isOpen, onClose, system, onSystemSaved
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a Product...
                     </SelectItem>
-                    {products.map((p) => (
+                    {withCurrentOption<any>(products, isCreateMode ? null : system?.product).map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name}
                       </SelectItem>

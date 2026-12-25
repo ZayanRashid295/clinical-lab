@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import { X, FileText, Save, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { Subtopic, CreateSubtopicDto } from "../../types/content";
@@ -43,7 +44,7 @@ export default function SubtopicFormModal({ isOpen, onClose, subtopic, onSubtopi
           const data = Array.isArray(response) ? response : (response as any)?.data || [];
           setTopics(data);
         })
-        .catch(() => setTopics([]))
+        .catch(() => { setTopics([]); setError("The list of topics could not be loaded. Close this window and open it again."); })
         .finally(() => setLoadingTopics(false));
     }
   }, [isOpen, topicsService, isCreateMode]);
@@ -116,7 +117,7 @@ export default function SubtopicFormModal({ isOpen, onClose, subtopic, onSubtopi
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a Topic...
                     </SelectItem>
-                    {topics.map((t) => (
+                    {withCurrentOption<any>(topics, isCreateMode ? null : subtopic?.topic).map((t) => (
                       <SelectItem key={t.id} value={t.id}>
                         {t.name}
                       </SelectItem>

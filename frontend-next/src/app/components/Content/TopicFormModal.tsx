@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import { X, FileText, Save, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { Topic, System, CreateTopicDto } from "../../types/content";
@@ -40,7 +41,7 @@ export default function TopicFormModal({ isOpen, onClose, topic, onTopicSaved, m
       setLoadingSystems(true);
       systemsService.getSystems({ status: "ACTIVE", listAll: true })
         .then((response) => { setSystems(Array.isArray(response) ? response : response.data || []); })
-        .catch(() => setSystems([]))
+        .catch(() => { setSystems([]); setError("The list of systems could not be loaded. Close this window and open it again."); })
         .finally(() => setLoadingSystems(false));
 
       if (isCreateMode) { setFormData({ systemId: "", name: "", description: "", order: 0, isActive: true }); }
@@ -120,7 +121,7 @@ export default function TopicFormModal({ isOpen, onClose, topic, onTopicSaved, m
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a system
                     </SelectItem>
-                    {systems.map((sys) => (
+                    {withCurrentOption<any>(systems, isCreateMode ? null : topic?.system).map((sys) => (
                       <SelectItem key={sys.id} value={sys.id}>
                         {sys.name}
                         {sys.product ? ` (${sys.product.name})` : ""}

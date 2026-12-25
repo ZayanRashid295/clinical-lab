@@ -1405,7 +1405,8 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
           productId: questionData.metadata.productId,
           title: questionData.metadata.title,
           topicId: questionData.metadata.topicId,
-          subtopicId: questionData.metadata.subtopicId,
+          // "" takes the question out of its old subtopic.
+          subtopicId: questionData.metadata.subtopicId || "",
           systemId: questionData.metadata.systemId,
           system: questionData.metadata.system,
           tags: questionData.metadata.tags || [],
@@ -1731,6 +1732,12 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
 
   const editingQuestion =
     editingId && detailQuestion?.id === editingId ? detailQuestion : null
+  // Kept between renders: a new object looks like another question to the editor.
+  const creatorInitialData = useMemo(() => {
+    if (editingId && editingQuestion) return convertOldQuestionToNew(editingQuestion)
+    if (!parsedMarkdownData) return undefined
+    return Array.isArray(parsedMarkdownData.stem) ? parsedMarkdownData : convertOldQuestionToNew(parsedMarkdownData)
+  }, [editingId, editingQuestion, parsedMarkdownData])
   const viewingQuestion =
     viewingId && detailQuestion?.id === viewingId ? detailQuestion : null
 
@@ -1939,18 +1946,7 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
             </Card>
           ) : (
           <QuestionCreator
-            initialData={
-              editingId && editingQuestion
-                ? (() => {
-                    const converted = convertOldQuestionToNew(editingQuestion)
-                    return converted
-                  })()
-                : parsedMarkdownData
-                  ? Array.isArray(parsedMarkdownData.stem)
-                    ? parsedMarkdownData
-                    : convertOldQuestionToNew(parsedMarkdownData)
-                  : undefined
-            }
+            initialData={creatorInitialData}
             onSave={handleSaveQuestion}
             onCancel={() => {
               setShowNewQuestion(false)

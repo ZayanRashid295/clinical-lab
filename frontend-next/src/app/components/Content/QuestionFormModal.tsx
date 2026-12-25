@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
@@ -75,6 +76,7 @@ export default function QuestionFormModal({
         })
         .catch(() => {
           setSubtopics([]);
+          setError("The list of subtopics could not be loaded. Close this window and open it again.");
         })
         .finally(() => {
           setLoadingSubtopics(false);
@@ -91,7 +93,7 @@ export default function QuestionFormModal({
         });
       } else if (question) {
         setFormData({
-          subtopicId: question.subtopicId || question.topicId || "", // fallback to topicId if legacy
+          subtopicId: question.subtopicId || "",
           question: question.question,
           explanation: question.explanation || "",
           difficulty: question.difficulty,
@@ -191,9 +193,8 @@ export default function QuestionFormModal({
         }, 1000);
       } else if (question) {
         const updateData: UpdateQuestionDto = {
-          ...(formData.subtopicId?.trim()
-            ? { subtopicId: formData.subtopicId.trim() }
-            : { subtopicId: undefined }),
+          // "" takes the question out of its subtopic; it stays in its topic.
+          subtopicId: formData.subtopicId?.trim() ?? "",
           question: formData.question,
           explanation: formData.explanation,
           difficulty: formData.difficulty,
@@ -302,7 +303,7 @@ export default function QuestionFormModal({
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a subtopic
                     </SelectItem>
-                    {subtopics.map((subtopic) => (
+                    {withCurrentOption<Pick<Subtopic, "id" | "name" | "topic">>(subtopics, isCreateMode ? null : question?.subtopic).map((subtopic) => (
                       <SelectItem key={subtopic.id} value={subtopic.id}>
                         {subtopic.name}
                         {subtopic.topic?.name ? ` (${subtopic.topic.name})` : ""}

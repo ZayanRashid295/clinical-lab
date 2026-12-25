@@ -151,7 +151,7 @@ export default function BulkDocxUploader({
   useEffect(() => {
     setLoadingProducts(true);
     productsService
-      .getProducts({ status: "ACTIVE" })
+      .getProducts({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || [];
         setProducts(data);
@@ -164,7 +164,7 @@ export default function BulkDocxUploader({
   useEffect(() => {
     setLoadingCategories(true);
     categoriesService
-      .getCategories({ status: "ACTIVE" })
+      .getCategories({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || [];
         setCategories(data);
@@ -209,8 +209,12 @@ export default function BulkDocxUploader({
           if (m?.id) nextCategoryId = m.id;
         }
 
+        // Names from the file are only matched inside the category that is picked
+        const inPickedCategory = (product: any) =>
+          !nextCategoryId || !product || isProductInCategory(product, nextCategoryId);
+
         if (!nextProductId) {
-          const m = pickByName(products, current.productName || parsed.product);
+          const m = pickByName(products, current.productName || parsed.product, inPickedCategory);
           if (m?.id) nextProductId = m.id;
         }
 
@@ -220,7 +224,7 @@ export default function BulkDocxUploader({
             current.systemName || parsed.system,
             nextProductId
               ? (item: any) => item?.productId === nextProductId || item?.product?.id === nextProductId
-              : undefined
+              : (item: any) => inPickedCategory(products.find((p: any) => p.id === (item?.productId || item?.product?.id)))
           );
           if (m?.id) {
             nextSystemId = m.id;
@@ -380,6 +384,14 @@ export default function BulkDocxUploader({
       }
 
       // Clear dependent fields
+      // A product that is not in the picked category is no longer offered, so it is not kept unseen
+      const currentProduct = products.find((p: any) => p.id === updated.productId);
+      if (updates.categoryId && currentProduct && !isProductInCategory(currentProduct, updates.categoryId)) {
+        for (const level of ["product", "system", "topic", "subtopic"]) {
+          updated[`${level}Id`] = "";
+          updated[`${level}Name`] = undefined;
+        }
+      }
       if (updates.productId !== undefined && updates.productId !== current.productId) {
         updated.systemId = "";
         updated.topicId = "";
@@ -759,7 +771,7 @@ export default function BulkDocxUploader({
         const res: any = await categoriesService.createCategory({ name, slug, isActive: true });
         const id = res?.id ?? (res?.data as any)?.id;
         if (id) {
-          const list: any = await categoriesService.getCategories({ status: "ACTIVE" });
+          const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true });
           const data = Array.isArray(list) ? list : (list as any)?.data || [];
           setCategories(data);
           setQuestionMetadata((prev) => ({
@@ -773,7 +785,7 @@ export default function BulkDocxUploader({
         const res: any = await productsService.createProduct({ name, isActive: true, categoryId });
         const id = res?.id ?? (res?.data as any)?.id;
         if (id) {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" });
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true });
           const data = Array.isArray(list) ? list : (list as any)?.data || [];
           setProducts(data);
           setQuestionMetadata((prev) => ({
@@ -860,7 +872,7 @@ export default function BulkDocxUploader({
       
       if (isDuplicate) {
         if (type === "category") {
-          const list: any = await categoriesService.getCategories({ status: "ACTIVE" });
+          const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true });
           const data = Array.isArray(list) ? list : (list as any)?.data || [];
           setCategories(data);
           const existing = data.find((t: any) => String(t?.name).trim().toLowerCase() === name.toLowerCase());
@@ -873,7 +885,7 @@ export default function BulkDocxUploader({
             setAddToDbError(`${label} with this name already exists. Please select it from the dropdown.`);
           }
         } else if (type === "product") {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" });
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true });
           const data = Array.isArray(list) ? list : (list as any)?.data || [];
           setProducts(data);
           const existing = data.find((p: any) => String(p?.name).trim().toLowerCase() === name.toLowerCase());
@@ -974,13 +986,13 @@ export default function BulkDocxUploader({
       const { type, fileName, id, systemId } = deleteConfirm;
       if (type === "category") {
         await categoriesService.delete(id);
-        const list: any = await categoriesService.getCategories({ status: "ACTIVE" });
+        const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true });
         const data = Array.isArray(list) ? list : (list as any)?.data || [];
         setCategories(data);
         setQuestionMetadata((prev) => ({ ...prev, [fileName]: { ...prev[fileName], categoryId: undefined, categoryName: undefined } }));
       } else if (type === "product") {
         await productsService.delete(id);
-        const list: any = await productsService.getProducts({ status: "ACTIVE" });
+        const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true });
         const data = Array.isArray(list) ? list : (list as any)?.data || [];
         setProducts(data);
         setQuestionMetadata((prev) => ({ ...prev, [fileName]: { ...prev[fileName], productId: "", productName: undefined } }));
@@ -1158,6 +1170,9 @@ export default function BulkDocxUploader({
           }
 
           if (convertedBack.system) questionPayload.system = convertedBack.system;
+          if (questionCategoryId) questionPayload.categoryId = questionCategoryId;
+          const title = String(titleToUse).trim();
+          if (title) questionPayload.title = title;
 
           // Tags (including questionId marker)
           const tagsArray: string[] = [];

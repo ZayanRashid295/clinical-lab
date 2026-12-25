@@ -24,6 +24,7 @@ export interface Question {
       };
     };
   };
+  subtopic?: { id: string; name: string } | null;
   choices?: QuestionChoice[];
 }
 

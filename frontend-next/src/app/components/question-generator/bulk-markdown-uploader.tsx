@@ -139,7 +139,7 @@ export default function BulkMarkdownUploader({
   useEffect(() => {
     setLoadingProducts(true)
     productsService
-      .getProducts({ status: "ACTIVE" })
+      .getProducts({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || []
         setProducts(data)
@@ -165,7 +165,7 @@ export default function BulkMarkdownUploader({
   useEffect(() => {
     setLoadingCategories(true)
     categoriesService
-      .getCategories({ status: "ACTIVE" })
+      .getCategories({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || []
         setCategories(data)
@@ -267,7 +267,7 @@ export default function BulkMarkdownUploader({
     let productsToUse = products
     if (productsToUse.length === 0) {
       try {
-        const response = await productsService.getProducts({ status: "ACTIVE" })
+        const response = await productsService.getProducts({ status: "ACTIVE", listAll: true })
         const data = Array.isArray(response) ? response : (response as any)?.data || []
         if (data.length > 0) {
           setProducts(data)
@@ -347,8 +347,12 @@ export default function BulkMarkdownUploader({
           if (m?.id) nextCategoryId = m.id
         }
 
+        // Names from the file are only matched inside the category that is picked
+        const inPickedCategory = (product: any) =>
+          !nextCategoryId || !product || isProductInCategory(product, nextCategoryId)
+
         if (!nextProductId) {
-          const m = pickByName(products, current.productName || parsed.product)
+          const m = pickByName(products, current.productName || parsed.product, inPickedCategory)
           if (m?.id) nextProductId = m.id
         }
 
@@ -358,7 +362,7 @@ export default function BulkMarkdownUploader({
             current.systemName || parsed.system,
             nextProductId
               ? (item: any) => item?.productId === nextProductId || item?.product?.id === nextProductId
-              : undefined
+              : (item: any) => inPickedCategory(products.find((p: any) => p.id === (item?.productId || item?.product?.id)))
           )
           if (m?.id) {
             nextSystemId = m.id
@@ -644,7 +648,7 @@ export default function BulkMarkdownUploader({
       // If still not loaded, fetch products directly
       if (!productsLoaded) {
         try {
-          const response = await productsService.getProducts({ status: "ACTIVE" })
+          const response = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(response) ? response : (response as any)?.data || []
           setProducts(data)
           productsLoaded = data.length > 0
@@ -745,7 +749,7 @@ export default function BulkMarkdownUploader({
       // If still not loaded, fetch products directly
       if (!productsLoaded) {
         try {
-          const response = await productsService.getProducts({ status: "ACTIVE" })
+          const response = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(response) ? response : (response as any)?.data || []
           setProducts(data)
           productsLoaded = data.length > 0
@@ -818,6 +822,14 @@ export default function BulkMarkdownUploader({
       
       // Normal behavior: clear dependent fields when parent changes
       // If product changed, clear system and topic
+      // A product that is not in the picked category is no longer offered, so it is not kept unseen
+      const currentProduct = products.find((p: any) => p.id === updated.productId)
+      if (updates.categoryId && currentProduct && !isProductInCategory(currentProduct, updates.categoryId)) {
+        for (const level of ["product", "system", "topic", "subtopic"]) {
+          updated[`${level}Id`] = ""
+          updated[`${level}Name`] = undefined
+        }
+      }
       if (updates.productId !== undefined && updates.productId !== current.productId) {
         updated.systemId = ""
         updated.topicId = ""
@@ -929,7 +941,7 @@ export default function BulkMarkdownUploader({
         return
       }
     } else if (type === "system") {
-      const productId = addToDbProductId || products[0]?.id
+      const productId = addToDbProductId || questionMetadata[fileName]?.productId || products[0]?.id
       if (productId) {
         const existingSystem = systems.find((c: any) => (c.productId === productId || c.product?.id === productId) && String(c?.name ?? "").trim().toLowerCase() === nameLower)
         if (existingSystem) {
@@ -982,7 +994,7 @@ export default function BulkMarkdownUploader({
         const res: any = await categoriesService.createCategory({ name, slug, isActive: true })
         const id = res?.id ?? (res?.data as any)?.id
         if (id) {
-          const categoriesList: any = await categoriesService.getCategories({ status: "ACTIVE" })
+          const categoriesList: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(categoriesList) ? categoriesList : (categoriesList as any)?.data || []
           setCategories(data)
           updateQuestionMetadata(fileName, { categoryId: id, categoryName: name })
@@ -993,14 +1005,14 @@ export default function BulkMarkdownUploader({
         const res: any = await productsService.createProduct({ name, isActive: true, categoryId })
         const id = res?.id ?? (res?.data as any)?.id
         if (id) {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" })
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setProducts(data)
           updateQuestionMetadata(fileName, { productId: id, productName: name })
           setAddToDbContext(null)
         }
       } else if (type === "system") {
-        const productId = addToDbProductId || products[0]?.id
+        const productId = addToDbProductId || questionMetadata[fileName]?.productId || products[0]?.id
         if (!productId) {
           setAddToDbError("Select a product first")
           setAddToDbLoading(false)
@@ -1076,7 +1088,7 @@ export default function BulkMarkdownUploader({
         const nameVal = (addToDbName || addToDbContext?.parsedName || "").trim()
         const { type, fileName } = addToDbContext
         if (type === "category") {
-          const list: any = await categoriesService.getCategories({ status: "ACTIVE" })
+          const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setCategories(data)
           const existing = data.find((t: any) => String(t?.name).trim().toLowerCase() === nameVal.toLowerCase())
@@ -1089,7 +1101,7 @@ export default function BulkMarkdownUploader({
             setAddToDbError(`${label} with this name already exists. Please select it from the dropdown.`)
           }
         } else if (type === "product") {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" })
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setProducts(data)
           const existing = data.find((p: any) => String(p?.name).trim().toLowerCase() === nameVal.toLowerCase())
@@ -1194,13 +1206,13 @@ export default function BulkMarkdownUploader({
       const { type, fileName, id, systemId } = deleteConfirm
       if (type === "category") {
         await categoriesService.delete(id)
-        const list: any = await categoriesService.getCategories({ status: "ACTIVE" })
+        const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
         const data = Array.isArray(list) ? list : (list as any)?.data || []
         setCategories(data)
         updateQuestionMetadata(fileName, { categoryId: "", categoryName: "" })
       } else if (type === "product") {
         await productsService.delete(id)
-        const list: any = await productsService.getProducts({ status: "ACTIVE" })
+        const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
         const data = Array.isArray(list) ? list : (list as any)?.data || []
         setProducts(data)
         updateQuestionMetadata(fileName, { productId: "", productName: "" })
@@ -1369,6 +1381,9 @@ export default function BulkMarkdownUploader({
           }
 
           if (convertedBack.system) questionPayload.system = convertedBack.system
+          if (questionCategoryId) questionPayload.categoryId = questionCategoryId
+          const title = String(metadata.title ?? result.questionData.title ?? "").trim()
+          if (title) questionPayload.title = title
           
           // Handle tags - store questionId in tags if it exists
           const tagsArray: string[] = []
@@ -2257,7 +2272,7 @@ export default function BulkMarkdownUploader({
                   <label className="mb-1 block text-xs font-medium text-foreground dark:text-slate-200">Product</label>
                   <select
                     className="w-full rounded border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-slate-600/35 dark:bg-slate-800/55 dark:text-slate-100"
-                    value={addToDbProductId}
+                    value={addToDbProductId || questionMetadata[addToDbContext.fileName]?.productId || products[0]?.id || ""}
                     onChange={(e) => setAddToDbProductId(e.target.value)}
                   >
                     {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

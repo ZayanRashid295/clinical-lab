@@ -1,6 +1,8 @@
 "use client"
 
-import { useState, useCallback, useRef, useEffect } from "react"
+import { isProductInCategory } from "@/app/utils/product-categories"
+import { chooseCategory, chooseProduct, chooseSubtopic, chooseSystem, chooseTopic } from "../hierarchy-selection"
+import { useState, useCallback, useMemo, useRef, useEffect } from "react"
 import { Card } from "@/shared/ui/card"
 import { Button } from "@/shared/ui/button"
 import { useToast } from "@/shared/ui/use-toast"
@@ -177,7 +179,7 @@ export default function QuestionEditor({
   useEffect(() => {
     setLoadingCategories(true)
     categoriesService
-      .getCategories({ status: "ACTIVE" })
+      .getCategories({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || []
         setCategories(data)
@@ -186,6 +188,12 @@ export default function QuestionEditor({
       .finally(() => setLoadingCategories(false))
   }, [])
 
+  // Only different content counts as another question. The same question handed
+  // over again must not undo what has been picked since.
+  const loadedMetadataKey = JSON.stringify(initialData?.metadata ?? null)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loadedMetadata = useMemo(() => initialData?.metadata, [loadedMetadataKey])
+
   // Reset auto-match when a different parsed question is loaded
   useEffect(() => {
     parsedHierarchyResolved.current = false
@@ -193,7 +201,7 @@ export default function QuestionEditor({
 
   // Populate hierarchy text fields from parsed DOCX/Markdown metadata
   useEffect(() => {
-    const m = initialData?.metadata
+    const m = loadedMetadata
     if (!m) return
     if (m.subject) {
       setSubjectEditName(coerceLabelString(m.subject))
@@ -223,11 +231,11 @@ export default function QuestionEditor({
       isDemo: Boolean(m.isDemo),
       demoPack: m.isDemo ? m.demoPack || prev.demoPack || "fcps-medicine-and-allied" : null,
     }))
-  }, [initialData?.metadata])
+  }, [loadedMetadata])
 
   // Resolve parsed hierarchy names to DB IDs (dropdowns)
   useEffect(() => {
-    const m = initialData?.metadata
+    const m = loadedMetadata
     if (!m || parsedHierarchyResolved.current) return
     if (!categories.length || !products.length || !chapters.length) return
 
@@ -302,7 +310,7 @@ export default function QuestionEditor({
       cancelled = true
     }
   }, [
-    initialData?.metadata,
+    loadedMetadata,
     categories,
     products,
     chapters,
@@ -314,7 +322,7 @@ export default function QuestionEditor({
   useEffect(() => {
     setLoadingProducts(true)
     productsService
-      .getProducts({ status: "ACTIVE" })
+      .getProducts({ status: "ACTIVE", listAll: true })
       .then((response) => {
         const data = Array.isArray(response) ? response : (response as any)?.data || []
         setProducts(data)
@@ -324,15 +332,13 @@ export default function QuestionEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const parsedCategoryName = coerceLabelString(initialData?.metadata?.subject)
-  const parsedProductName = coerceLabelString(initialData?.metadata?.parsedProductName)
-  const parsedSystemName = coerceLabelString(
-    typeof initialData?.metadata?.system === "string"
-      ? initialData.metadata.system
-      : initialData?.metadata?.system,
-  )
-  const parsedTopicName = coerceLabelString(initialData?.metadata?.parsedTopicName)
-  const parsedSubtopicName = coerceLabelString(initialData?.metadata?.parsedSubtopicName)
+  // Names from the document, until something else is picked.
+  const labels = { ...initialData?.metadata, ...metadata }
+  const parsedCategoryName = coerceLabelString(labels.subject)
+  const parsedProductName = coerceLabelString(labels.parsedProductName)
+  const parsedSystemName = coerceLabelString(labels.system)
+  const parsedTopicName = coerceLabelString(labels.parsedTopicName)
+  const parsedSubtopicName = coerceLabelString(labels.parsedSubtopicName)
 
   const resolveSelectLabel = (
     selectedId: string | undefined,
@@ -439,7 +445,7 @@ export default function QuestionEditor({
     if (metadata.systemId) {
       setLoadingTopics(true)
       topicsService
-        .getTopics({ systemId: metadata.systemId, status: "ACTIVE" })
+        .getTopics({ systemId: metadata.systemId, status: "ACTIVE", listAll: true })
         .then((response) => {
           const data = Array.isArray(response) ? response : (response as any)?.data || []
           setTopics(data)
@@ -560,46 +566,30 @@ export default function QuestionEditor({
   }, [metadata.systemId, metadata.topicId, metadata.productTagId, metadata.productTagIds, metadata.subject, metadata.system, metadata.productId, metadataNamesFetched, isPreviewMode, fetchMetadataNames, metadata])
 
   // Handle metadata changes – set text box values immediately when selecting from dropdown (same as subject)
+  const selectedProduct = products.find((p: any) => p.id === metadata.productId)
+
+  const handleProductChange = (productId: string) => {
+    const product = products.find((p: any) => p.id === productId)
+    setMetadata((prev) => chooseProduct(prev, product))
+  }
+
   const handleSystemChange = (systemId: string) => {
-    const selectedSystem = chapters.find((c: any) => c.id === systemId)
-    const derivedProductId = selectedSystem?.productId || selectedSystem?.product?.id
-    setSystemEditName(selectedSystem?.name || "")
-    setMetadata((prev) => ({
-      ...prev,
-      systemId: systemId || undefined,
-      productId: derivedProductId || prev.productId,
-      topicId: undefined,
-    }))
+    const system = chapters.find((c: any) => c.id === systemId)
+    setMetadata((prev) => chooseSystem(prev, system, products))
   }
 
   const handleTopicChange = (topicId: string) => {
-    const selectedTopic = topics.find((t: any) => t.id === topicId)
-    setTopicEditName(selectedTopic?.name || "")
-    setMetadata((prev) => ({
-      ...prev,
-      topicId: topicId || undefined,
-      subtopicId: undefined,
-    }))
+    setMetadata((prev) => chooseTopic(prev, topicId || undefined))
   }
 
   const handleSubtopicChange = (subtopicId: string) => {
-    const selectedSubtopic = subtopics.find((s: any) => s.id === subtopicId)
-    setSubtopicEditName(selectedSubtopic?.name || "")
-    setMetadata((prev) => ({
-      ...prev,
-      subtopicId: subtopicId || undefined,
-    }))
+    setMetadata((prev) => chooseSubtopic(prev, subtopicId || undefined))
   }
 
-  const handleTagSelect = (productTagId: string) => {
-    setMetadata((prev) => ({
-      ...prev,
-      // Single-select only
-      productTagId: productTagId || undefined,
-      productTagIds: productTagId ? [productTagId] : undefined,
-    }))
+  const selectCategory = (category: { id: string; name: string } | undefined) => {
+    setMetadata((prev) => chooseCategory(prev, category, selectedProduct))
   }
-  
+
   const getSelectedTagName = () => {
     // First check if we have it in state
     if (categoryName) return categoryName
@@ -626,7 +616,7 @@ export default function QuestionEditor({
     if (addMetaContext.type === "subject") {
       const existingCategory = categories.find((t: any) => String(t?.name ?? "").trim().toLowerCase() === nameLower)
       if (existingCategory) {
-        setMetadata((prev) => ({ ...prev, categoryId: existingCategory.id, productTagIds: [existingCategory.id], subject: existingCategory.name }))
+        selectCategory(existingCategory)
         setSubjectEditName(existingCategory.name)
         setAddMetaContext(null)
         setAlreadyExistsMessage("This Category already exists. We've selected it for you.")
@@ -635,22 +625,18 @@ export default function QuestionEditor({
     } else if (addMetaContext.type === "product") {
       const existingProduct = products.find((p: any) => String(p?.name ?? "").trim().toLowerCase() === nameLower)
       if (existingProduct) {
-        setMetadata((prev) => ({ ...prev, productId: existingProduct.id }))
+        setMetadata((prev) => chooseProduct(prev, existingProduct))
         setProductEditName(existingProduct.name)
         setAddMetaContext(null)
         setAlreadyExistsMessage("This Product already exists. We've selected it for you.")
         return
       }
     } else if (addMetaContext.type === "chapter") {
-      // Find a default product (e.g. USMLE Step 1) or use the first one
-      const defaultProduct =
-        products.find((p: any) => typeof p.name === "string" && p.name.toLowerCase().includes("step 1")) ||
-        products[0]
-      const productId = defaultProduct?.id
+      const productId = metadata.productId || addMetaProductId || products[0]?.id
       if (productId) {
         const existingSystem = chapters.find((c: any) => (c.productId === productId || c.product?.id === productId) && String(c?.name ?? "").trim().toLowerCase() === nameLower)
         if (existingSystem) {
-          setMetadata((prev) => ({ ...prev, systemId: existingSystem.id, productId: existingSystem.productId || existingSystem.product?.id || productId, system: existingSystem.name, topicId: undefined }))
+          setMetadata((prev) => chooseSystem(prev, existingSystem, products))
           setSystemEditName(existingSystem.name)
           setAddMetaContext(null)
           setAlreadyExistsMessage("This System already exists. We've selected it for you.")
@@ -668,7 +654,7 @@ export default function QuestionEditor({
         }
         const existingTopic = topicList.find((t: any) => String(t?.name ?? "").trim().toLowerCase() === nameLower)
         if (existingTopic) {
-          setMetadata((prev) => ({ ...prev, topicId: existingTopic.id }))
+          setMetadata((prev) => chooseTopic(prev, existingTopic.id))
           setTopicEditName(existingTopic.name)
           setAddMetaContext(null)
           setAlreadyExistsMessage("This Topic already exists. We've selected it for you.")
@@ -686,7 +672,7 @@ export default function QuestionEditor({
         }
         const existingSubtopic = subtopicList.find((s: any) => String(s?.name ?? "").trim().toLowerCase() === nameLower)
         if (existingSubtopic) {
-          setMetadata((prev) => ({ ...prev, subtopicId: existingSubtopic.id }))
+          setMetadata((prev) => chooseSubtopic(prev, existingSubtopic.id))
           setSubtopicEditName(existingSubtopic.name)
           setAddMetaContext(null)
           setAlreadyExistsMessage("This Subtopic already exists. We've selected it for you.")
@@ -702,15 +688,10 @@ export default function QuestionEditor({
         const res: any = await categoriesService.createCategory({ name, slug, isActive: true })
         const id = res?.id ?? (res?.data as any)?.id
         if (id) {
-          const list: any = await categoriesService.getCategories({ status: "ACTIVE" })
+          const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setCategories(data)
-          setMetadata((prev) => ({
-            ...prev,
-            categoryId: id,
-            productTagIds: [id],
-            subject: name,
-          }))
+          selectCategory({ id, name })
           setAddMetaContext(null)
         }
       } else if (addMetaContext.type === "product") {
@@ -718,18 +699,14 @@ export default function QuestionEditor({
         const res: any = await productsService.createProduct({ name, categoryId, isActive: true })
         const id = res?.id ?? (res?.data as any)?.id
         if (id) {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" })
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setProducts(data)
-          setMetadata((prev) => ({ ...prev, productId: id }))
+          setMetadata((prev) => chooseProduct(prev, data.find((p: any) => p.id === id) ?? { id, name, categoryId }))
           setAddMetaContext(null)
         }
       } else if (addMetaContext.type === "chapter") {
-        // Find a default product (e.g. USMLE Step 1) or use the first one
-        const fallbackProduct =
-          products.find((p: any) => typeof p.name === "string" && p.name.toLowerCase().includes("step 1")) ||
-          products[0]
-        const productId = fallbackProduct?.id
+        const productId = metadata.productId || addMetaProductId || products[0]?.id
         if (!productId) {
           setAddMetaError("No default product available to attach this system.")
           setAddMetaLoading(false)
@@ -741,13 +718,7 @@ export default function QuestionEditor({
           const list: any = await systemsService.getSystems({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setSystems(data)
-          setMetadata((prev) => ({
-            ...prev,
-            systemId: id,
-            productId,
-            system: name,
-            topicId: undefined,
-          }))
+          setMetadata((prev) => chooseSystem(prev, { id, name, productId }, products))
           setAddMetaContext(null)
         }
       } else if (addMetaContext.type === "topic") {
@@ -763,10 +734,7 @@ export default function QuestionEditor({
           const list = await topicsService.getTopics({ systemId, status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setTopics(data)
-          setMetadata((prev) => ({
-            ...prev,
-            topicId: id,
-          }))
+          setMetadata((prev) => chooseTopic(prev, id))
           setAddMetaContext(null)
         }
       } else if (addMetaContext.type === "subtopic") {
@@ -785,7 +753,7 @@ export default function QuestionEditor({
             data = [...data, { id, name, topicId }]
           }
           setSubtopics(data)
-          setMetadata((prev) => ({ ...prev, subtopicId: id }))
+          setMetadata((prev) => chooseSubtopic(prev, id))
           setSubtopicEditName(name)
           setAddMetaContext(null)
         } else {
@@ -817,12 +785,12 @@ export default function QuestionEditor({
       if (isDuplicate) {
         const nameVal = addMetaName.trim()
         if (addMetaContext.type === "subject") {
-          const list: any = await categoriesService.getCategories({ status: "ACTIVE" })
+          const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setCategories(data)
           const existing = data.find((t: any) => String(t?.name).trim().toLowerCase() === nameVal.toLowerCase())
           if (existing) {
-            setMetadata((prev) => ({ ...prev, categoryId: existing.id, productTagIds: [existing.id], subject: existing.name }))
+            selectCategory(existing)
             setSubjectEditName(existing.name)
             setAddMetaContext(null)
             setAddMetaError(null)
@@ -831,12 +799,12 @@ export default function QuestionEditor({
             setAddMetaError(`${label} with this name already exists. Please select it from the dropdown.`)
           }
         } else if (addMetaContext.type === "product") {
-          const list: any = await productsService.getProducts({ status: "ACTIVE" })
+          const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
           const data = Array.isArray(list) ? list : (list as any)?.data || []
           setProducts(data)
           const existing = data.find((p: any) => String(p?.name).trim().toLowerCase() === nameVal.toLowerCase())
           if (existing) {
-            setMetadata((prev) => ({ ...prev, productId: existing.id }))
+            setMetadata((prev) => chooseProduct(prev, existing))
             setProductEditName(existing.name)
             setAddMetaContext(null)
             setAddMetaError(null)
@@ -850,13 +818,12 @@ export default function QuestionEditor({
           setSystems(data)
           const existing = data.find((c: any) => String(c?.name).trim().toLowerCase() === nameVal.toLowerCase())
           if (existing) {
-            const productId = existing.productId || existing.product?.id
-            setMetadata((prev) => ({ ...prev, systemId: existing.id, productId: productId || prev.productId, system: existing.name, topicId: undefined }))
+            setMetadata((prev) => chooseSystem(prev, existing, products))
             setSystemEditName(existing.name)
             setAddMetaContext(null)
             setAddMetaError(null)
             setAlreadyExistsMessage("This System already exists. We've selected it for you.")
-            const topicRes = await topicsService.getTopics({ systemId: existing.id, status: "ACTIVE" })
+            const topicRes = await topicsService.getTopics({ systemId: existing.id, status: "ACTIVE", listAll: true })
             const topicData = Array.isArray(topicRes) ? topicRes : (topicRes as any)?.data || []
             setTopics(topicData)
           } else {
@@ -870,7 +837,7 @@ export default function QuestionEditor({
             setTopics(data)
             const existing = data.find((t: any) => String(t?.name).trim().toLowerCase() === nameVal.toLowerCase())
             if (existing) {
-              setMetadata((prev) => ({ ...prev, topicId: existing.id }))
+              setMetadata((prev) => chooseTopic(prev, existing.id))
               setTopicEditName(existing.name)
               setAddMetaContext(null)
               setAddMetaError(null)
@@ -889,7 +856,7 @@ export default function QuestionEditor({
             setSubtopics(data)
             const existing = data.find((s: any) => String(s?.name).trim().toLowerCase() === nameVal.toLowerCase())
             if (existing) {
-              setMetadata((prev) => ({ ...prev, subtopicId: existing.id }))
+              setMetadata((prev) => chooseSubtopic(prev, existing.id))
               setSubtopicEditName(existing.name)
               setAddMetaContext(null)
               setAddMetaError(null)
@@ -916,7 +883,7 @@ export default function QuestionEditor({
     if (!selectedId || !name) return
     try {
       await categoriesService.updateCategory(selectedId, { name })
-      const list: any = await categoriesService.getCategories({ status: "ACTIVE" })
+      const list: any = await categoriesService.getCategories({ status: "ACTIVE", listAll: true })
       const data = Array.isArray(list) ? list : (list as any)?.data || []
       setCategories(data)
     } catch (e: unknown) {
@@ -952,7 +919,7 @@ export default function QuestionEditor({
     if (!topicId || !name) return
     try {
       const systemId = metadata.systemId
-      await topicsService.updateTopic(topicId, { name, systemId: systemId as string })
+      await topicsService.updateTopic(topicId, { name })
       if (systemId) {
         const list = await topicsService.getTopics({ systemId, status: "ACTIVE", listAll: true })
         const data = Array.isArray(list) ? list : (list as any)?.data || []
@@ -973,7 +940,7 @@ export default function QuestionEditor({
     if (!productId || !name) return
     try {
       await productsService.updateProduct(productId, { name })
-      const list: any = await productsService.getProducts({ status: "ACTIVE" })
+      const list: any = await productsService.getProducts({ status: "ACTIVE", listAll: true })
       const data = Array.isArray(list) ? list : (list as any)?.data || []
       setProducts(data)
     } catch (e: unknown) {
@@ -991,7 +958,7 @@ export default function QuestionEditor({
     const name = subtopicEditName.trim()
     if (!subtopicId || !name) return
     try {
-      await subtopicsService.updateSubtopic(subtopicId, { name, topicId: topicId || undefined })
+      await subtopicsService.updateSubtopic(subtopicId, { name })
       if (topicId) {
         const list = await subtopicsService.getSubtopics({ topicId, status: "ACTIVE", listAll: true })
         const data = Array.isArray(list) ? list : (list as any)?.data || []
@@ -1898,7 +1865,7 @@ export default function QuestionEditor({
                                   SELECT_EMPTY_VALUE
                                 }
                                 onValueChange={(v) =>
-                                  handleTagSelect(v === SELECT_EMPTY_VALUE ? "" : v)
+                                  selectCategory(categories.find((cat: any) => cat.id === v))
                                 }
                                 disabled={loadingCategories}
                               >
@@ -1919,7 +1886,13 @@ export default function QuestionEditor({
                                   <SelectItem value={SELECT_EMPTY_VALUE} className="text-muted-foreground">
                                     Select Category...
                                   </SelectItem>
-                                  {categories.map((tag) => (
+                                  {(selectedProduct
+                                    ? categories.filter(
+                                        (cat: any) =>
+                                          cat.id === metadata.categoryId || isProductInCategory(selectedProduct, cat.id),
+                                      )
+                                    : categories
+                                  ).map((tag) => (
                                     <SelectItem key={tag.id} value={tag.id}>
                                       {tag.name}
                                     </SelectItem>
@@ -2006,10 +1979,7 @@ export default function QuestionEditor({
                               <Select
                                 value={metadata.productId || SELECT_EMPTY_VALUE}
                                 onValueChange={(v) =>
-                                  setMetadata((prev) => ({
-                                    ...prev,
-                                    productId: v === SELECT_EMPTY_VALUE ? undefined : v,
-                                  }))
+                                  handleProductChange(v === SELECT_EMPTY_VALUE ? "" : v)
                                 }
                                 disabled={loadingProducts}
                               >

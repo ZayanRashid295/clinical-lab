@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
@@ -73,6 +74,7 @@ export default function QuestionChoiceFormModal({
         })
         .catch(() => {
           setQuestions([]);
+          setError("The list of questions could not be loaded. Close this window and open it again.");
         })
         .finally(() => {
           setLoadingQuestions(false);
@@ -295,7 +297,7 @@ export default function QuestionChoiceFormModal({
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a question
                     </SelectItem>
-                    {questions.map((question) => {
+                    {withCurrentOption<{ id: string; question: string }>(questions, isCreateMode ? null : questionChoice?.question).map((question) => {
                       const q = question.question || "";
                       const label = q.length > 80 ? `${q.substring(0, 80)}...` : q;
                       return (

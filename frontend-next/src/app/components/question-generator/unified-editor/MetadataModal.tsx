@@ -92,9 +92,7 @@ export default function MetadataModal({ isOpen, onClose, onSave, initialMetadata
         .finally(() => setLoadingTopics(false))
     } else {
       setTopics([])
-      setTopicId("")
       setSubtopics([])
-      setSubtopicId("")
     }
   }, [isOpen, systemId, topicsService])
 
@@ -111,7 +109,6 @@ export default function MetadataModal({ isOpen, onClose, onSave, initialMetadata
         .finally(() => setLoadingSubtopics(false))
     } else {
       setSubtopics([])
-      setSubtopicId("")
     }
   }, [isOpen, topicId, subtopicsService])
 

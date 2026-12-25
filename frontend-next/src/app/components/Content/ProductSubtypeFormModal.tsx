@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
@@ -72,6 +73,7 @@ export default function ProductSubtypeFormModal({
         })
         .catch(() => {
           setProducts([]);
+          setError("The list of products could not be loaded. Close this window and open it again.");
         })
         .finally(() => {
           setLoadingProducts(false);
@@ -284,7 +286,7 @@ export default function ProductSubtypeFormModal({
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a product
                     </SelectItem>
-                    {products.map((product) => (
+                    {withCurrentOption<Pick<Product, "id" | "name">>(products, isCreateMode ? null : subtype?.product).map((product) => (
                       <SelectItem key={product.id} value={product.id}>
                         {product.name}
                       </SelectItem>

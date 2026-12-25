@@ -1,3 +1,4 @@
+import { withCurrentOption } from "@/app/utils/with-current-option";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
@@ -65,7 +66,7 @@ export default function QuestionPaperQuestionFormModal({
       // Load question papers
       setLoadingQuestionPapers(true);
       questionPapersService
-        .getQuestionPapers({ status: "ACTIVE" })
+        .getQuestionPapers({ status: "ACTIVE", limit: 100 })
         .then((response) => {
           if (Array.isArray(response)) {
             setQuestionPapers(response);
@@ -75,6 +76,7 @@ export default function QuestionPaperQuestionFormModal({
         })
         .catch(() => {
           setQuestionPapers([]);
+          setError("The list of question papers could not be loaded. Close this window and open it again.");
         })
         .finally(() => {
           setLoadingQuestionPapers(false);
@@ -296,7 +298,7 @@ export default function QuestionPaperQuestionFormModal({
                     <SelectItem value={SELECT_EMPTY_VALUE} className="text-gray-500">
                       Select a question paper
                     </SelectItem>
-                    {questionPapers.map((paper: any) => (
+                    {withCurrentOption<any>(questionPapers, isCreateMode ? null : questionPaperQuestion?.questionPaper).map((paper: any) => (
                       <SelectItem key={paper.id} value={paper.id}>
                         {paper.name} ({paper.type})
                       </SelectItem>
