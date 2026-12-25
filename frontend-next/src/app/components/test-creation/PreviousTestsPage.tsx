@@ -105,8 +105,8 @@ async function loadTestDetails(paper: any): Promise<TestData> {
         ? paper.timeLimit ? "Timed" : "Untimed"
         : paper.type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
 
-  // Determine question pool - for now, default to "Custom" or extract from paper type
-  const pool = ["practice", "timed", "exam"].includes(paper.type) ? "USMLE Step 1" : "Custom";
+  // The pool chosen on Create Test is not saved with the test.
+  const pool = "Custom";
 
   return {
     id: paper.id,

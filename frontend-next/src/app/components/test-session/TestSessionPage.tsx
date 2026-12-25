@@ -174,7 +174,7 @@ export default function TestSessionPage() {
           name: questionPaper.name,
           mode: questionPaper.timeLimit ? "timed" : "tutor",
           isTimed: !!questionPaper.timeLimit,
-          questionPool: questionPaper.type === "practice" ? "USMLE Step 1" : "Custom",
+          questionPool: "Custom",
           subjects: [],
           systems: [],
           questionCount: questionPaperQuestions.length,
