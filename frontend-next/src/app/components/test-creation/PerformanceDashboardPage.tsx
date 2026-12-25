@@ -29,6 +29,7 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
 import { authService } from "@/shared/services/auth.service";
 import { mapWithLimit } from "@/app/utils/map-with-limit";
+import { isTestFinished } from "@/app/utils/test-completion";
 import { cn } from "@/shared/utils/cn";
 import type { LucideIcon } from "lucide-react";
 
@@ -38,6 +39,7 @@ interface TestSummary {
   score: number;
   questionCount: number;
   answeredCount: number;
+  completedAt?: string | null;
   date: Date;
   dateLabel: string;
 }
@@ -228,6 +230,7 @@ export default function PerformanceDashboardPage() {
               score,
               questionCount: totalQuestions,
               answeredCount,
+              completedAt: paper.completedAt,
               date: created,
               dateLabel: created.toLocaleDateString(undefined, {
                 month: "short",
@@ -240,9 +243,7 @@ export default function PerformanceDashboardPage() {
 
         summaries.sort((a, b) => b.date.getTime() - a.date.getTime());
         // Same rule as the "In progress" label on Previous Tests.
-        const finished = summaries.filter(
-          (t) => t.questionCount > 0 && t.answeredCount >= t.questionCount
-        );
+        const finished = summaries.filter(isTestFinished);
         setTests(finished);
         setUnfinishedCount(summaries.length - finished.length);
       } catch (e) {
@@ -388,7 +389,7 @@ export default function PerformanceDashboardPage() {
                 </h2>
                 <p className="text-slate-600 dark:text-slate-400">
                   {unfinishedCount > 0
-                    ? "Answer every question in a test and its score will show here. You can resume your tests from Previous tests."
+                    ? "Finish a test and its score will show here. You can resume your tests from Previous tests."
                     : "Complete a practice test or question paper to unlock your performance dashboard. Sign in to sync your history."}
                 </p>
               </div>

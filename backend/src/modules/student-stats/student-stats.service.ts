@@ -24,6 +24,7 @@ export class StudentStatsService {
           name: true,
           type: true,
           totalQuestions: true,
+          completedAt: true,
           updatedAt: true,
           createdAt: true,
           questionPaperQuestions: {
@@ -62,8 +63,9 @@ export class StudentStatsService {
       const correct = p.questionPaperQuestions.filter(
         (q) => q.isCorrect === true
       ).length;
-      const isCompleted = total > 0 && answered === total;
-      const isInProgress = answered > 0 && answered < total;
+      const isCompleted =
+        total > 0 && (p.completedAt !== null || answered === total);
+      const isInProgress = !isCompleted && answered > 0;
       return {
         id: p.id,
         name: p.name,

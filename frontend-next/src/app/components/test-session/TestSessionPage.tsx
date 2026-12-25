@@ -2,6 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Progress } from "@/shared/ui/progress";
@@ -120,6 +130,9 @@ export default function TestSessionPage() {
     percentage: number;
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** The test is finished: answers are fixed and every explanation is open. */
+  const [isEnded, setIsEnded] = useState(false);
+  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   
   const questionPapersService = new QuestionPapersService();
   const questionPaperQuestionsService = new QuestionPaperQuestionsService();
@@ -139,6 +152,8 @@ export default function TestSessionPage() {
         // Fetch question paper questions
         const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
           questionPaperId: id,
+          // Tests hold at most 40 questions; the default page is only 10.
+          limit: 100,
         });
         
         // Handle paginated response
@@ -256,6 +271,7 @@ export default function TestSessionPage() {
         }
 
         setTest(testData);
+        setIsEnded(Boolean(questionPaper.completedAt));
       } catch (err: unknown) {
         if (
           ApiHttpError.is(err) &&
@@ -294,6 +310,7 @@ export default function TestSessionPage() {
   }, [currentQuestionIndex, test, questions.length]);
 
   const handleAnswerSelect = (answer: string) => {
+    if (isEnded) return;
     const newAnswers = {
       ...selectedAnswers,
       [currentQuestionIndex]: answer,
@@ -428,6 +445,7 @@ export default function TestSessionPage() {
         ...response.results,
         answeredQuestions: answersPayload.length,
       });
+      setIsEnded(true);
     } catch (err: unknown) {
       if (
         ApiHttpError.is(err) &&
@@ -631,8 +649,9 @@ export default function TestSessionPage() {
   const isAnswered = selectedAnswer !== undefined;
   // Tutor mode: an answered question always shows its explanation (also after
   // navigating back or reloading). Timed mode keeps the manual toggle.
-  const explanationVisible = showExplanation || (!test.isTimed && isAnswered);
+  const explanationVisible = isEnded || showExplanation || (!test.isTimed && isAnswered);
   const totalAnswered = Object.keys(selectedAnswers).length;
+  const unansweredCount = Math.max(0, questions.length - totalAnswered);
   const progressPercent = questions.length > 0 ? (totalAnswered / questions.length) * 100 : 0;
 
   const isCorrect = isAnswered && selectedAnswer === currentQuestion?.correctAnswer;
@@ -782,7 +801,7 @@ export default function TestSessionPage() {
                       const letter = String.fromCharCode(65 + idx);
                       const isThisCorrect = option === currentQuestion.correctAnswer;
                       const isSelected = selectedAnswer === option;
-                      const locked = explanationVisible && !test.isTimed;
+                      const locked = isEnded || (explanationVisible && !test.isTimed);
                       let state =
                         "border-slate-200 hover:border-primary-300 hover:bg-[rgba(var(--color-primary-50-rgb),0.5)] dark:border-white/10 dark:hover:border-[rgba(var(--color-primary-500-rgb),0.4)] dark:hover:bg-white/5";
                       let badge = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
@@ -822,7 +841,7 @@ export default function TestSessionPage() {
                       );
                     })}
                   </div>
-                  {test.isTimed && isAnswered && (
+                  {test.isTimed && isAnswered && !isEnded && (
                     <Button
                       variant="outline"
                       onClick={() => setShowExplanation(!showExplanation)}
@@ -943,9 +962,17 @@ export default function TestSessionPage() {
             <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
               {markedQuestions.size > 0 ? `${markedQuestions.size} marked for review` : "Use the numbers above to jump between questions"}
             </span>
-            {isLastQuestion ? (
+            {isLastQuestion && isEnded ? (
               <Button
-                onClick={handleSubmitTest}
+                onClick={() => router.push(`/test-results/${id}`)}
+                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
+                data-testid="button-see-results"
+              >
+                See results
+              </Button>
+            ) : isLastQuestion ? (
+              <Button
+                onClick={() => (unansweredCount > 0 ? setShowSubmitDialog(true) : void handleSubmitTest())}
                 disabled={isSubmitting}
                 className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
                 data-testid="button-submit-test"
@@ -964,6 +991,30 @@ export default function TestSessionPage() {
             )}
           </div>
         )}
+
+        <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
+          <AlertDialogContent className="border-border bg-card dark:border-gray-700 dark:bg-gray-800">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-foreground dark:text-white">Submit this test?</AlertDialogTitle>
+              <AlertDialogDescription className="text-muted-foreground dark:text-gray-300">
+                {unansweredCount === 1 ? "1 question has no answer" : `${unansweredCount} questions have no answer`}.
+                Skipped questions count as wrong, and you can&apos;t change your answers after submitting.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+                Keep working
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => void handleSubmitTest()}
+                className="bg-primary-600 text-white hover:bg-primary-700"
+                data-testid="button-confirm-submit"
+              >
+                Submit test
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

@@ -216,6 +216,13 @@ export class MockExamsService {
       });
     }
 
+    if (attempt.questionPaperId) {
+      await this.prisma.questionPaper.updateMany({
+        where: { id: attempt.questionPaperId, completedAt: null },
+        data: { completedAt: new Date() },
+      });
+    }
+
     const total = attempt.totalQuestions || dto.answers.length;
     const scorePercent = total > 0 ? Math.round((correct / total) * 100) : 0;
 

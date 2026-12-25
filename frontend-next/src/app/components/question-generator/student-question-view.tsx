@@ -502,9 +502,18 @@ export default function StudentQuestionView() {
       // If questionPaperId is provided, load from saved test
       if (questionPaperIdParam) {
         // Fetch question paper questions
-        const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
-          questionPaperId: questionPaperIdParam,
-        })
+        const [paper, questionsResponse] = await Promise.all([
+          questionPapersService.getQuestionPaper(questionPaperIdParam),
+          questionPaperQuestionsService.getQuestionPaperQuestions({
+            questionPaperId: questionPaperIdParam,
+          }),
+        ])
+
+        // A finished test can't be answered any more: show its results instead.
+        if (paper?.completedAt) {
+          router.replace(`/test-results/${questionPaperIdParam}`)
+          return
+        }
         
         // Handle paginated response
         let questionPaperQuestions = Array.isArray(questionsResponse)
@@ -1298,7 +1307,8 @@ export default function StudentQuestionView() {
     }
   }
 
-  const handleEndTest = async () => {
+  /** Saves the test. `finish` also closes and scores it; otherwise it can be resumed. */
+  const handleEndTest = async (finish: boolean) => {
     setIsEndingTest(true)
     try {
       // Record time spent on current question before ending test
@@ -1619,6 +1629,11 @@ export default function StudentQuestionView() {
         }
       }
 
+      if (finish) {
+        // Every answer is saved above; the server scores the whole test.
+        await questionPapersService.submitAssessment(questionPaperId, { userId: user.id, answers: [] })
+      }
+
       // Prompt upgrade when test ends without full qbank access
       if (!hasQbankAccess) {
         openUpgrade()
@@ -1705,6 +1720,7 @@ export default function StudentQuestionView() {
   const isCorrect = selectedAnswer === correctOption?.value
   const correctAnswerLabel = correctOption?.label
   const correctAnswerText = correctOption?.text
+  const unansweredCount = questions.filter((q) => !answers[q.id]).length
 
 
   return (
@@ -1798,23 +1814,34 @@ export default function StudentQuestionView() {
               End Test
             </AlertDialogTitle>
             <AlertDialogDescription className="text-foreground dark:text-gray-300">
-              Do you want to end this exam?
-              <br />
+              {unansweredCount > 0
+                ? `${unansweredCount} of ${questions.length} questions ${unansweredCount === 1 ? "has" : "have"} no answer.`
+                : "You have answered every question."}
               <span className="text-sm text-muted-foreground dark:text-gray-400 mt-2 block">
-                You can always resume the exam from previous tests.
+                Finish the test to get your score. Skipped questions count as wrong, and you can&apos;t change your
+                answers afterwards. Or save it and resume later from Previous Tests.
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isEndingTest} className="dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 dark:hover:text-gray-100">
-              No
+              Keep working
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleEndTest}
+              onClick={() => void handleEndTest(false)}
               disabled={isEndingTest}
+              className="border border-border bg-transparent text-foreground hover:bg-secondary/20 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+              data-testid="button-save-for-later"
+            >
+              Save for later
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={() => void handleEndTest(true)}
+              disabled={isEndingTest}
+              data-testid="button-finish-test"
               className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white"
             >
-              {isEndingTest ? "Saving..." : "Yes"}
+              {isEndingTest ? "Saving..." : "Finish test"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

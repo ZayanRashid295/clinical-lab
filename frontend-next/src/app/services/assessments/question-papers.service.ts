@@ -119,7 +119,8 @@ export class QuestionPapersService extends BaseDataService<
   }
 
   /**
-   * Submit an assessment. Backend computes correctness and persists answers.
+   * Finish a test: saves the given answers, scores the whole test (skipped
+   * questions count as wrong) and closes it for further answers.
    */
   async submitAssessment(
     id: string,
@@ -156,6 +157,7 @@ export class QuestionPapersService extends BaseDataService<
       name: string;
       type: string;
       timeLimit?: number;
+      completedAt?: string | null;
     };
     results: {
       totalQuestions: number;

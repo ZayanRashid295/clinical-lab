@@ -10,6 +10,7 @@ model QuestionPaper {
   totalQuestions Int      @default(0)
   timeLimit      Int? // Time limit in minutes
   isActive       Boolean  @default(true)
+  completedAt    DateTime? // When the student finished the test; skipped questions then count as wrong
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

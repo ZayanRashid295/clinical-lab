@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { isTestFinished } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -127,7 +128,7 @@ export default function TestAnalysisPage() {
         }
 
         setQuestions(allQuestions);
-        calculateStats(allQuestions);
+        calculateStats(allQuestions, Boolean(paper.completedAt));
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
@@ -138,7 +139,7 @@ export default function TestAnalysisPage() {
     fetchData();
   }, [id]);
 
-  const calculateStats = (questionsData: QuestionPaperQuestion[]) => {
+  const calculateStats = (questionsData: QuestionPaperQuestion[], ended: boolean) => {
     const totalQuestions = questionsData.length;
     const correctAnswers = questionsData.filter((q) => q.isCorrect === true).length;
     const incorrectAnswers = questionsData.filter((q) => q.isCorrect === false).length;
@@ -215,9 +216,11 @@ export default function TestAnalysisPage() {
     const recs: string[] = [];
     if (unansweredQuestions > 0) {
       recs.push(
-        answeredQuestions === 0
-          ? `Start the test: all ${totalQuestions} questions are still unanswered`
-          : `Finish the remaining ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"} to get a full picture`
+        ended
+          ? `You skipped ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"}. Skipped questions count as wrong, so try to answer every one`
+          : answeredQuestions === 0
+            ? `Start the test: all ${totalQuestions} questions are still unanswered`
+            : `Finish the remaining ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"} to get a full picture`
       );
     }
     if (answeredQuestions >= MIN_ANSWERED_TO_JUDGE && accuracy !== null) {
@@ -272,7 +275,11 @@ export default function TestAnalysisPage() {
   }
 
   const ps = performanceStats;
-  const finished = ps.totalQuestions > 0 && ps.unansweredQuestions === 0;
+  const finished = isTestFinished({
+    completedAt: questionPaper.completedAt,
+    questionCount: ps.totalQuestions,
+    answeredCount: ps.answeredQuestions,
+  });
   const canJudge = ps.answeredQuestions >= MIN_ANSWERED_TO_JUDGE && ps.accuracy !== null;
   const mastery = !canJudge
     ? null

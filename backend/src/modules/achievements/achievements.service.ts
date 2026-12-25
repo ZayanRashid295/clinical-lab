@@ -496,11 +496,12 @@ export class AchievementsService {
     }
   }
 
-  /** Question papers where every slot has a non-empty answer (treated as a completed attempt). */
+  /** Question papers answered in full, or finished by the student with at least one answer. */
   private async countFullyAnsweredQuestionPapers(userId: string): Promise<number> {
     const papers = await this.prisma.questionPaper.findMany({
       where: { userId },
       select: {
+        completedAt: true,
         questionPaperQuestions: {
           select: { userAnswer: true },
         },
@@ -510,11 +511,11 @@ export class AchievementsService {
     for (const p of papers) {
       const qs = p.questionPaperQuestions;
       if (qs.length === 0) continue;
-      const allAnswered = qs.every(
+      const answered = qs.filter(
         (q) =>
           q.userAnswer != null && String(q.userAnswer).trim().length > 0
-      );
-      if (allAnswered) n++;
+      ).length;
+      if (answered === qs.length || (p.completedAt && answered > 0)) n++;
     }
     return n;
   }

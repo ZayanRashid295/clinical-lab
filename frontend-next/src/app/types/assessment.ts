@@ -9,6 +9,8 @@ export interface QuestionPaper {
   totalQuestions: number;
   timeLimit?: number;
   isActive: boolean;
+  /** When the student finished the test; skipped questions then count as wrong. */
+  completedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   user?: {

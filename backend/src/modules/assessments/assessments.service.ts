@@ -396,6 +396,12 @@ export class AssessmentsService {
         timeSpent: null,
       },
     });
+    if (questionPaper.completedAt) {
+      await this.prisma.questionPaper.update({
+        where: { id },
+        data: { completedAt: null },
+      });
+    }
 
     return {
       message: "Assessment started successfully",
@@ -424,11 +430,9 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
-    let correctAnswers = 0;
-    let totalQuestions = 0;
-
-    // Process each answer
-    for (const answer of submitAssessmentDto.answers) {
+    // Process each answer. A finished test keeps the answers it was finished with.
+    const answers = questionPaper.completedAt ? [] : submitAssessmentDto.answers;
+    for (const answer of answers) {
       const questionPaperQuestion =
         await this.prisma.questionPaperQuestion.findUnique({
           where: { id: answer.questionPaperQuestionId },
@@ -441,9 +445,7 @@ export class AssessmentsService {
           },
         });
 
-      if (questionPaperQuestion) {
-        totalQuestions++;
-
+      if (questionPaperQuestion?.questionPaperId === id) {
         // Find the correct answer
         const correctChoice = questionPaperQuestion.question.choices.find(
           (choice) => choice.isCorrect
@@ -451,9 +453,6 @@ export class AssessmentsService {
 
         const isCorrect =
           correctChoice && answer.userAnswer === correctChoice.text;
-        if (isCorrect) {
-          correctAnswers++;
-        }
 
         // Update the question paper question with the answer
         await this.prisma.questionPaperQuestion.update({
@@ -468,8 +467,23 @@ export class AssessmentsService {
       }
     }
 
+    // Score the whole test, so skipped questions count as wrong.
+    const saved = await this.prisma.questionPaperQuestion.findMany({
+      where: { questionPaperId: id },
+      select: { userAnswer: true, isCorrect: true },
+    });
+    const totalQuestions = saved.length;
+    const answeredQuestions = saved.filter((q) => q.userAnswer !== null).length;
+    const correctAnswers = saved.filter((q) => q.isCorrect === true).length;
     const score =
       totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
+
+    if (totalQuestions > 0 && !questionPaper.completedAt) {
+      await this.prisma.questionPaper.update({
+        where: { id },
+        data: { completedAt: new Date() },
+      });
+    }
 
     if (userId) {
       const tasks: Promise<unknown>[] = [];
@@ -494,8 +508,9 @@ export class AssessmentsService {
       message: "Assessment submitted successfully",
       results: {
         totalQuestions,
+        answeredQuestions,
         correctAnswers,
-        incorrectAnswers: totalQuestions - correctAnswers,
+        incorrectAnswers: answeredQuestions - correctAnswers,
         score: Math.round(score * 100) / 100, // Round to 2 decimal places
         percentage: Math.round(score),
       },
@@ -589,6 +604,7 @@ export class AssessmentsService {
         description: questionPaper.description,
         type: questionPaper.type,
         timeLimit: questionPaper.timeLimit,
+        completedAt: questionPaper.completedAt,
       },
       results: {
         totalQuestions,
@@ -977,7 +993,9 @@ export class AssessmentsService {
     const questionPaperQuestion =
       await this.prisma.questionPaperQuestion.findUnique({
         where: { id: questionPaperQuestionId },
-        include: { questionPaper: { select: { userId: true } } },
+        include: {
+          questionPaper: { select: { userId: true, completedAt: true } },
+        },
       });
 
     if (!questionPaperQuestion) {
@@ -991,6 +1009,12 @@ export class AssessmentsService {
     const updateData: any = { ...updateQuestionPaperQuestionDto };
     if (updateQuestionPaperQuestionDto.markedForReview !== undefined) {
       updateData.markedForReview = updateQuestionPaperQuestionDto.markedForReview;
+    }
+    // A finished test keeps its answers and score; marking for review still works.
+    if (questionPaperQuestion.questionPaper.completedAt) {
+      delete updateData.userAnswer;
+      delete updateData.isCorrect;
+      delete updateData.timeSpent;
     }
 
     const updated = await this.prisma.questionPaperQuestion.update({

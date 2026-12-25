@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { MoreVertical, Play, BarChart3, FileText, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { isTestFinished } from "@/app/utils/test-completion";
 
 interface Test {
   id: string;
@@ -23,6 +24,8 @@ interface Test {
   questionCount: number;
   /** Questions with a saved answer. Optional for older callers. */
   answeredCount?: number;
+  /** Set once the student has finished the test. */
+  completedAt?: string | null;
 }
 
 interface TestTableProps {
@@ -33,7 +36,9 @@ interface TestTableProps {
 }
 
 const isInProgress = (t: Test) =>
-  t.answeredCount !== undefined && t.questionCount > 0 && t.answeredCount < t.questionCount;
+  t.answeredCount !== undefined &&
+  t.questionCount > 0 &&
+  !isTestFinished({ ...t, answeredCount: t.answeredCount });
 
 function ScoreBadge({ test }: { test: Test }) {
   if (isInProgress(test)) {
@@ -77,17 +82,19 @@ export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: Te
 
   const actions = (t: Test, compact = false) => (
     <div className="flex items-center justify-end gap-1" onClick={stop}>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => onResume?.(t.id)}
-        className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
-        data-testid={`button-resume-${t.id}`}
-        title="Resume"
-      >
-        <Play className={cn("h-4 w-4", !compact && "xl:mr-1")} />
-        <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Resume</span>
-      </Button>
+      {!t.completedAt && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onResume?.(t.id)}
+          className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+          data-testid={`button-resume-${t.id}`}
+          title="Resume"
+        >
+          <Play className={cn("h-4 w-4", !compact && "xl:mr-1")} />
+          <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Resume</span>
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="sm"

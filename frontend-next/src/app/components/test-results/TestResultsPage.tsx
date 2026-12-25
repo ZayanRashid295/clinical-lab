@@ -11,6 +11,7 @@ import {
   type QuestionHierarchySlice,
 } from "@/app/utils/question-hierarchy-display";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
+import { isTestFinished } from "@/app/utils/test-completion";
 
 interface QuestionPaperQuestion {
   id: string;
@@ -29,6 +30,7 @@ interface AssessmentResults {
     name: string;
     type: string;
     timeLimit?: number;
+    completedAt?: string | null;
   };
   results: {
     totalQuestions: number;
@@ -112,7 +114,11 @@ export default function TestResultsPage() {
   const score = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
   const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
   const completion = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
-  const finished = totalCount > 0 && answeredCount >= totalCount;
+  const finished = isTestFinished({
+    completedAt: questionPaper.completedAt,
+    questionCount: totalCount,
+    answeredCount,
+  });
 
   const filteredQuestions = questions.filter((q) => {
     if (showFilter === "All") return true;
@@ -173,7 +179,11 @@ export default function TestResultsPage() {
             {questionPaper.name}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {finished ? "Test results" : `In progress · ${answeredCount} of ${totalCount} answered`}
+            {!finished
+              ? `In progress · ${answeredCount} of ${totalCount} answered`
+              : omittedCount > 0
+                ? `Test results · ${omittedCount} skipped, counted as wrong`
+                : "Test results"}
           </p>
         </div>
         <div className="flex gap-2">
