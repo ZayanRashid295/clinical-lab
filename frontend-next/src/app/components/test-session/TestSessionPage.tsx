@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { savedAnswerIndex } from "@/app/utils/saved-answer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -258,8 +259,15 @@ export default function TestSessionPage() {
           const restoredMarked = new Set<number>();
 
           sortedQuestions.forEach((qpq: any, index: number) => {
-            if (qpq.userAnswer) {
-              restoredAnswers[index] = qpq.userAnswer;
+            // Restore answers as option text, however they were saved
+            const question = fetchedQuestions[index];
+            const chosen = savedAnswerIndex(
+              qpq.userAnswer,
+              question.options.map((text) => ({ text, isCorrect: text === question.correctAnswer })),
+              qpq.isCorrect
+            );
+            if (chosen >= 0) {
+              restoredAnswers[index] = question.options[chosen];
             }
             if (qpq.markedForReview) {
               restoredMarked.add(index);

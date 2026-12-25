@@ -22,6 +22,7 @@ import { QuestionsService } from "@/app/services/questions/questions.service"
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service"
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
 import { authService } from "@/shared/services/auth.service"
+import { savedAnswerIndex } from "@/app/utils/saved-answer"
 import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
@@ -540,13 +541,13 @@ export default function StudentQuestionView() {
         
         // Extract question IDs and restore answers, marked status, and question paper question IDs
         const questionIds = questionPaperQuestions.map((qpq: any) => qpq.questionId)
-        const restoredAnswers: Record<string, string> = {}
+        const savedAnswers = new Map<string, { answer: string; isCorrect?: boolean | null }>()
         const restoredMarked: Set<string> = new Set()
         const restoredQPQIds: Record<string, string> = {}
         
         questionPaperQuestions.forEach((qpq: any) => {
           if (qpq.userAnswer) {
-            restoredAnswers[qpq.questionId] = qpq.userAnswer
+            savedAnswers.set(qpq.questionId, { answer: qpq.userAnswer, isCorrect: qpq.isCorrect })
           }
           // Explicitly check for true (handle boolean, string "true", or 1)
           const isMarked = qpq.markedForReview === true || qpq.markedForReview === "true" || qpq.markedForReview === 1
@@ -569,8 +570,6 @@ export default function StudentQuestionView() {
         setMarkedQuestions(restoredMarked)
         setQuestionPaperQuestionIds(restoredQPQIds)
         
-        // Update answers state
-        setAnswers(restoredAnswers)
         
         // Fetch full question details — probe first to avoid dozens of parallel 403s
         if (questionIds.length > 0) {
@@ -592,6 +591,15 @@ export default function StudentQuestionView() {
             throw err
           }
         }
+
+        // Restore answers as option letters, however they were saved
+        const restoredAnswers: Record<string, string> = {}
+        allQuestions.forEach((q: any) => {
+          const saved = savedAnswers.get(q.id)
+          const index = savedAnswerIndex(saved?.answer, q.choices || [], saved?.isCorrect)
+          if (index >= 0) restoredAnswers[q.id] = String.fromCharCode(65 + index)
+        })
+        setAnswers(restoredAnswers)
       } else {
         // Original logic for loading from filters or all questions
         const hasFilters = tagIdsParam || systemIdsParam || topicIdsParam
