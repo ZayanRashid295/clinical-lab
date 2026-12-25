@@ -1,5 +1,7 @@
+import { Prisma } from "@prisma/client";
 import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../../common/prisma/prisma.service";
+import { buildSelectionWhere } from "../../common/utils/question-selection.util";
 import { CreateQuestionPaperDto } from "./dto/create-question-paper.dto";
 import { UpdateQuestionPaperDto } from "./dto/update-question-paper.dto";
 import { CreateQuestionPaperQuestionDto } from "./dto/create-question-paper-question.dto";
@@ -883,6 +885,7 @@ export class AssessmentsService {
         questionPaperId: createQuestionPaperQuestionDto.questionPaperId,
         questionId: createQuestionPaperQuestionDto.questionId,
         order,
+        markedForReview: createQuestionPaperQuestionDto.markedForReview ?? false,
       },
       include: {
         questionPaper: {
@@ -1055,30 +1058,22 @@ export class AssessmentsService {
     filters?: {
       tagIds?: string[];
       systemIds?: string[];
-      subjectIds?: string[];
       topicIds?: string[];
+      subtopicIds?: string[];
       marked?: boolean;
     }
   ) {
-    // Build where clause for filtering questions
-    const questionWhere: any = {
+    // Same selection rules as the questions a generated test is made from
+    const questionWhere: Prisma.QuestionWhereInput = {
       isActive: true,
+      AND: [
+        await buildSelectionWhere(this.prisma, {
+          systemIds: filters?.systemIds,
+          topicIds: filters?.topicIds,
+          subtopicIds: filters?.subtopicIds,
+        }),
+      ],
     };
-
-    // Filter by topics (if provided)
-    if (filters?.topicIds && filters.topicIds.length > 0) {
-      questionWhere.topicId = { in: filters.topicIds };
-    }
-
-    // Filter by systems (if provided)
-    if (filters?.systemIds && filters.systemIds.length > 0) {
-      questionWhere.systemId = { in: filters.systemIds };
-    }
-
-    // Filter by subtopics (subjectIds in some legacy contexts)
-    if (filters?.subjectIds && filters.subjectIds.length > 0) {
-      questionWhere.subtopicId = { in: filters.subjectIds };
-    }
 
     // Fetch full question data for tag filtering
     const allFilteredQuestions = await this.prisma.question.findMany({

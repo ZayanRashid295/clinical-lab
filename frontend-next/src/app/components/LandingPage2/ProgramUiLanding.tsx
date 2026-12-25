@@ -257,11 +257,11 @@ export function ProgramUiLanding({
   useScrollReveal(rootEl);
 
   const heroImg = track === "fcps" ? IMG.fcpsHero : IMG.jcatHero;
-  const beginLabel = track === "fcps" ? "Begin FCPS-1 Preparation" : "Begin MDMS/ JCAT Preparation";
+  const beginLabel = track === "fcps" ? "Begin FCPS-1 Preparation" : "Begin MDMS Preparation";
   const trustLine =
     track === "fcps"
       ? "Rated 4.9/5 by more than 1,200 FCPS-1 candidates for explanation quality and realism."
-      : "Rated 4.8/5 by more than 900 MDMS/ JCAT candidates for explanation quality and realism.";
+      : "Rated 4.8/5 by more than 900 MDMS candidates for explanation quality and realism.";
   const testimonials = PROGRAM_TESTIMONIALS[track].slice(0, 3);
   const faqs = PROGRAM_FAQS[track];
 
@@ -426,7 +426,7 @@ export function ProgramUiLanding({
                 </>
               ) : (
                 <>
-                  Master Clinical Thinking. <span> Ace the MDMS/ JCAT</span>
+                  Master Clinical Thinking. <span> Ace the MDMS</span>
                 </>
               )}
             </h1>
@@ -576,7 +576,7 @@ export function ProgramUiLanding({
         <section className="section section--muted" id="reviews">
           <div className="container">
             <p className="eyebrow">From Candidates</p>
-            <h2>{track === "fcps" ? "What FCPS-1 candidates say" : "What MDMS/ JCAT candidates say"}</h2>
+            <h2>{track === "fcps" ? "What FCPS-1 candidates say" : "What MDMS candidates say"}</h2>
 
             <div className="trust-stat" data-reveal>
               <div className="star-row" aria-hidden>
@@ -609,7 +609,7 @@ export function ProgramUiLanding({
         <section className="cta-band" id="start">
           <div className="container cta-inner">
             <p className="eyebrow eyebrow--light">Start Preparing</p>
-            <h2>{track === "fcps" ? "FCPS-1 question bank" : "MDMS/ JCAT question bank"}</h2>
+            <h2>{track === "fcps" ? "FCPS-1 question bank" : "MDMS question bank"}</h2>
             <p className="cta-lead">Full explanations for every option.</p>
             <div className="pill-row pill-row--center">
               <span className="pill">3,000+ Questions</span>
@@ -629,7 +629,7 @@ export function ProgramUiLanding({
 
         <section className="section" id="faq">
           <div className="container container--narrow">
-            <p className="eyebrow">{track === "fcps" ? "FCPS-1 FAQ" : "MDMS/ JCAT FAQ"}</p>
+            <p className="eyebrow">{track === "fcps" ? "FCPS-1 FAQ" : "MDMS FAQ"}</p>
             <h2>Common questions</h2>
             <div className="accordion">
               {faqs.map((item, i) => {
@@ -667,7 +667,7 @@ export function ProgramUiLanding({
               <span className="brand-name">UScorly</span>
             </span>
             <p>
-              Postgraduate medical examination preparation for FCPS-1 and MDMS/ JCAT. Every option explained. Built for
+              Postgraduate medical examination preparation for FCPS-1 and MDMS. Every option explained. Built for
               clinical excellence.
             </p>
           </div>
@@ -693,7 +693,7 @@ export function ProgramUiLanding({
                     goTrack("jcat");
                   }}
                 >
-                  MDMS/ JCAT
+                  MDMS
                 </a>
               </li>
             </ul>

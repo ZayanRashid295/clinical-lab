@@ -60,9 +60,9 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
   },
   jcat: {
     slug: "jcat",
-    label: "MDMS/ JCAT",
-    navLabel: "MDMS/ JCAT",
-    heroTitle: "MDMS/ JCAT",
+    label: "MDMS",
+    navLabel: "MDMS",
+    heroTitle: "MDMS",
     heroSubtitle:
       "Choose a product track built for the MDMS entrance exam — starting with Medicine and Allied.",
     landingBlurb:
@@ -107,22 +107,22 @@ export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
   },
   jcat: {
     slug: "jcat",
-    badge: "MDMS/ JCAT",
+    badge: "MDMS",
     heroSubtitle:
-      "Master real-world clinical reasoning through challenging cases, detailed explanations of every option, and exam-focused practice for MDMS/ JCAT success.",
+      "Master real-world clinical reasoning through challenging cases, detailed explanations of every option, and exam-focused practice for MDMS success.",
     stats: [
       { num: "3,000+", label: "Questions at Exam-Level Difficulty" },
       { num: "100%", label: "Options Explained for Every MCQ" },
       { num: "Scenario", label: "Based QBank with Full Explanations" },
       { num: "Live", label: "Analytics to Track Your Performance" },
     ],
-    qbankHeading: "What to Expect from Your MDMS/ JCAT Question Bank",
+    qbankHeading: "What to Expect from Your MDMS Question Bank",
     qbankText:
-      "Our MDMS/ JCAT QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
-    resourcesHeading: "MDMS/ JCAT Resources to Boost Your Confidence",
+      "Our MDMS QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
+    resourcesHeading: "MDMS Resources to Boost Your Confidence",
     resourcesText: "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day.",
     resources: [
-      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real MDMS/ JCAT screen, so nothing feels unfamiliar on test day." },
+      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real MDMS screen, so nothing feels unfamiliar on test day." },
       { title: "Step-by-Step Reasoning for Every Question", desc: "Full walkthroughs, not just answer keys, so you understand the logic behind every option." },
       { title: "Visual Explanations with Labeled Diagrams", desc: "Charts, tables, and labeled illustrations that make complex clinical concepts easier to retain." },
     ],
@@ -226,20 +226,20 @@ export const PROGRAM_FAQS: Record<ExamTrack, Array<{ q: string; a: string }>> = 
   ],
   jcat: [
     {
-      q: "What does the MDMS/ JCAT QBank cover?",
+      q: "What does the MDMS QBank cover?",
       a: "It includes 3,000+ scenario-based questions purpose-built for the MDMS entrance exam's format and difficulty level.",
     },
     {
-      q: "How is MDMS/ JCAT prep different from FCPS-1 prep?",
-      a: "Both share the same explanation-first approach, but MDMS/ JCAT questions are weighted toward the entrance-exam syllabus and scenario format, while FCPS-1 questions target postgraduate-level clinical reasoning.",
+      q: "How is MDMS prep different from FCPS-1 prep?",
+      a: "Both share the same explanation-first approach, but MDMS questions are weighted toward the entrance-exam syllabus and scenario format, while FCPS-1 questions target postgraduate-level clinical reasoning.",
     },
     {
       q: "Does the QBank include full-length mock tests?",
-      a: "Yes. Alongside custom practice blocks, you can sit full-length timed mocks that mirror the real MDMS/ JCAT exam format.",
+      a: "Yes. Alongside custom practice blocks, you can sit full-length timed mocks that mirror the real MDMS exam format.",
     },
     {
       q: "Is there a free demo available?",
-      a: 'Yes. Use "View sample questions" above to try a short set of MDMS/ JCAT questions before you create an account.',
+      a: 'Yes. Use "View sample questions" above to try a short set of MDMS questions before you create an account.',
     },
   ],
 };

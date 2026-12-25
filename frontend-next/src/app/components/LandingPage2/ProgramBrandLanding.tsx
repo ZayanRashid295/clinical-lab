@@ -143,15 +143,15 @@ export function ProgramBrandLanding({
       <>Medicine and Allied</>
     );
   const otherTrackLabel =
-    track === "fcps" ? "Medicine and Allied under MDMS/ JCAT" : "Medicine and Allied under FCPS-1";
+    track === "fcps" ? "Medicine and Allied under MDMS" : "Medicine and Allied under FCPS-1";
 
   return (
     <LandingV2Chrome
       activePage={track}
       actions={actions}
       cinematicNav
-      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS/ JCAT. Every option explained. Built for clinical excellence."
-      footerBottomNote="Trusted for FCPS-1 & MDMS/ JCAT Preparation · Pakistan"
+      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS. Every option explained. Built for clinical excellence."
+      footerBottomNote="Trusted for FCPS-1 & MDMS Preparation · Pakistan"
     >
       <div className="lp-program">
         {demoOpen && (
@@ -172,7 +172,7 @@ export function ProgramBrandLanding({
         >
           <CinematicHeroContent
             composition={track === "jcat" ? "visual-right" : "centered"}
-            kicker={track === "fcps" ? "FCPS-1 product" : "MDMS/ JCAT product"}
+            kicker={track === "fcps" ? "FCPS-1 product" : "MDMS product"}
             title={pageTitle}
             subtitle={copy.heroSubtitle}
             blendedVisual={

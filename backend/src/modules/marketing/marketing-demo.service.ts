@@ -185,7 +185,7 @@ export class MarketingDemoService {
     return {
       pack,
       product: "Medicine and Allied",
-      category: pack.startsWith("jcat") ? "JCAT (MDMS)" : "FCPS-1",
+      category: pack.startsWith("jcat") ? "MDMS" : "FCPS-1",
       questionCount: questions.length,
       questions: questions.map((q, index) => {
         const options = q.choices.map((c, i) => {

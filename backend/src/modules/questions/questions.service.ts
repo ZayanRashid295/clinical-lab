@@ -23,6 +23,7 @@ import {
   getDocxCompletionMaxTokens,
 } from "./docx-hierarchy-metadata";
 import { sortQuestionsByCurriculumOrder, buildCurriculumOrderMaps } from "../../common/utils/question-curriculum-order.util";
+import { buildSelectionWhere, loadQuestionStatuses, matchesPoolAndMark } from "../../common/utils/question-selection.util";
 
 const CREATED_QUESTION_INCLUDE = {
   choices: { orderBy: { order: "asc" } },
@@ -1645,39 +1646,40 @@ export class QuestionsService {
           .catch(() => false);
       }
 
-      // Build where clause
-      const where: any = {
+      const where: Prisma.QuestionWhereInput = {
         isActive: true,
+        AND: [await buildSelectionWhere(this.prisma, { systemIds, topicIds, subtopicIds })],
       };
-
-      // Filter by subtopics (if provided)
-      if (subtopicIds.length > 0) {
-        where.subtopicId = { in: subtopicIds };
-      }
-
-      // Filter by topic (if provided)
-      if (topicIds.length > 0) {
-        where.topicId = { in: topicIds };
-      }
-
-      // Filter by system (if provided)
-      if (systemIds.length > 0) {
-        where.systemId = { in: systemIds };
-      }
 
       // Filter by category/product (subjectIds) if provided (legacy)
       if (subjectIds.length > 0) {
-        where.system = {
-          productId: { in: subjectIds }
-        };
+        where.system = { productId: { in: subjectIds } };
       }
 
-      // Get all questions first to filter by tags (since tags can be in JSON field)
-      // For pool filtering, we need to fetch more questions to ensure we have enough after filtering
-      // If pool is specified, fetch a larger batch to account for questions that will be filtered out
-      const fetchLimit = pool ? Math.max(limit * 20, 500) : limit * 2; // Fetch more if pool filtering is active
-      let questions = await this.prisma.question.findMany({
+      // Decide which questions match before applying the limit, on a light query;
+      // the full content is loaded only for the questions that are returned.
+      let matching = await this.prisma.question.findMany({
         where,
+        select: { id: true, createdAt: true, systemId: true, topicId: true, subtopicId: true },
+      });
+
+      if (userId && (pool || marked !== undefined)) {
+        const statuses = await loadQuestionStatuses(this.prisma, userId);
+        matching = matching.filter((q) => matchesPoolAndMark(statuses.get(q.id), pool, marked));
+      }
+
+      // Canonical curriculum order for newly assembled tests (system → topic → subtopic → createdAt).
+      const curriculumOrderMaps = await buildCurriculumOrderMaps(this.prisma);
+      const selectedIds = sortQuestionsByCurriculumOrder(matching, curriculumOrderMaps)
+        .slice(0, limit || matching.length)
+        .map((q) => q.id);
+
+      if (!hasQbankAccess) {
+        return selectedIds.map((id) => ({ id }));
+      }
+
+      const questions = await this.prisma.question.findMany({
+        where: { id: { in: selectedIds } },
         include: {
           choices: {
             orderBy: { order: "asc" },
@@ -1709,195 +1711,9 @@ export class QuestionsService {
             },
           },
         },
-        orderBy: {
-          createdAt: "asc",
-        },
-        take: fetchLimit,
       });
-
-      // Filter by tags if provided
-      if (systemIds.length > 0) {
-        questions = questions.filter((question) => {
-          // Check direct systemId
-          if (question.systemId && systemIds.includes(question.systemId)) {
-            return true;
-          }
-          
-          // Check tags JSON field for systemIds
-          if (question.tags && Array.isArray(question.tags)) {
-            for (const tag of question.tags) {
-              if (typeof tag === "string" && tag.startsWith("__systemIds:")) {
-                try {
-                  const systemIdsJson = tag.replace("__systemIds:", "");
-                  const questionTagIds = JSON.parse(systemIdsJson);
-                  if (Array.isArray(questionTagIds)) {
-                    // Check if any of the question's tags match any selected tag
-                    if (questionTagIds.some((qTagId) => systemIds.includes(qTagId))) {
-                      return true;
-                    }
-                  }
-                } catch (e) {
-                  // Ignore parse errors
-                }
-              }
-            }
-          }
-          
-          return false;
-        });
-      }
-
-      // Filter by question pool if provided
-      if (pool && userId) {
-        // Get user's question paper questions to determine pool status
-        const userQuestionPapers = await this.prisma.questionPaper.findMany({
-          where: { userId },
-          select: { id: true },
-        });
-
-        const questionPaperIds = userQuestionPapers.map((qp) => qp.id);
-
-        if (questionPaperIds.length > 0) {
-          // Get all question paper questions for this user
-          // Include updatedAt to get the latest status for each question
-          const allUserAnswers = await this.prisma.questionPaperQuestion.findMany({
-            where: {
-              questionPaperId: { in: questionPaperIds },
-            },
-            select: {
-              questionId: true,
-              userAnswer: true,
-              isCorrect: true,
-              markedForReview: true,
-              updatedAt: true,
-            },
-            orderBy: {
-              updatedAt: 'desc', // Get most recent first
-            },
-          });
-
-          // Track question status across all attempts
-          // For marked status, use the LATEST value (most recent updatedAt)
-          // For other statuses, use "ever" logic (once true, always true)
-          const questionStatus = new Map<
-            string,
-            {
-              everCorrect: boolean;
-              everIncorrect: boolean;
-              everOmitted: boolean;
-              isMarked: boolean; // Changed from everMarked to isMarked - uses latest value
-              everEncountered: boolean;
-              latestUpdatedAt: Date; // Track the most recent update time
-            }
-          >();
-
-          for (const answer of allUserAnswers) {
-            const existing = questionStatus.get(answer.questionId);
-            
-            if (!existing) {
-              // First time seeing this question - since we ordered by updatedAt desc,
-              // this is the most recent record for this question
-            questionStatus.set(answer.questionId, {
-              everEncountered: true,
-              isMarked: answer.markedForReview === true, // Use latest value (first record = most recent)
-              everOmitted: answer.userAnswer === null,
-              everCorrect: answer.isCorrect === true,
-              everIncorrect: answer.isCorrect === false,
-              latestUpdatedAt: answer.updatedAt,
-            });
-            } else {
-              // We've seen this question before - update "ever" flags but keep the latest marked status
-              // Since records are ordered by updatedAt desc, the first record we processed is the most recent
-              questionStatus.set(answer.questionId, {
-              everEncountered: true,
-              isMarked: existing.isMarked, // Keep the first (most recent) value we saw
-              everOmitted: existing.everOmitted || (answer.userAnswer === null),
-              everCorrect: existing.everCorrect || (answer.isCorrect === true),
-              everIncorrect: existing.everIncorrect || (answer.isCorrect === false),
-              latestUpdatedAt: existing.latestUpdatedAt, // Keep the first (most recent) timestamp
-            });
-            }
-          }
-
-          // Filter questions based on pool
-          const questionIds = new Set(questions.map((q) => q.id));
-          const encounteredQuestionIds = new Set(questionStatus.keys());
-
-          questions = questions.filter((question) => {
-            const status = questionStatus.get(question.id) || {
-              everCorrect: false,
-              everIncorrect: false,
-              everOmitted: false,
-              isMarked: false, // Changed from everMarked to isMarked
-              everEncountered: false,
-              latestUpdatedAt: new Date(0), // Default to epoch if never encountered
-            };
-
-            // First filter by pool type
-            let matchesPool = true;
-            if (pool) {
-            switch (pool) {
-              case "unused":
-                // Questions never encountered in any test
-                  matchesPool = !encounteredQuestionIds.has(question.id);
-                  break;
-              case "correct":
-                // Questions that have ever been answered correctly (even if also marked/incorrect)
-                  matchesPool = status.everCorrect;
-                  break;
-              case "incorrect":
-                // Questions that have ever been answered incorrectly (even if also marked)
-                // But not if they were ever answered correctly
-                  matchesPool = status.everIncorrect && !status.everCorrect;
-                  break;
-              case "omitted":
-                // Questions that have been omitted (not answered) in at least one test
-                // But not if they were ever answered
-                  matchesPool = status.everOmitted && !status.everCorrect && !status.everIncorrect;
-                  break;
-              default:
-                  matchesPool = true;
-            }
-            }
-
-            // Then apply marked filter if specified
-            // Use isMarked (latest value) instead of everMarked
-            let matchesMarked = true;
-            if (marked !== undefined) {
-              if (marked) {
-                // Only include marked questions (using latest value)
-                matchesMarked = status.isMarked;
-              } else {
-                // Exclude marked questions (using latest value)
-                matchesMarked = !status.isMarked;
-              }
-            }
-
-            // Question must match both pool and marked criteria
-            return matchesPool && matchesMarked;
-          });
-        } else if (pool === "unused") {
-          // User has no tests, so all questions are unused
-          // But if marked filter is enabled and true, unused questions can't be marked, so return empty
-          if (marked === true) {
-            questions = [];
-          }
-          // If marked is false or undefined, all questions are unused and not marked (or we don't care about marked), so no filtering needed
-        } else {
-          // User has no tests but wants marked/correct/incorrect/omitted - return empty
-          questions = [];
-        }
-      }
-
-      // Canonical curriculum order for newly assembled tests (system → topic → subtopic → createdAt).
-      const curriculumOrderMaps = await buildCurriculumOrderMaps(this.prisma);
-      questions = sortQuestionsByCurriculumOrder(questions, curriculumOrderMaps);
-
-      questions = questions.slice(0, limit || questions.length);
-      if (!hasQbankAccess) {
-        return questions.map((q: any) => ({ id: q.id }));
-      }
-      return questions;
+      const position = new Map(selectedIds.map((id, index) => [id, index]));
+      return questions.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
     } catch (error) {
       console.error("Error fetching filtered questions:", error);
       throw error;

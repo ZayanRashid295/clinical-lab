@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
+import React from "react";
+import type { QuestionPoolStats } from "@/app/services/assessments/question-papers.service";
 import { Sparkles, XCircle, CircleDashed, CheckCircle } from "lucide-react";
 
 interface QuestionPool {
@@ -14,58 +14,10 @@ interface QuestionPool {
 interface QuestionPoolSelectorProps {
   selectedPool: string;
   onPoolChange: (pool: string) => void;
-  filters?: {
-    systemIds?: string[];
-    topicIds?: string[];
-    subtopicIds?: string[];
-  };
-  isMarked?: boolean; // If true, apply AND logic to show only questions that are in pool AND marked
+  stats: QuestionPoolStats | null;
 }
 
-export function QuestionPoolSelector({ 
-  selectedPool, 
-  onPoolChange,
-  filters,
-  isMarked,
-}: QuestionPoolSelectorProps) {
-  const [stats, setStats] = useState<{
-    unused: number;
-    incorrect: number;
-    marked: number;
-    omitted: number;
-    correct: number;
-    total: number;
-  } | null>(null);
-
-  const questionPapersService = new QuestionPapersService();
-
-  const fetchStats = async () => {
-    try {
-      // Fetch stats with filters to ensure counts reflect the current selections
-      const data = await questionPapersService.getUserQuestionPoolStats({
-        ...filters,
-        marked: isMarked ? true : undefined,
-      });
-      setStats(data);
-    } catch (error) {
-      console.error("Failed to fetch question pool stats:", error);
-      // Set default values on error
-      setStats({
-        unused: 0,
-        incorrect: 0,
-        marked: 0,
-        omitted: 0,
-        correct: 0,
-        total: 0,
-      });
-    }
-  };
-
-  useEffect(() => {
-    fetchStats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMarked, filters]); // Refresh when isMarked or other filters change
-
+export function QuestionPoolSelector({ selectedPool, onPoolChange, stats }: QuestionPoolSelectorProps) {
   const pools: QuestionPool[] = [
     {
       id: "unused",
@@ -100,8 +52,6 @@ export function QuestionPoolSelector({
       color: "text-emerald-400 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20",
     },
   ];
-
-  const totalAvailable = stats?.total ?? 0;
 
   return (
     <div className="overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]" data-testid="card-question-pool">

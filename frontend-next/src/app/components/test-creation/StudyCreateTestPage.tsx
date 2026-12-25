@@ -12,6 +12,16 @@ import { Input } from "@/shared/ui/input";
 import { AlertCircle, CheckCircle2, Hash, HelpCircle, ChevronRight } from "lucide-react";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import {
+  QuestionPapersService,
+  type QuestionPoolStats,
+} from "@/app/services/assessments/question-papers.service";
+import {
+  EMPTY_SELECTION,
+  setSystems,
+  type CurriculumSystem,
+  type TestSelection,
+} from "./test-selection";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -26,6 +36,15 @@ import {
   useStudyFeatureGate,
 } from "@/hooks/useSubscriptionUpgradeModal";
 
+type QuestionPool = "unused" | "incorrect" | "omitted" | "correct";
+
+const POOL_LABELS: Record<QuestionPool, string> = {
+  unused: "Unused",
+  incorrect: "Incorrect",
+  omitted: "Omitted",
+  correct: "Correct",
+};
+
 interface ValidationErrors {
   systems?: string;
   questionCount?: string;
@@ -34,19 +53,27 @@ interface ValidationErrors {
 export default function StudyCreateTestPage() {
   const [isTutor, setIsTutor] = useState(true);
   const [isTimed, setIsTimed] = useState(false);
-  const [selectedPool, setSelectedPool] = useState("unused");
+  const [selectedPool, setSelectedPool] = useState<QuestionPool>("unused");
   const [isMarked, setIsMarked] = useState(false);
   /** Curriculum: System → Topic → Subtopic */
-  const [selectedSystemIds, setSelectedSystemIds] = useState<string[]>([]);
-  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>([]);
-  const [selectedSubtopicIds, setSelectedSubtopicIds] = useState<string[]>([]);
+  const [selection, setSelection] = useState<TestSelection>(EMPTY_SELECTION);
+  const {
+    systemIds: selectedSystemIds,
+    topicIds: selectedTopicIds,
+    subtopicIds: selectedSubtopicIds,
+  } = selection;
+  const [systems, setSystemList] = useState<CurriculumSystem[]>([]);
+  const [systemsError, setSystemsError] = useState<string | null>(null);
   const [questionCount, setQuestionCount] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
-  const [availableQuestionsCount, setAvailableQuestionsCount] = useState<number | null>(null);
+  /** Counts per pool for the current selection; null until they are known. */
+  const [poolStats, setPoolStats] = useState<QuestionPoolStats | null>(null);
+  const availableQuestionsCount =
+    selectedSystemIds.length > 0 && poolStats ? poolStats[selectedPool] : null;
   const [loadingCount, setLoadingCount] = useState(false);
   const [showInsufficientQuestionsDialog, setShowInsufficientQuestionsDialog] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -72,80 +99,66 @@ export default function StudyCreateTestPage() {
     };
   }, []);
 
-  const handleSystemToggle = (systemId: string) => {
-    setSelectedSystemIds((prev) => {
-      const next = prev.includes(systemId)
-        ? prev.filter((id) => id !== systemId)
-        : [...prev, systemId];
-      if (next.length > 0) {
-        setValidationErrors((e) => {
-          const copy = { ...e };
-          delete copy.systems;
-          return copy;
-        });
-      }
-      return next;
-    });
-  };
-
-  const handleTopicToggle = (topicId: string) => {
-    setSelectedTopicIds((prev) =>
-      prev.includes(topicId)
-        ? prev.filter((id) => id !== topicId)
-        : [...prev, topicId]
-    );
-  };
-
-  const handleSubtopicToggle = (subtopicId: string) => {
-    setSelectedSubtopicIds((prev) =>
-      prev.includes(subtopicId)
-        ? prev.filter((id) => id !== subtopicId)
-        : [...prev, subtopicId]
-    );
+  const handleSystemsChange = (changed: CurriculumSystem[], selected: boolean) => {
+    const next = setSystems(selection, changed, selected);
+    setSelection(next);
+    if (next.systemIds.length > 0) {
+      setValidationErrors((e) => {
+        const copy = { ...e };
+        delete copy.systems;
+        return copy;
+      });
+    }
   };
 
   useEffect(() => {
-    const fetchAvailableCount = async () => {
-      if (selectedSystemIds.length === 0) {
-        setAvailableQuestionsCount(null);
-        return;
-      }
-
-      try {
-        setLoadingCount(true);
-        const questionsService = new QuestionsService();
-        const poolFilter: "unused" | "incorrect" | "correct" | "omitted" | undefined =
-          selectedPool
-            ? (selectedPool as "unused" | "incorrect" | "correct" | "omitted")
-            : undefined;
-
-        const questions = await questionsService.getFilteredQuestions({
-          systemIds: selectedSystemIds,
-          topicIds: selectedTopicIds.length > 0 ? selectedTopicIds : undefined,
-          subtopicIds: selectedSubtopicIds.length > 0 ? selectedSubtopicIds : undefined,
-          pool: poolFilter,
-          marked: isMarked ? true : undefined,
-          limit: 1000,
-        });
-        setAvailableQuestionsCount(questions.length === 1000 ? 1000 : questions.length);
-      } catch (err) {
-        console.error("Failed to fetch available questions count:", err);
-        setAvailableQuestionsCount(null);
-      } finally {
-        setLoadingCount(false);
-      }
+    let cancelled = false;
+    new QuestionsService()
+      .getTestCreationData({ pool: selectedPool, marked: isMarked ? true : undefined })
+      .then((data) => {
+        if (cancelled) return;
+        setSystemList(data.systems);
+        setSystemsError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed to fetch test creation data:", err);
+        setSystemsError("Failed to load systems and topics. Please try again.");
+      });
+    return () => {
+      cancelled = true;
     };
+  }, [selectedPool, isMarked, refreshTrigger]);
 
-    const timeoutId = setTimeout(fetchAvailableCount, 300);
-    return () => clearTimeout(timeoutId);
-  }, [
-    selectedSystemIds,
-    selectedTopicIds,
-    selectedSubtopicIds,
-    selectedPool,
-    isMarked,
-    refreshTrigger,
-  ]);
+  const fetchPoolStats = useCallback(
+    () =>
+      new QuestionPapersService().getUserQuestionPoolStats({
+        ...selection,
+        marked: isMarked ? true : undefined,
+      }),
+    [selection, isMarked]
+  );
+
+  useEffect(() => {
+    // Only the answer for the latest selection may be shown.
+    let cancelled = false;
+    setLoadingCount(true);
+    const timeoutId = setTimeout(async () => {
+      try {
+        const stats = await fetchPoolStats();
+        if (!cancelled) setPoolStats(stats);
+      } catch (err) {
+        console.error("Failed to fetch question counts:", err);
+        if (!cancelled) setPoolStats(null);
+      } finally {
+        if (!cancelled) setLoadingCount(false);
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [fetchPoolStats, refreshTrigger]);
 
   const validateQuestionCount = useCallback((value: string): string | undefined => {
     if (!value || value.trim() === "") {
@@ -203,40 +216,20 @@ export default function StudyCreateTestPage() {
 
     const questionCountNum = parseInt(questionCount, 10);
 
-    if (availableQuestionsCount === null && selectedSystemIds.length > 0) {
-      try {
-        setLoadingCount(true);
-        const questionsService = new QuestionsService();
-        const poolFilter: "unused" | "incorrect" | "correct" | "omitted" | undefined =
-          selectedPool
-            ? (selectedPool as "unused" | "incorrect" | "correct" | "omitted")
-            : undefined;
-
-        const questions = await questionsService.getFilteredQuestions({
-          systemIds: selectedSystemIds,
-          topicIds: selectedTopicIds.length > 0 ? selectedTopicIds : undefined,
-          subtopicIds: selectedSubtopicIds.length > 0 ? selectedSubtopicIds : undefined,
-          pool: poolFilter,
-          marked: isMarked ? true : undefined,
-          limit: 1000,
-        });
-        const count = questions.length === 1000 ? 1000 : questions.length;
-        setAvailableQuestionsCount(count);
-
-        if (questionCountNum > count) {
-          setShowInsufficientQuestionsDialog(true);
-          setLoadingCount(false);
-          return;
-        }
-        setLoadingCount(false);
-      } catch (err) {
-        console.error("Failed to fetch available questions count:", err);
-        setLoadingCount(false);
+    // Check against a fresh count: the one on screen may still be for an earlier selection.
+    try {
+      setIsLoading(true);
+      const stats = await fetchPoolStats();
+      setPoolStats(stats);
+      if (questionCountNum > stats[selectedPool]) {
+        setShowInsufficientQuestionsDialog(true);
+        setIsLoading(false);
+        return;
       }
-    } else if (availableQuestionsCount !== null && questionCountNum > availableQuestionsCount) {
-      setShowInsufficientQuestionsDialog(true);
-      return;
+    } catch (err) {
+      console.error("Failed to check question counts:", err);
     }
+    setIsLoading(false);
 
     const params = new URLSearchParams();
     params.set("systemIds", selectedSystemIds.join(","));
@@ -246,7 +239,7 @@ export default function StudyCreateTestPage() {
     if (selectedSubtopicIds.length > 0) {
       params.set("subtopicIds", selectedSubtopicIds.join(","));
     }
-    if (selectedPool) params.set("pool", selectedPool);
+    params.set("pool", selectedPool);
     if (isMarked) params.set("marked", "true");
     params.set("limit", questionCountNum.toString());
     const mode = isTutor ? "tutor" : isTimed ? "timed" : "tutor";
@@ -263,6 +256,10 @@ export default function StudyCreateTestPage() {
     questionCount &&
     parseInt(questionCount, 10) > 0 &&
     parseInt(questionCount, 10) <= 40;
+
+  const otherPools = (Object.keys(POOL_LABELS) as QuestionPool[]).filter(
+    (pool) => pool !== selectedPool && (poolStats?.[pool] ?? 0) > 0
+  );
 
   const filterSummaryParts: string[] = [];
   if (selectedSystemIds.length > 0) {
@@ -333,13 +330,8 @@ export default function StudyCreateTestPage() {
               />
               <QuestionPoolSelector
                 selectedPool={selectedPool}
-                onPoolChange={setSelectedPool}
-                isMarked={isMarked}
-                filters={{
-                  systemIds: selectedSystemIds,
-                  topicIds: selectedTopicIds,
-                  subtopicIds: selectedSubtopicIds,
-                }}
+                onPoolChange={(pool) => setSelectedPool(pool as QuestionPool)}
+                stats={poolStats}
               />
               <MarkedToggle
                 isMarked={isMarked}
@@ -356,10 +348,10 @@ export default function StudyCreateTestPage() {
                   className="flex flex-col"
                 >
                   <SystemSelector
+                    systems={systems}
+                    error={systemsError}
                     selectedSystems={selectedSystemIds}
-                    onSystemToggle={handleSystemToggle}
-                    selectedPool={selectedPool}
-                    isMarked={isMarked}
+                    onSystemsChange={handleSystemsChange}
                   />
                   {validationErrors.systems && (
                     <div className="px-4 py-2 bg-destructive/5 border-t border-destructive/20">
@@ -373,14 +365,10 @@ export default function StudyCreateTestPage() {
 
                 <div className="flex flex-col">
                   <TopicSelector
-                    selectedSystems={selectedSystemIds}
-                    onSystemToggle={handleSystemToggle}
-                    selectedPool={selectedPool}
-                    selectedTopics={selectedTopicIds}
-                    selectedSubtopics={selectedSubtopicIds}
-                    isMarked={isMarked}
-                    onTopicToggle={handleTopicToggle}
-                    onSubtopicToggle={handleSubtopicToggle}
+                    systems={systems}
+                    error={systemsError}
+                    selection={selection}
+                    onSelectionChange={setSelection}
                   />
                 </div>
               </div>
@@ -471,9 +459,7 @@ export default function StudyCreateTestPage() {
                       ? "…"
                       : availableQuestionsCount === null
                         ? "—"
-                        : availableQuestionsCount === 1000
-                          ? "1000+"
-                          : availableQuestionsCount.toLocaleString()}
+                        : availableQuestionsCount.toLocaleString()}
                   </span>{" "}
                   questions
                 </span>
@@ -486,13 +472,10 @@ export default function StudyCreateTestPage() {
               size="sm"
               className="h-9 bg-transparent"
               onClick={() => {
-                setSelectedSystemIds([]);
-                setSelectedTopicIds([]);
-                setSelectedSubtopicIds([]);
+                setSelection(EMPTY_SELECTION);
                 setQuestionCount("");
                 setSelectedPool("unused");
                 setIsMarked(false);
-                setAvailableQuestionsCount(null);
               }}
             >
               Reset
@@ -526,14 +509,21 @@ export default function StudyCreateTestPage() {
               Not Enough Questions Available
             </AlertDialogTitle>
             <AlertDialogDescription className="pt-2">
-              <p className="mb-2">
+              <span className="mb-2 block">
                 You requested <strong>{questionCount}</strong> questions, but only{" "}
-                <strong>{availableQuestionsCount}</strong> match your current filters.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Add more systems, broaden topic selection, change the question pool, or
-                lower the question count.
-              </p>
+                <strong>{availableQuestionsCount}</strong>{" "}
+                {availableQuestionsCount === 1 ? "matches" : "match"} your current filters.
+              </span>
+              {otherPools.length > 0 && (
+                <span className="mb-2 block">
+                  Your selection also has{" "}
+                  {otherPools.map((pool) => `${poolStats![pool]} ${POOL_LABELS[pool]}`).join(", ")}.
+                  Switch the question pool to use {selectedPool === "unused" ? "questions you have already been given" : "them"}.
+                </span>
+              )}
+              <span className="block text-sm text-muted-foreground">
+                You can also add more systems or topics, or lower the question count.
+              </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Container, LANDING_V2_CSS } from "./landing-v2-layout";
@@ -16,6 +16,11 @@ import {
   type ExamProduct,
   type ExamTrack,
 } from "./landing-v2-data";
+import {
+  useLandingCategories,
+  type LandingNavCategory,
+  type LandingNavProduct,
+} from "./use-landing-categories";
 
 const logoIcon = "/images/landing-v2/logo-icon.png";
 
@@ -231,7 +236,7 @@ function NavLink({
 }: {
   href: string;
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
   active?: boolean;
 }) {
   const [hov, setHov] = useState(false);
@@ -262,11 +267,10 @@ function CategoryNavDropdown({
   active,
   onSelectProduct,
 }: {
-  category: ExamTrack;
+  category: LandingNavCategory;
   active?: boolean;
-  onSelectProduct: (product: ExamProduct) => void;
+  onSelectProduct: (product: LandingNavProduct) => void;
 }) {
-  const cfg = CATEGORIES[category];
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -339,7 +343,7 @@ function CategoryNavDropdown({
           transition: "color .15s",
         }}
       >
-        {cfg.navLabel}
+        {category.label}
         <span style={{ display: "inline-flex", opacity: 0.7, transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }}>
           {Icon.chevron}
         </span>
@@ -347,16 +351,16 @@ function CategoryNavDropdown({
       {open ? (
         <div id={menuId} role="menu" className="nav-cat-menu">
           <div className="nav-cat-menu-panel">
-            {cfg.products.map((product) => (
+            {category.products.map((product) => (
               <button
-                key={product.slug}
+                key={product.id}
                 type="button"
                 role="menuitem"
                 className="nav-cat-item"
                 onClick={() => {
                   clearCloseTimer();
                   setOpen(false);
-                  onSelectProduct(product.slug);
+                  onSelectProduct(product);
                 }}
               >
                 {product.label}
@@ -374,11 +378,10 @@ function MobileCategoryBlock({
   active,
   onSelectProduct,
 }: {
-  category: ExamTrack;
+  category: LandingNavCategory;
   active?: boolean;
-  onSelectProduct: (product: ExamProduct) => void;
+  onSelectProduct: (product: LandingNavProduct) => void;
 }) {
-  const cfg = CATEGORIES[category];
   const [open, setOpen] = useState(active ?? false);
 
   return (
@@ -402,18 +405,18 @@ function MobileCategoryBlock({
           textAlign: "left",
         }}
       >
-        {cfg.navLabel}
+        {category.label}
         <span style={{ opacity: 0.7, transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }}>
           {Icon.chevron}
         </span>
       </button>
       {open ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10, paddingLeft: 4 }}>
-          {cfg.products.map((product) => (
+          {category.products.map((product) => (
             <button
-              key={product.slug}
+              key={product.id}
               type="button"
-              onClick={() => onSelectProduct(product.slug)}
+              onClick={() => onSelectProduct(product)}
               style={{
                 background: "none",
                 border: "none",
@@ -463,10 +466,39 @@ export function LandingV2Chrome({
     void router.push("/landing-page");
   };
 
-  const goProduct = (track: ExamTrack, product: ExamProduct = "medicine-and-allied") => {
+  const categories = useLandingCategories();
+
+  /** Items without a page of their own lead to sign-in, or to the app when signed in. */
+  const openNavItem = (href: string | null) => {
     closeMobile();
-    actions.onNavigateToProgram(track, product);
+    if (href) void router.push(href);
+    else actions.onLogin();
   };
+
+  const renderCategories = (Block: typeof CategoryNavDropdown | typeof MobileCategoryBlock) =>
+    categories.map((category) => {
+      const active = category.tracks.some((track) => track === activePage);
+      return category.products.length > 0 ? (
+        <Block
+          key={category.id}
+          category={category}
+          active={active}
+          onSelectProduct={(product) => openNavItem(product.href)}
+        />
+      ) : (
+        <NavLink
+          key={category.id}
+          href={category.href ?? "/auth"}
+          active={active}
+          onClick={(event) => {
+            event.preventDefault();
+            openNavItem(category.href);
+          }}
+        >
+          {category.label}
+        </NavLink>
+      );
+    });
 
   const homeHref = activePage === "home" ? "#home" : "/landing-page#home";
   const howHref = "#how-it-works";
@@ -514,16 +546,7 @@ export function LandingV2Chrome({
             <NavLink href={homeHref} active={activePage === "home"} onClick={activePage === "home" ? closeMobile : undefined}>
               Home
             </NavLink>
-            <CategoryNavDropdown
-              category="fcps"
-              active={activePage === "fcps"}
-              onSelectProduct={(product) => goProduct("fcps", product)}
-            />
-            <CategoryNavDropdown
-              category="jcat"
-              active={activePage === "jcat"}
-              onSelectProduct={(product) => goProduct("jcat", product)}
-            />
+            {renderCategories(CategoryNavDropdown)}
             <NavLink href={howHref}>How It Works</NavLink>
             <NavLink href={faqHref}>FAQ</NavLink>
           </div>
@@ -566,16 +589,7 @@ export function LandingV2Chrome({
                 <NavLink href={homeHref} active={activePage === "home"} onClick={goHome}>
                   Home
                 </NavLink>
-                <MobileCategoryBlock
-                  category="fcps"
-                  active={activePage === "fcps"}
-                  onSelectProduct={(product) => goProduct("fcps", product)}
-                />
-                <MobileCategoryBlock
-                  category="jcat"
-                  active={activePage === "jcat"}
-                  onSelectProduct={(product) => goProduct("jcat", product)}
-                />
+                {renderCategories(MobileCategoryBlock)}
                 <NavLink href={howHref} onClick={closeMobile}>
                   How It Works
                 </NavLink>

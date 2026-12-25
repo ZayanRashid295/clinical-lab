@@ -987,7 +987,7 @@ export const HERO_CINEMATIC_CSS = `
     text-align: left;
   }
 
-  /* MDMS/JCAT: keep the editorial copy on the left and the larger clipboard on the right. */
+  /* MDMS: keep the editorial copy on the left and the larger clipboard on the right. */
   @media (min-width: 901px) {
     .hero-cinematic--program .hero-content-3d--visual-right {
       max-width: min(1500px, 96vw);

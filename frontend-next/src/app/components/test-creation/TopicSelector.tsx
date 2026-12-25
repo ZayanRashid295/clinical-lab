@@ -1,60 +1,29 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
-import { QuestionsService } from "@/app/services/questions/questions.service";
-
-interface SubtopicItem {
-  id: string;
-  name: string;
-  description?: string;
-  order: number;
-  count: number;
-}
-
-interface TopicItem {
-  id: string;
-  name: string;
-  description?: string;
-  order: number;
-  count: number;
-  subtopics: SubtopicItem[];
-}
-
-interface SystemItem {
-  id: string;
-  name: string;
-  description?: string;
-  order: number;
-  count: number;
-  topics: TopicItem[];
-}
+import {
+  isSubtopicSelected,
+  setTopics,
+  toggleSubtopic,
+  toggleTopic,
+  topicState as getTopicState,
+  type CheckState,
+  type CurriculumSystem,
+  type TestSelection,
+} from "./test-selection";
 
 interface TopicSelectorProps {
-  selectedSystems: string[];
-  onSystemToggle: (systemId: string) => void;
-  selectedPool?: string;
-  selectedTopics?: string[];
-  selectedSubtopics?: string[];
-  isMarked?: boolean;
-  onTopicToggle?: (topicId: string) => void;
-  onSubtopicToggle?: (subtopicId: string) => void;
+  systems: CurriculumSystem[];
+  error: string | null;
+  selection: TestSelection;
+  onSelectionChange: (selection: TestSelection) => void;
 }
 
-export function TopicSelector({ 
-  selectedSystems, 
-  onSystemToggle, 
-  selectedPool,
-  selectedTopics = [],
-  selectedSubtopics = [],
-  isMarked,
-  onTopicToggle,
-  onSubtopicToggle,
-}: TopicSelectorProps) {
-  const [systems, setSystems] = useState<SystemItem[]>([]);
-  const [error, setError] = useState<string | null>(null);
+export function TopicSelector({ systems, error, selection, onSelectionChange }: TopicSelectorProps) {
+  const { systemIds: selectedSystems, topicIds: selectedTopics, subtopicIds: selectedSubtopics } = selection;
   const [expandedTopics, setExpandedTopics] = useState<string[]>([]);
   
   const allTopics = useMemo(() => {
@@ -83,25 +52,6 @@ export function TopicSelector({
     }
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setError(null);
-        const questionsService = new QuestionsService();
-        const pool = selectedPool ? selectedPool as "unused" | "incorrect" | "correct" | "omitted" : undefined;
-        const markedParam = isMarked ? true : undefined;
-        const data = await questionsService.getTestCreationData({ pool, marked: markedParam });
-
-        setSystems(data.systems);
-      } catch (err) {
-        console.error("Failed to fetch test creation data:", err);
-        setError("Failed to load data. Please try again.");
-      }
-    };
-
-    fetchData();
-  }, [selectedPool, isMarked]);
-  
   const handleTopicExpand = (topicId: string) => {
     setExpandedTopics((prev) =>
       prev.includes(topicId)
@@ -110,193 +60,20 @@ export function TopicSelector({
     );
   };
 
-  const getSubtopicState = (subtopic: SubtopicItem): boolean => {
-    return selectedSubtopics.includes(subtopic.id);
-  };
+  const allTopicsState = ((): CheckState => {
+    const states = enabledTopicsInSelectedSystems.map((topic) => getTopicState(selection, topic));
+    if (states.length === 0 || states.every((state) => state === false)) return false;
+    return states.every((state) => state === true) ? true : "indeterminate";
+  })();
 
-  const getTopicState = (topic: TopicItem): boolean | 'indeterminate' => {
-    const enabledSubtopics = topic.subtopics.filter((s) => s.count > 0);
-    if (enabledSubtopics.length === 0) {
-      return selectedTopics.includes(topic.id);
-    }
-    
-    const selectedSubtopicsCount = enabledSubtopics.filter((s) => selectedSubtopics.includes(s.id)).length;
-    
-    if (selectedSubtopicsCount === 0) {
-      return false;
-    } else if (selectedSubtopicsCount === enabledSubtopics.length) {
-      return true;
-    } else {
-      return 'indeterminate';
-    }
-  };
+  const getParentSystemId = (topicId: string): string | null =>
+    systems.find((system) => system.topics.some((t) => t.id === topicId))?.id ?? null;
 
-  const getAllTopicsState = (): boolean | 'indeterminate' => {
-    const enabledTopics = enabledTopicsInSelectedSystems;
-    if (enabledTopics.length === 0) {
-      return false;
-    }
-    
-    let fullySelectedCount = 0;
-    let partiallySelectedCount = 0;
-    let noneSelectedCount = 0;
-    
-    enabledTopics.forEach((topic) => {
-      const topicState = getTopicState(topic);
-      if (topicState === true) {
-        fullySelectedCount++;
-      } else if (topicState === 'indeterminate') {
-        partiallySelectedCount++;
-      } else {
-        noneSelectedCount++;
-      }
-    });
-    
-    if (fullySelectedCount === enabledTopics.length) {
-      return true;
-    } else if (noneSelectedCount === enabledTopics.length) {
-      return false;
-    } else {
-      return 'indeterminate';
-    }
-  };
-
-  const getParentSystemId = (topicId: string): string | null => {
-    for (const system of systems) {
-      if (system.topics.some(t => t.id === topicId)) {
-        return system.id;
-      }
-    }
-    return null;
-  };
-
-  const getParentTopicId = (subtopicId: string): string | null => {
-    for (const system of systems) {
-      for (const topic of system.topics) {
-        if (topic.subtopics.some(s => s.id === subtopicId)) {
-          return topic.id;
-        }
-      }
-    }
-    return null;
-  };
-
-  const handleSubtopicCheck = (subtopicId: string) => {
-    if (!onSubtopicToggle) return;
-    
-    const isSelected = selectedSubtopics.includes(subtopicId);
-    onSubtopicToggle(subtopicId);
-    
-    const newSelected = !isSelected;
-    const parentTopicId = getParentTopicId(subtopicId);
-    
-    if (parentTopicId && onTopicToggle) {
-      const topicIsSelected = selectedTopics.includes(parentTopicId);
-      
-      if (newSelected && !topicIsSelected) {
-        onTopicToggle(parentTopicId);
-        const parentSystemId = getParentSystemId(parentTopicId);
-        if (parentSystemId && !selectedSystems.includes(parentSystemId)) {
-          onSystemToggle(parentSystemId);
-        }
-      } else if (!newSelected) {
-        const topic = allTopics.find(t => t.id === parentTopicId);
-        if (topic) {
-          const hasOtherSelected = topic.subtopics.some(s => s.id !== subtopicId && selectedSubtopics.includes(s.id));
-          if (!hasOtherSelected && topicIsSelected) {
-            onTopicToggle(parentTopicId);
-            const parentSystemId = getParentSystemId(parentTopicId);
-            if (parentSystemId) {
-              const system = systems.find(s => s.id === parentSystemId);
-              if (system && !system.topics.some(t => t.id !== parentTopicId && selectedTopics.includes(t.id))) {
-                if (selectedSystems.includes(parentSystemId)) {
-                  onSystemToggle(parentSystemId);
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  };
-
-  const handleTopicCheck = (topic: TopicItem) => {
-    if (!onTopicToggle) return;
-    
-    const topicIsSelected = selectedTopics.includes(topic.id);
-    onTopicToggle(topic.id);
-    
-    const newSelected = !topicIsSelected;
-    const parentSystemId = getParentSystemId(topic.id);
-    
-    if (parentSystemId) {
-      if (newSelected && !selectedSystems.includes(parentSystemId)) {
-        onSystemToggle(parentSystemId);
-      } else if (!newSelected) {
-        const system = systems.find(s => s.id === parentSystemId);
-        if (system && !system.topics.some(t => t.id !== topic.id && selectedTopics.includes(t.id))) {
-          if (selectedSystems.includes(parentSystemId)) {
-            onSystemToggle(parentSystemId);
-          }
-        }
-      }
-    }
-    
-    if (onSubtopicToggle) {
-      topic.subtopics.forEach((subtopic) => {
-        if (subtopic.count > 0) {
-          const isSelected = selectedSubtopics.includes(subtopic.id);
-          if (newSelected && !isSelected) {
-            onSubtopicToggle(subtopic.id);
-          } else if (!newSelected && isSelected) {
-            onSubtopicToggle(subtopic.id);
-          }
-        }
-      });
-    }
-  };
-
-  const handleSelectAll = (checked: boolean | "indeterminate") => {
-    const enabledTopics = enabledTopicsInSelectedSystems;
-    if (enabledTopics.length === 0) return;
-
-    const shouldSelect = checked === true;
-
-    if (shouldSelect) {
-      if (onTopicToggle) {
-        enabledTopics.forEach((topic) => {
-          if (!selectedTopics.includes(topic.id)) {
-            onTopicToggle(topic.id);
-          }
-        });
-      }
-      if (onSubtopicToggle) {
-        enabledTopics.forEach((topic) => {
-          topic.subtopics.forEach((subtopic) => {
-            if (subtopic.count > 0 && !selectedSubtopics.includes(subtopic.id)) {
-              onSubtopicToggle(subtopic.id);
-            }
-          });
-        });
-      }
-    } else {
-      if (onSubtopicToggle) {
-        enabledTopics.forEach((topic) => {
-          topic.subtopics.forEach((subtopic) => {
-            if (selectedSubtopics.includes(subtopic.id)) {
-              onSubtopicToggle(subtopic.id);
-            }
-          });
-        });
-      }
-      if (onTopicToggle) {
-        enabledTopics.forEach((topic) => {
-          if (selectedTopics.includes(topic.id)) {
-            onTopicToggle(topic.id);
-          }
-        });
-      }
-    }
+  const handleSelectAll = () => {
+    const selectAll = allTopicsState !== true;
+    onSelectionChange(
+      setTopics(selection, selectAll ? enabledTopicsInSelectedSystems : topicsInSelectedSystems, selectAll)
+    );
   };
 
   return (
@@ -307,7 +84,7 @@ export function TopicSelector({
             <label className="flex items-center cursor-pointer">
               <Checkbox
                 id="select-all-topics"
-                checked={getAllTopicsState()}
+                checked={allTopicsState}
                 onCheckedChange={handleSelectAll}
                 disabled={selectedSystems.length === 0}
                 className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
@@ -340,7 +117,7 @@ export function TopicSelector({
                 const parentSystemId = getParentSystemId(topic.id);
                 const isSystemSelected = parentSystemId ? selectedSystems.includes(parentSystemId) : false;
                 const topicDisabled = topic.count === 0 || !isSystemSelected;
-                const topicState = getTopicState(topic);
+                const topicState = getTopicState(selection, topic);
                 const topicExpanded = expandedTopics.includes(topic.id);
 
                 return (
@@ -361,20 +138,18 @@ export function TopicSelector({
                           if (target.closest('button') || target.closest('[role="checkbox"]')) {
                             return;
                           }
-                          handleTopicCheck(topic);
+                          onSelectionChange(toggleTopic(selection, topic));
                         }
                       }}
                     >
-                      {onTopicToggle && (
-                        <Checkbox
-                          id={topic.id}
-                          checked={topicState}
-                          disabled={topicDisabled}
-                          onCheckedChange={() => handleTopicCheck(topic)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="h-4 w-4 shrink-0"
-                        />
-                      )}
+                      <Checkbox
+                        id={topic.id}
+                        checked={topicState}
+                        disabled={topicDisabled}
+                        onCheckedChange={() => onSelectionChange(toggleTopic(selection, topic))}
+                        onClick={(e) => e.stopPropagation()}
+                        className="h-4 w-4 shrink-0"
+                      />
                       <div className="flex-1 min-w-0">
                         <span
                           className={`text-sm block truncate ${(!topicDisabled && (topicState || topicExpanded)) ? "text-foreground dark:text-gray-100 font-medium" : "text-foreground/80 dark:text-gray-300"}`}
@@ -401,8 +176,8 @@ export function TopicSelector({
                     {topicExpanded && (
                       <div className="ml-6 space-y-0.5 border-l border-[color:var(--app-border)] pl-4 ">
                         {topic.subtopics.map((subtopic) => {
-                          const subtopicDisabled = subtopic.count === 0;
-                          const subtopicState = getSubtopicState(subtopic);
+                          const subtopicDisabled = topicDisabled || subtopic.count === 0;
+                          const subtopicState = isSubtopicSelected(selection, topic, subtopic.id);
 
                           return (
                             <div
@@ -411,15 +186,15 @@ export function TopicSelector({
                                 subtopicDisabled ? "opacity-40" : "hover:bg-muted/50 dark:hover:bg-muted/30"
                               }`}
                             >
-                              {onSubtopicToggle && (
-                                <Checkbox
-                                  id={subtopic.id}
-                                  checked={subtopicState}
-                                  disabled={subtopicDisabled}
-                                  onCheckedChange={() => handleSubtopicCheck(subtopic.id)}
-                                  className="h-4 w-4"
-                                />
-                              )}
+                              <Checkbox
+                                id={subtopic.id}
+                                checked={subtopicState}
+                                disabled={subtopicDisabled}
+                                onCheckedChange={() =>
+                                  onSelectionChange(toggleSubtopic(selection, topic, subtopic.id))
+                                }
+                                className="h-4 w-4"
+                              />
                               <span className="flex-1 text-xs text-muted-foreground cursor-pointer">
                                 {subtopic.name}
                               </span>
@@ -452,6 +227,9 @@ export function TopicSelector({
             <span className="ml-1 text-amber-600 dark:text-amber-400">
               (select a system first)
             </span>
+          )}
+          {selectedSystems.length > 0 && selectedTopics.length === 0 && (
+            <span className="ml-1">(all topics are included)</span>
           )}
           {selectedSubtopics.length > 0 && (
             <span className="ml-2 text-primary dark:text-blue-400">

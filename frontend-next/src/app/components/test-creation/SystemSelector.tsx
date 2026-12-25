@@ -1,66 +1,25 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { ScrollArea } from "@/shared/ui/scroll-area";
-import { QuestionsService } from "@/app/services/questions/questions.service";
-
-interface SystemItem {
-  id: string;
-  name: string;
-  description?: string;
-  count: number;
-}
+import type { CurriculumSystem } from "./test-selection";
 
 interface SystemSelectorProps {
+  systems: CurriculumSystem[];
+  error: string | null;
   selectedSystems: string[];
-  onSystemToggle: (systemId: string) => void;
-  selectedPool?: string;
-  isMarked?: boolean;
+  onSystemsChange: (systems: CurriculumSystem[], selected: boolean) => void;
 }
 
-export function SystemSelector({ selectedSystems, onSystemToggle, selectedPool, isMarked }: SystemSelectorProps) {
-  const [systems, setSystems] = useState<SystemItem[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchSystems = async () => {
-      try {
-        setError(null);
-        const questionsService = new QuestionsService();
-        const pool = selectedPool ? selectedPool as "unused" | "incorrect" | "correct" | "omitted" : undefined;
-        const markedParam = isMarked ? true : undefined;
-        const data = await questionsService.getTestCreationData({ pool, marked: markedParam });
-
-        setSystems(data.systems.map(s => ({
-          id: s.id,
-          name: s.name,
-          description: s.description,
-          count: s.count
-        })));
-      } catch (err) {
-        console.error("Failed to fetch systems:", err);
-        setError("Failed to load systems. Please try again.");
-      }
-    };
-
-    fetchSystems();
-  }, [selectedPool, isMarked]);
-
+export function SystemSelector({ systems, error, selectedSystems, onSystemsChange }: SystemSelectorProps) {
   const selectableSystems = systems.filter((system) => system.count > 0);
   const allSelected = selectableSystems.length > 0 && selectableSystems.every((system) => selectedSystems.includes(system.id));
   const someSelected = selectableSystems.some((system) => selectedSystems.includes(system.id)) && !allSelected;
 
   const handleSelectAll = (checked: boolean | "indeterminate") => {
-    if (checked) {
-      selectableSystems.forEach((system) => {
-        if (!selectedSystems.includes(system.id)) onSystemToggle(system.id);
-      });
-    } else {
-      systems.forEach((system) => {
-        if (selectedSystems.includes(system.id)) onSystemToggle(system.id);
-      });
-    }
+    if (checked) onSystemsChange(selectableSystems, true);
+    else onSystemsChange(systems, false);
   };
 
   return (
@@ -92,7 +51,7 @@ export function SystemSelector({ selectedSystems, onSystemToggle, selectedPool, 
             <div className="space-y-0">
               {systems.map((system) => {
                 const isSelected = selectedSystems.includes(system.id);
-                const isDisabled = system.count === 0;
+                const isDisabled = system.count === 0 && !isSelected;
                 return (
                   <label
                     key={system.id}
@@ -107,7 +66,7 @@ export function SystemSelector({ selectedSystems, onSystemToggle, selectedPool, 
                       disabled={isDisabled}
                       onCheckedChange={() => {
                         if (!isDisabled) {
-                          onSystemToggle(system.id);
+                          onSystemsChange([system], !isSelected);
                         }
                       }}
                       data-testid={`checkbox-${system.id}`}

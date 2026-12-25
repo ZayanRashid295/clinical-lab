@@ -181,22 +181,22 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiQuery({ name: "tagIds", required: false, type: String, description: "Comma-separated tag IDs" })
   @ApiQuery({ name: "systemIds", required: false, type: String, description: "Comma-separated system (section) IDs" })
-  @ApiQuery({ name: "subjectIds", required: false, type: String, description: "Comma-separated subject (chapter) IDs" })
   @ApiQuery({ name: "topicIds", required: false, type: String, description: "Comma-separated topic IDs" })
+  @ApiQuery({ name: "subtopicIds", required: false, type: String, description: "Comma-separated subtopic IDs" })
   @ApiQuery({ name: "marked", required: false, type: Boolean, description: "Filter by marked status (true = only marked, false = only unmarked)" })
   getUserQuestionPoolStats(
     @Request() req,
     @Query("tagIds") tagIds?: string,
     @Query("systemIds") systemIds?: string,
-    @Query("subjectIds") subjectIds?: string,
     @Query("topicIds") topicIds?: string,
+    @Query("subtopicIds") subtopicIds?: string,
     @Query("marked") marked?: string
   ) {
     const filters: {
       tagIds?: string[];
       systemIds?: string[];
-      subjectIds?: string[];
       topicIds?: string[];
+      subtopicIds?: string[];
       marked?: boolean;
     } = {};
 
@@ -206,11 +206,11 @@ export class AssessmentsController {
     if (systemIds) {
       filters.systemIds = systemIds.split(",").filter((id) => id.trim());
     }
-    if (subjectIds) {
-      filters.subjectIds = subjectIds.split(",").filter((id) => id.trim());
-    }
     if (topicIds) {
       filters.topicIds = topicIds.split(",").filter((id) => id.trim());
+    }
+    if (subtopicIds) {
+      filters.subtopicIds = subtopicIds.split(",").filter((id) => id.trim());
     }
     if (marked !== undefined) {
       // Parse marked strictly from the query string: "true" -> true, "false" -> false, anything else -> undefined

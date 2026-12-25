@@ -488,7 +488,7 @@ function enrichMetadata(metadata: QuestionMetadata, paragraphs: string[]): void 
       const trimmed = paragraph.trim();
       if (QUESTION_ID_RE.test(trimmed) || matchQuestionStem(trimmed)) continue;
       if (/FCPS-?1|JCAT|NRE/i.test(trimmed)) {
-        metadata.category = "FCPS-1/ JCAT";
+        metadata.category = "FCPS-1";
         break;
       }
     }

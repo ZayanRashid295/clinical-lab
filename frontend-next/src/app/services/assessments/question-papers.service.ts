@@ -11,6 +11,15 @@ import {
   UpdateQuestionPaperDto,
 } from "./question-papers.types";
 
+export interface QuestionPoolStats {
+  unused: number;
+  incorrect: number;
+  marked: number;
+  omitted: number;
+  correct: number;
+  total: number;
+}
+
 export class QuestionPapersService extends BaseDataService<
   QuestionPaper,
   QuestionPaperQueryParams,
@@ -74,14 +83,7 @@ export class QuestionPapersService extends BaseDataService<
     topicIds?: string[];
     subtopicIds?: string[];
     marked?: boolean;
-  }): Promise<{
-    unused: number;
-    incorrect: number;
-    marked: number;
-    omitted: number;
-    correct: number;
-    total: number;
-  }> {
+  }): Promise<QuestionPoolStats> {
     const queryParams: Record<string, string> = {};
     
     if (filters?.systemIds && filters.systemIds.length > 0) {
