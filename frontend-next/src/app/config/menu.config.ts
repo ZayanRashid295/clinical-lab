@@ -263,6 +263,19 @@ export const MENU_CONFIG = {
           ],
         },
         {
+          id: "performance",
+          label: "menu.performance",
+          icon: "📈",
+          path: "/performance",
+          roles: [
+            "SUPERADMIN",
+            "ADMIN",
+            "STUDENT",
+            "FACULTY",
+            "INSTITUTION_MANAGER",
+          ],
+        },
+        {
           id: "mock-exams",
           label: "menu.mockExams",
           icon: "📝",

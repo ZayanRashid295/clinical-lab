@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import {
   ArrowLeft,
@@ -37,12 +37,14 @@ interface TestSummary {
   id: string;
   name: string;
   score: number;
+  correctCount: number;
   questionCount: number;
   answeredCount: number;
   type?: string;
   completedAt?: string | null;
   date: Date;
   dateLabel: string;
+  shortDateLabel: string;
 }
 
 function fetchAllQuestionsForPaper(
@@ -171,6 +173,7 @@ export default function PerformanceDashboardPage() {
   /** Finished tests only: blank questions would count as wrong answers. */
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [unfinishedCount, setUnfinishedCount] = useState(0);
+  const [failedCount, setFailedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const questionPapersService = useMemo(() => new QuestionPapersService(), []);
@@ -179,87 +182,101 @@ export default function PerformanceDashboardPage() {
     []
   );
 
-  useEffect(() => {
-    const run = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const user = authService.getCurrentUser();
-        if (!user?.id) {
-          setTests([]);
-          setLoading(false);
-          return;
-        }
+  const loadTests = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const user = authService.getCurrentUser();
+      if (!user?.id) {
+        setTests([]);
+        setLoading(false);
+        return;
+      }
 
-        const questionPapers = await questionPapersService.getAllQuestionPapers({
-          userId: user.id,
-        });
+      const questionPapers = await questionPapersService.getAllQuestionPapers({
+        userId: user.id,
+      });
 
-        const summaries: TestSummary[] = await mapWithLimit(
-          questionPapers as any[],
-          6,
-          async (paper: any) => {
-            const totalQuestionCount =
-              paper._count?.questionPaperQuestions ||
-              paper.totalQuestions ||
-              0;
+      const results = await mapWithLimit(
+        questionPapers as any[],
+        6,
+        async (paper: any): Promise<TestSummary | null> => {
+          const totalQuestionCount =
+            paper._count?.questionPaperQuestions ||
+            paper.totalQuestions ||
+            0;
 
-            const questionsArray = await fetchAllQuestionsForPaper(
+          let questionsArray: any[];
+          try {
+            questionsArray = await fetchAllQuestionsForPaper(
               questionPaperQuestionsService,
               paper.id,
               totalQuestionCount
             );
-
-            const totalQuestions =
-              totalQuestionCount || questionsArray.length;
-            const correctAnswers = questionsArray.filter(
-              (q) => q.isCorrect === true
-            ).length;
-            const score =
-              totalQuestions > 0
-                ? Math.round((correctAnswers / totalQuestions) * 100)
-                : 0;
-
-            const answeredCount = questionsArray.filter(
-              (q) => q.userAnswer
-            ).length;
-
-            const created = new Date(paper.createdAt);
-            return {
-              id: paper.id,
-              name: paper.name || "Untitled test",
-              score,
-              questionCount: totalQuestions,
-              answeredCount,
-              type: paper.type,
-              completedAt: paper.completedAt,
-              date: created,
-              dateLabel: created.toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              }),
-            };
+          } catch (e) {
+            // One test that can't be loaded must not hide the others.
+            console.error(e);
+            return null;
           }
-        );
 
-        summaries.sort((a, b) => b.date.getTime() - a.date.getTime());
-        // Same rule as the "In progress" label on Previous Tests.
-        const finished = summaries.filter(isTestFinished);
-        setTests(finished);
-        setUnfinishedCount(summaries.length - finished.length);
-      } catch (e) {
-        console.error(e);
-        setError(
-          e instanceof Error ? e.message : "Could not load performance data."
-        );
-        setTests([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    run();
+          const totalQuestions =
+            totalQuestionCount || questionsArray.length;
+          const correctAnswers = questionsArray.filter(
+            (q) => q.isCorrect === true
+          ).length;
+          const score =
+            totalQuestions > 0
+              ? Math.round((correctAnswers / totalQuestions) * 100)
+              : 0;
+
+          const answeredCount = questionsArray.filter(
+            (q) => q.userAnswer
+          ).length;
+
+          const created = new Date(paper.createdAt);
+          return {
+            id: paper.id,
+            name: paper.name || "Untitled test",
+            score,
+            correctCount: correctAnswers,
+            questionCount: totalQuestions,
+            answeredCount,
+            type: paper.type,
+            completedAt: paper.completedAt,
+            date: created,
+            dateLabel: created.toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+            shortDateLabel: created.toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+            }),
+          };
+        }
+      );
+      const summaries = results.filter((t): t is TestSummary => t !== null);
+      setFailedCount(results.length - summaries.length);
+
+      summaries.sort((a, b) => b.date.getTime() - a.date.getTime());
+      // Same rule as the "In progress" label on Previous Tests.
+      const finished = summaries.filter(isTestFinished);
+      setTests(finished);
+      setUnfinishedCount(summaries.length - finished.length);
+    } catch (e) {
+      console.error(e);
+      setError("Your tests could not be loaded.");
+      setTests([]);
+      setFailedCount(0);
+    } finally {
+      setLoading(false);
+    }
   }, [questionPapersService, questionPaperQuestionsService]);
+
+  useEffect(() => {
+    void loadTests();
+  }, [loadTests]);
 
   const aggregates = useMemo(() => {
     if (tests.length === 0) {
@@ -268,14 +285,11 @@ export default function PerformanceDashboardPage() {
         bestScore: 0,
         totalTests: 0,
         totalQuestions: 0,
-        estimatedCorrect: 0,
+        totalCorrect: 0,
       };
     }
     const totalQuestions = tests.reduce((s, t) => s + t.questionCount, 0);
-    const estimatedCorrect = tests.reduce(
-      (s, t) => s + Math.round((t.score / 100) * t.questionCount),
-      0
-    );
+    const totalCorrect = tests.reduce((s, t) => s + t.correctCount, 0);
     const avgScore = Math.round(
       tests.reduce((s, t) => s + t.score, 0) / tests.length
     );
@@ -285,7 +299,7 @@ export default function PerformanceDashboardPage() {
       bestScore,
       totalTests: tests.length,
       totalQuestions,
-      estimatedCorrect,
+      totalCorrect,
     };
   }, [tests]);
 
@@ -298,7 +312,7 @@ export default function PerformanceDashboardPage() {
   if (loading) {
     return (
       <div
-        className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-gray-950 dark:to-slate-950"
+        className="min-h-screen shrink-0 bg-gradient-to-b from-slate-50 to-white dark:from-gray-950 dark:to-slate-950"
         data-testid="page-performance-loading"
       >
         <div className="mx-auto max-w-6xl space-y-8 px-6 pb-16 pt-8 sm:px-[50px]">
@@ -315,10 +329,17 @@ export default function PerformanceDashboardPage() {
   }
 
   const hasData = tests.length > 0;
+  const loadProblem =
+    error ??
+    (failedCount === 1
+      ? "1 test could not be loaded, so it is missing here."
+      : failedCount > 1
+        ? `${failedCount} tests could not be loaded, so they are missing here.`
+        : null);
 
   return (
     <div
-      className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50/80 dark:from-gray-950 dark:via-slate-950 dark:to-gray-950"
+      className="min-h-screen shrink-0 bg-gradient-to-b from-slate-50 via-white to-slate-50/80 dark:from-gray-950 dark:via-slate-950 dark:to-gray-950"
       data-testid="page-performance"
     >
       <div className="mx-auto max-w-6xl space-y-10 px-6 pb-16 pt-8 sm:px-[50px]">
@@ -334,7 +355,7 @@ export default function PerformanceDashboardPage() {
                 variant="ghost"
                 size="sm"
                 className="-ml-3 w-fit border border-white/10 bg-white/5 text-white/90 hover:bg-white/10 hover:text-white"
-                onClick={() => router.push("/test-creation/new")}
+                onClick={() => router.push("/dashboard")}
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Dashboard
@@ -371,15 +392,18 @@ export default function PerformanceDashboardPage() {
           </div>
         </div>
 
-        {error && (
+        {loadProblem && (
           <Card className="border-rose-200/80 bg-rose-50/80 dark:border-rose-900/50 dark:bg-rose-950/30">
-            <CardContent className="pt-6 text-sm text-rose-800 dark:text-rose-200">
-              {error}
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm text-rose-800 dark:text-rose-200">
+              {loadProblem}
+              <Button size="sm" variant="outline" onClick={() => void loadTests()}>
+                Try again
+              </Button>
             </CardContent>
           </Card>
         )}
 
-        {!hasData && !error && (
+        {!hasData && !loadProblem && (
           <Card className="overflow-hidden border-2 border-dashed border-slate-200 bg-white/80 dark:border-slate-700 dark:bg-slate-900/40">
             <CardContent className="flex flex-col items-center gap-8 py-16 text-center sm:py-20">
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-slate-50 shadow-inner dark:from-slate-800 dark:to-slate-900">
@@ -392,7 +416,7 @@ export default function PerformanceDashboardPage() {
                 <p className="text-slate-600 dark:text-slate-400">
                   {unfinishedCount > 0
                     ? "Finish a test and its score will show here. You can resume your tests from Previous tests."
-                    : "Complete a practice test or question paper to unlock your performance dashboard. Sign in to sync your history."}
+                    : "Finish your first test and its score will show here."}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
@@ -453,7 +477,7 @@ export default function PerformanceDashboardPage() {
               <KpiCard
                 title="Items graded"
                 value={`${aggregates.totalQuestions.toLocaleString()}`}
-                subtitle={`~${aggregates.estimatedCorrect.toLocaleString()} estimated correct`}
+                subtitle={`${aggregates.totalCorrect.toLocaleString()} answered correctly`}
                 icon={Layers}
                 accent="amber"
               />
@@ -488,15 +512,13 @@ export default function PerformanceDashboardPage() {
                     >
                       {trendTests.map((t) => {
                         const tier = scoreTier(t.score);
-                        const h = Math.max(
-                          (t.score / 100) * chartMaxPx,
-                          t.score > 0 ? 6 : 0
-                        );
+                        // A thin bar for 0%, so it doesn't look like a missing test.
+                        const h = Math.max((t.score / 100) * chartMaxPx, 4);
                         return (
                           <div
                             key={t.id}
                             className="group flex min-h-0 min-w-0 flex-col items-center justify-end gap-2"
-                            title={t.name}
+                            title={`${t.name}: ${t.score}%`}
                           >
                             <div
                               className={cn(
@@ -521,10 +543,10 @@ export default function PerformanceDashboardPage() {
                       {trendTests.map((t) => (
                         <span
                           key={`${t.id}-label`}
-                          className="truncate text-center text-[9px] leading-tight text-slate-500 dark:text-slate-500 sm:text-[10px]"
+                          className="text-center text-[9px] leading-tight text-slate-500 dark:text-slate-500 sm:text-[10px]"
                           title={t.name}
                         >
-                          {t.name}
+                          {t.shortDateLabel}
                         </span>
                       ))}
                     </div>
@@ -558,7 +580,8 @@ export default function PerformanceDashboardPage() {
                             {t.name}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {t.dateLabel} · {t.questionCount} questions
+                            {t.dateLabel} · {t.questionCount}{" "}
+                            {t.questionCount === 1 ? "question" : "questions"}
                           </p>
                         </div>
                         <div className="flex flex-shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
