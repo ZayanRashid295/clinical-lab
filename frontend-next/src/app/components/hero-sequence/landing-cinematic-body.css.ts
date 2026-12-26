@@ -93,7 +93,7 @@ export const LANDING_CINEMATIC_BODY_CSS = `
     color: var(--cine-text) !important;
   }
 
-  .landing-cinematic .landing-cinematic-header-cta {
+  .landing-cinematic .landing-cinematic-header .landing-cinematic-header-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -110,7 +110,7 @@ export const LANDING_CINEMATIC_BODY_CSS = `
     transition: background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
   }
 
-  .landing-cinematic .landing-cinematic-header-cta:hover {
+  .landing-cinematic .landing-cinematic-header .landing-cinematic-header-cta:hover {
     transform: translateY(-1px);
     filter: brightness(1.06);
   }

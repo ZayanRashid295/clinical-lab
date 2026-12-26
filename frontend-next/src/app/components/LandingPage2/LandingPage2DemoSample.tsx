@@ -9,7 +9,7 @@ import { demoPackForTrack } from "./landing-demo-lead";
 import type { ExamTrack } from "./landing-v2-data";
 
 function SampleInner({ track }: { track: ExamTrack }) {
-  const { programActions } = useLandingV2Actions();
+  const { homeActions, programActions } = useLandingV2Actions();
   const actions = programActions();
 
   return (
@@ -24,7 +24,7 @@ function SampleInner({ track }: { track: ExamTrack }) {
       <LandingDemoPreviewSample
         pack={demoPackForTrack(track)}
         track={track}
-        onBeginPrep={actions.onBeginPrep}
+        onBeginPrep={actions.isAuthenticated ? actions.onBeginPrep : homeActions.onSignup}
       />
     </LandingV2Chrome>
   );

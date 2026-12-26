@@ -30,16 +30,18 @@ function stripQuestionIdTag<T>(value: T): T {
   return value;
 }
 
-export type DemoAnswer = { selected: string; correct: boolean };
+export type DemoAnswer = { selected: string; correct: boolean; seconds: number };
 
 type Props = {
   trackLabel: string;
   questions: Array<{ id: string; displayQuestionId: string | null; data: QuestionCreatorData }>;
   index: number;
   answers: Record<string, DemoAnswer>;
-  onAnswer: (questionId: string, answer: DemoAnswer | null) => void;
+  onAnswer: (questionId: string, answer: Omit<DemoAnswer, "seconds"> | null) => void;
   onGoTo: (index: number) => void;
   onNext: () => void;
+  /** Missing until there is an answer to report on. */
+  onShowResults?: () => void;
   onChangeSystems: () => void;
   onBeginPrep: () => void;
 };
@@ -54,6 +56,7 @@ const DEMO_QV_CSS = `
   .dqv-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .dqv-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--mkt-text-muted); }
   .dqv-bar-main { display: flex; align-items: center; gap: 16px; flex: none; }
+  .dqv-bar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .dqv-chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; scrollbar-color: var(--mkt-border) transparent; }
   @media (min-width: 768px) { .dqv-bar { flex-wrap: nowrap; } }
   @media (max-width: 767px) { .dqv-bar-main { width: 100%; justify-content: space-between; } .dqv-chips { width: 100%; } }
@@ -162,6 +165,7 @@ export function DemoQuestionView({
   onAnswer,
   onGoTo,
   onNext,
+  onShowResults,
   onChangeSystems,
   onBeginPrep,
 }: Props) {
@@ -242,9 +246,16 @@ export function DemoQuestionView({
               {trackLabel} · {questions.length} {questions.length === 1 ? "question" : "questions"}
             </p>
           </div>
-          <button type="button" className="dqv-btn" onClick={onChangeSystems}>
-            Change systems
-          </button>
+          <div className="dqv-bar-actions">
+            <button type="button" className="dqv-btn" onClick={onChangeSystems}>
+              Change systems
+            </button>
+            {onShowResults ? (
+              <button type="button" className="dqv-btn is-primary" onClick={onShowResults}>
+                See results
+              </button>
+            ) : null}
+          </div>
         </div>
         <nav className="dqv-chips" ref={chipsRef} aria-label="Sample questions">
           {questions.map((q, i) => {
@@ -447,7 +458,12 @@ export function DemoQuestionView({
         <span className="dqv-hint">
           <kbd>A</kbd>–<kbd>E</kbd> to answer · <kbd>Enter</kbd> for next
         </span>
-        <button type="button" className={`dqv-btn ${answered ? "is-primary" : "is-ghost"}`} onClick={onNext}>
+        <button
+          type="button"
+          className={`dqv-btn ${answered ? "is-primary" : "is-ghost"}`}
+          disabled={isLast && !onShowResults}
+          onClick={onNext}
+        >
           {isLast ? "See results" : answered ? "Next question" : "Skip"} <ArrowRight size={16} />
         </button>
       </footer>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { DemoQuestionView, type DemoAnswer } from "./DemoQuestionView";
+import { DemoResults } from "./DemoResults";
 import { DemoSystemPicker } from "./DemoSystemPicker";
 import type { QuestionCreatorData } from "../question-generator/question-creator/types";
 import type { ContentBlock } from "../question-generator/rich-editor/types";
@@ -255,6 +256,29 @@ export function LandingDemoPreviewSample({
   const [finished, setFinished] = useState(false);
   const [answers, setAnswers] = useState<Record<string, DemoAnswer>>({});
 
+  /** Seconds spent on each question before it was answered. */
+  const seconds = useRef<Record<string, number>>({});
+
+  // Time stops while the browser tab is hidden and once a question is answered.
+  const currentId = items[index]?.id;
+  const timing = !picking && !finished && Boolean(currentId) && !answers[currentId ?? ""];
+  useEffect(() => {
+    if (!timing || !currentId) return;
+    let last = Date.now();
+    const count = () => {
+      const now = Date.now();
+      if (!document.hidden) seconds.current[currentId] = (seconds.current[currentId] ?? 0) + (now - last) / 1000;
+      last = now;
+    };
+    const timer = setInterval(count, 250);
+    return () => clearInterval(timer);
+  }, [timing, currentId]);
+
+  const startFresh = () => {
+    seconds.current = {};
+    setAnswers({});
+  };
+
   const showError = (e: any) => {
     setErrorKind((e?.kind as DemoFetchErrorKind) || "generic");
     setError(e?.message || "Failed to load demo");
@@ -398,212 +422,36 @@ export function LandingDemoPreviewSample({
     );
   }
 
-  const answeredItems = items.filter((q) => answers[q.id]);
-  const correctCount = answeredItems.filter((q) => answers[q.id].correct).length;
-
   if (finished) {
     return (
-      <div
-        className="demo-sample-complete"
-        style={{
-          height: "100%",
-          minHeight: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "32px 20px",
-          position: "relative",
-          overflow: "hidden",
-          background:
-            "radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--mkt-accent) 14%, transparent), transparent 70%), linear-gradient(180deg, var(--mkt-bg) 0%, var(--mkt-bg-muted) 100%)",
+      <DemoResults
+        trackLabel={trackLabel}
+        questions={items}
+        answers={answers}
+        onReview={(i) => {
+          setIndex(i);
+          setFinished(false);
         }}
-      >
-        <style>{`
-          @keyframes demo-complete-in {
-            from { opacity: 0; transform: translateY(14px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-          @keyframes demo-complete-ring {
-            from { transform: scale(0.72); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
-          }
-          @keyframes demo-complete-check {
-            from { stroke-dashoffset: 28; }
-            to { stroke-dashoffset: 0; }
-          }
-          .demo-sample-complete-inner {
-            width: min(560px, 100%);
-            text-align: center;
-            animation: demo-complete-in 0.55s ease-out both;
-          }
-          .demo-sample-complete-mark {
-            width: 72px;
-            height: 72px;
-            margin: 0 auto 28px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: color-mix(in srgb, var(--mkt-accent) 12%, var(--mkt-bg-elevated));
-            border: 1px solid color-mix(in srgb, var(--mkt-accent) 28%, var(--mkt-border));
-            box-shadow: 0 12px 40px -18px color-mix(in srgb, var(--mkt-accent) 45%, transparent);
-            animation: demo-complete-ring 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .demo-sample-complete-mark svg {
-            width: 34px;
-            height: 34px;
-          }
-          .demo-sample-complete-mark path {
-            fill: none;
-            stroke: var(--mkt-accent);
-            stroke-width: 2.5;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-dasharray: 28;
-            stroke-dashoffset: 28;
-            animation: demo-complete-check 0.45s ease-out 0.25s forwards;
-          }
-          .demo-sample-complete-eyebrow {
-            margin: 0 0 12px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--mkt-accent);
-          }
-          .demo-sample-complete-title {
-            margin: 0 0 14px;
-            font-size: clamp(1.75rem, 4vw, 2.35rem);
-            font-weight: 700;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-            color: var(--mkt-text);
-          }
-          .demo-sample-complete-title span {
-            color: var(--mkt-accent);
-          }
-          .demo-sample-complete-lead {
-            margin: 0 auto 28px;
-            max-width: 38ch;
-            font-size: 1.0625rem;
-            line-height: 1.55;
-            color: var(--mkt-text-muted);
-          }
-          .demo-sample-complete-meta {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px 18px;
-            margin: 0 0 32px;
-            padding: 0;
-            list-style: none;
-            font-size: 0.875rem;
-            color: var(--mkt-text-subtle, var(--mkt-text-muted));
-          }
-          .demo-sample-complete-meta li {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-          }
-          .demo-sample-complete-meta li::before {
-            content: "";
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--mkt-accent);
-            opacity: 0.75;
-          }
-          .demo-sample-complete-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            justify-content: center;
-            animation: demo-complete-in 0.55s ease-out 0.12s both;
-          }
-          .demo-sample-complete-primary,
-          .demo-sample-complete-secondary {
-            appearance: none;
-            font-family: inherit;
-            font-size: 0.9375rem;
-            font-weight: 650;
-            border-radius: 999px;
-            padding: 0.85rem 1.55rem;
-            cursor: pointer;
-            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-          }
-          .demo-sample-complete-primary {
-            border: none;
-            color: #fff;
-            background: var(--mkt-accent);
-            box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--mkt-accent) 70%, transparent);
-          }
-          .demo-sample-complete-primary:hover {
-            background: var(--mkt-accent-hover);
-            transform: translateY(-1px);
-          }
-          .demo-sample-complete-secondary {
-            border: 1px solid var(--mkt-border);
-            color: var(--mkt-text);
-            background: color-mix(in srgb, var(--mkt-bg-elevated) 88%, transparent);
-          }
-          .demo-sample-complete-secondary:hover {
-            border-color: color-mix(in srgb, var(--mkt-accent) 40%, var(--mkt-border));
-            background: var(--mkt-bg-elevated);
-          }
-        `}</style>
-
-        <div className="demo-sample-complete-inner">
-          <div className="demo-sample-complete-mark" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-
-          <p className="demo-sample-complete-eyebrow">Sample complete</p>
-          <h1 className="demo-sample-complete-title">
-            {answeredItems.length ? (
-              <>
-                You got <span>{correctCount}</span> of {answeredItems.length} right
-              </>
-            ) : (
-              "You’ve reached the end"
-            )}
-          </h1>
-          <p className="demo-sample-complete-lead">
-            Keep the same exam-level format — every option explained — across the full {trackLabel} QBank.
-          </p>
-
-          <ul className="demo-sample-complete-meta">
-            <li>{trackLabel}</li>
-            <li>Medicine and Allied</li>
-            <li>
-              {answeredItems.length} of {items.length} answered
-            </li>
-          </ul>
-
-          <div className="demo-sample-complete-actions">
-            <button
-              type="button"
-              className="demo-sample-complete-primary"
-              onClick={onBeginPrep}
-            >
-              Create your account
-            </button>
-            <button
-              type="button"
-              className="demo-sample-complete-secondary"
-              onClick={() => setPicking(true)}
-            >
-              Practise other systems
-            </button>
-          </div>
-        </div>
-      </div>
+        onRetryIncorrect={() => {
+          setItems(items.filter((q) => answers[q.id] && !answers[q.id].correct));
+          startFresh();
+          setIndex(0);
+          setFinished(false);
+        }}
+        onNewSample={() => {
+          startFresh();
+          setPicking(true);
+        }}
+        onBeginPrep={onBeginPrep}
+      />
     );
   }
 
+  const hasAnswers = items.some((q) => answers[q.id]);
+
   const goNext = () => {
-    if (index + 1 >= items.length) setFinished(true);
-    else setIndex((i) => i + 1);
+    if (index + 1 < items.length) setIndex((i) => i + 1);
+    else if (hasAnswers) setFinished(true);
   };
 
   return (
@@ -613,16 +461,18 @@ export function LandingDemoPreviewSample({
         questions={items}
         index={index}
         answers={answers}
-        onAnswer={(id, a) =>
+        onAnswer={(id, a) => {
+          if (!a) delete seconds.current[id];
           setAnswers((prev) => {
             const next = { ...prev };
-            if (a) next[id] = a;
+            if (a) next[id] = { ...a, seconds: seconds.current[id] ?? 0 };
             else delete next[id];
             return next;
-          })
-        }
+          });
+        }}
         onGoTo={setIndex}
         onNext={goNext}
+        onShowResults={hasAnswers ? () => setFinished(true) : undefined}
         onChangeSystems={() => setPicking(true)}
         onBeginPrep={onBeginPrep}
       />
