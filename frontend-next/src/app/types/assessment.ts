@@ -19,6 +19,10 @@ export interface QuestionPaper {
   completedAt?: string | null;
   /** Time left in an open test with a clock; null for every other test. */
   remainingSeconds?: number | null;
+  /** Questions with an answer; sent with the list of tests. */
+  answeredCount?: number;
+  /** Right answers; sent with the list of tests, null while an exam is open. */
+  correctCount?: number | null;
   createdAt: string;
   updatedAt: string;
   user?: {
