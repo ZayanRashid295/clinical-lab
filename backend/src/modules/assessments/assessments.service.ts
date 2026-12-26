@@ -13,7 +13,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
-import { isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
+import { endsOnlyWhenFinished, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
 @Injectable()
 export class AssessmentsService {
@@ -111,8 +111,18 @@ export class AssessmentsService {
 
       const totalPages = Math.ceil(total / limit);
 
+      const counts = await this.countAnswers(questionPapers.map((p) => p.id));
+
       return {
-        data: questionPapers,
+        data: questionPapers.map((paper) => ({
+          ...paper,
+          answeredCount: counts.answered.get(paper.id) ?? 0,
+          // An open exam must not give away how many answers are right so far.
+          correctCount:
+            endsOnlyWhenFinished(paper.type) && !paper.completedAt
+              ? null
+              : counts.correct.get(paper.id) ?? 0,
+        })),
         pagination: {
           page,
           limit,
@@ -124,6 +134,24 @@ export class AssessmentsService {
       console.error("Error fetching question papers:", error);
       throw error;
     }
+  }
+
+  /** Answered and correct questions per test, without loading the questions. */
+  private async countAnswers(questionPaperIds: string[]) {
+    const countWhere = async (where: Prisma.QuestionPaperQuestionWhereInput) => {
+      const rows = await this.prisma.questionPaperQuestion.groupBy({
+        by: ["questionPaperId"],
+        where: { ...where, questionPaperId: { in: questionPaperIds } },
+        _count: { _all: true },
+      });
+      return new Map(rows.map((r) => [r.questionPaperId, r._count._all]));
+    };
+    const [answered, correct] = await Promise.all([
+      // Skipped questions are stored as null or as an empty answer.
+      countWhere({ userAnswer: { gt: "" } }),
+      countWhere({ isCorrect: true }),
+    ]);
+    return { answered, correct };
   }
 
   async getUserQuestionPapers(
