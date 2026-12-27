@@ -1,5 +1,5 @@
 import { pickRandom } from "./pick-random.util";
-import { endsOnlyWhenFinished, isPastDeadline, testDeadline } from "./test-rules.util";
+import { canSwitchTutorMode, endsOnlyWhenFinished, isPastDeadline, testDeadline } from "./test-rules.util";
 
 describe("test rules", () => {
   const createdAt = new Date("2026-01-01T10:00:00Z");
@@ -10,6 +10,23 @@ describe("test rules", () => {
       expect(testDeadline({ type, timeLimit: null, createdAt })).toBeNull();
     }
     expect(testDeadline({ type: "practice", timeLimit: 30, createdAt })).toBeNull();
+  });
+
+  it("switches tutor mode only where it can't reveal or restart anything", () => {
+    const open = { timeLimit: null, completedAt: null };
+    expect(canSwitchTutorMode({ ...open, type: "practice" }, "exam", 0)).toBe(true);
+    expect(canSwitchTutorMode({ ...open, type: "practice" }, "exam", 1)).toBe(false);
+    expect(canSwitchTutorMode({ ...open, type: "exam" }, "practice", 5)).toBe(true);
+    expect(canSwitchTutorMode({ ...open, type: "exam", timeLimit: 30 }, "practice", 0)).toBe(false);
+    expect(canSwitchTutorMode({ ...open, type: "exam", completedAt: createdAt }, "practice", 0)).toBe(false);
+    for (const type of ["timed", "mock"]) {
+      expect(canSwitchTutorMode({ ...open, type }, "practice", 0)).toBe(false);
+      expect(canSwitchTutorMode({ ...open, type }, "exam", 0)).toBe(false);
+    }
+    for (const toType of ["timed", "mock", undefined]) {
+      expect(canSwitchTutorMode({ ...open, type: "practice" }, toType, 0)).toBe(false);
+      expect(canSwitchTutorMode({ ...open, type: "exam" }, toType, 0)).toBe(false);
+    }
   });
 
   it("allows a minute for late answers", () => {

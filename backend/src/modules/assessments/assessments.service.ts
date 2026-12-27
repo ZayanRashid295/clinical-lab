@@ -13,7 +13,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
-import { endsOnlyWhenFinished, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
+import { canSwitchTutorMode, endsOnlyWhenFinished, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
 @Injectable()
 export class AssessmentsService {
@@ -375,8 +375,14 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
-    const data = { ...updateQuestionPaperDto };
-    if (TIMED_TEST_TYPES.includes(questionPaper.type)) {
+    const data: Prisma.QuestionPaperUncheckedUpdateInput = { ...updateQuestionPaperDto };
+    const answeredCount = await this.prisma.questionPaperQuestion.count({
+      where: { questionPaperId: id, userAnswer: { gt: "" } },
+    });
+    if (canSwitchTutorMode(questionPaper, updateQuestionPaperDto.type, answeredCount)) {
+      // A practice test's time limit is only informative; an exam's would start a clock.
+      data.timeLimit = null;
+    } else if (updateQuestionPaperDto.type === "exam" || TIMED_TEST_TYPES.includes(questionPaper.type)) {
       // The rules a test was started with stay as they are.
       delete data.type;
       delete data.timeLimit;

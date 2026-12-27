@@ -18,7 +18,8 @@ export class StudentStatsService {
     ] = await Promise.all([
       this.prisma.question.count({ where: { isActive: true } }),
       this.prisma.questionPaper.findMany({
-        where: { userId },
+        // Deleted tests are only marked inactive; their answers still count below.
+        where: { userId, isActive: true },
         orderBy: { updatedAt: "desc" },
         select: {
           id: true,

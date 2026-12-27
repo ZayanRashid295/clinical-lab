@@ -12,6 +12,21 @@ export function endsOnlyWhenFinished(type: string): boolean {
   return type === "exam" || type === "mock";
 }
 
+/**
+ * Whether tutor mode can be switched on ("practice") or off ("exam") in a test
+ * that already exists. A test with a clock keeps its rules, and tutor mode can't
+ * be switched off once an answer was given, because its explanation was shown.
+ */
+export function canSwitchTutorMode(
+  paper: { type: string; timeLimit: number | null; completedAt: Date | null },
+  toType: string | undefined,
+  answeredCount: number
+): boolean {
+  if (paper.completedAt) return false;
+  if (paper.type === "exam") return toType === "practice" && !paper.timeLimit;
+  return !TIMED_TEST_TYPES.includes(paper.type) && toType === "exam" && answeredCount === 0;
+}
+
 /** Answers sent just before time ran out may arrive a little late. */
 const LATE_ANSWER_GRACE_MS = 60_000;
 
