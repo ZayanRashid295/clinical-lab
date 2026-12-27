@@ -19,6 +19,21 @@ export function hidesAnswers(type?: string): boolean {
   return type === "mock" || type === "exam";
 }
 
+/** Why tutor mode can't be switched in this test, or null if it can. The server checks the same. */
+export function tutorModeLockReason(test: {
+  type?: string;
+  timeLimit?: number | null;
+  completedAt?: string | null;
+  questionCount: number;
+  answeredCount: number;
+}): string | null {
+  if (isTestFinished(test)) return "This test is finished";
+  if (test.type === "mock") return "Mock exams keep their mode";
+  if (test.type === "timed" || (test.type === "exam" && test.timeLimit)) return "Timed tests keep their mode";
+  if (!hidesAnswers(test.type) && test.answeredCount > 0) return "You have already seen answers";
+  return null;
+}
+
 type OpenTest = { type?: string; completedAt?: string | null };
 
 /** Still open, so its answers and results must not be shown yet. */

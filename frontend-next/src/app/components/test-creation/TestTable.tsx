@@ -10,7 +10,8 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { MoreVertical, Play, BarChart3, FileText, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { isTestFinished } from "@/app/utils/test-completion";
+import { isTestFinished, tutorModeLockReason } from "@/app/utils/test-completion";
+import { type ColumnChoice, type OptionalColumn, columnClass } from "./test-table-columns";
 
 interface Test {
   id: string;
@@ -25,15 +26,19 @@ interface Test {
   /** Questions with a saved answer. Optional for older callers. */
   answeredCount?: number;
   type?: string;
+  timeLimit?: number | null;
   /** Set once the student has finished the test. */
   completedAt?: string | null;
 }
 
 interface TestTableProps {
   tests: Test[];
+  columns: ColumnChoice;
   onResume?: (testId: string) => void;
   onViewResults?: (testId: string) => void;
   onViewAnalysis?: (testId: string) => void;
+  onEditMode: (testId: string) => void;
+  onDelete: (testId: string) => void;
 }
 
 const isInProgress = (t: Test) =>
@@ -77,11 +82,22 @@ function TruncatedList({ value }: { value: string }) {
   );
 }
 
-export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: TestTableProps) {
+export function TestTable({
+  tests,
+  columns,
+  onResume,
+  onViewResults,
+  onViewAnalysis,
+  onEditMode,
+  onDelete,
+}: TestTableProps) {
+  const col = (column: OptionalColumn) => columnClass(columns, column);
   const openTest = (t: Test) => (isInProgress(t) ? onResume?.(t.id) : onViewResults?.(t.id));
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
-  const actions = (t: Test, compact = false) => (
+  const actions = (t: Test, compact = false) => {
+    const modeLock = tutorModeLockReason({ ...t, answeredCount: t.answeredCount ?? 0 });
+    return (
     <div className="flex items-center justify-end gap-1" onClick={stop}>
       {!t.completedAt && (
         <Button
@@ -125,18 +141,33 @@ export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: Te
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="border-slate-200/90 bg-white dark:border-white/10 dark:bg-zinc-950">
-          <DropdownMenuItem className="text-gray-900 dark:text-slate-200">Edit Test Mode</DropdownMenuItem>
+          <DropdownMenuItem
+            className="flex-col items-start gap-0 text-gray-900 dark:text-slate-200"
+            disabled={modeLock !== null}
+            onSelect={() => onEditMode(t.id)}
+            data-testid={`menu-edit-mode-${t.id}`}
+          >
+            Edit Test Mode
+            {modeLock && <span className="text-xs">{modeLock}</span>}
+          </DropdownMenuItem>
           <DropdownMenuItem
             className="text-gray-900 dark:text-slate-200"
             onSelect={() => navigator.clipboard?.writeText(t.id)}
           >
             Copy Test ID
           </DropdownMenuItem>
-          <DropdownMenuItem className="text-destructive dark:text-red-400">Delete Test</DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive dark:text-red-400"
+            onSelect={() => onDelete(t.id)}
+            data-testid={`menu-delete-${t.id}`}
+          >
+            Delete Test
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  );
+    );
+  };
 
   const shell =
     "overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md";
@@ -180,12 +211,12 @@ export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: Te
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200/80 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/10 dark:bg-zinc-800 dark:text-slate-400">
-                <th className="px-4 py-3">Score</th>
+                <th className={cn("px-4 py-3", col("score"))}>Score</th>
                 <th className="px-4 py-3">Test</th>
-                <th className="hidden px-4 py-3 lg:table-cell">Q. pool</th>
-                <th className="px-4 py-3">Subjects</th>
-                <th className="hidden px-4 py-3 xl:table-cell">Systems</th>
-                <th className="px-4 py-3 text-right"># Qs</th>
+                <th className={cn("px-4 py-3", col("pool"))}>Q. pool</th>
+                <th className={cn("px-4 py-3", col("subjects"))}>Subjects</th>
+                <th className={cn("px-4 py-3", col("systems"))}>Systems</th>
+                <th className={cn("px-4 py-3 text-right", col("questions"))}># Qs</th>
                 <th className="sticky right-0 bg-slate-50 px-4 py-3 text-right dark:bg-zinc-800">Actions</th>
               </tr>
             </thead>
@@ -197,7 +228,7 @@ export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: Te
                   className="group cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-white/5 dark:hover:bg-zinc-800"
                   data-testid={`row-test-${t.id}`}
                 >
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className={cn("whitespace-nowrap px-4 py-3", col("score"))}>
                     <ScoreBadge test={t} />
                   </td>
                   <td className="px-4 py-3">
@@ -208,17 +239,20 @@ export function TestTable({ tests, onResume, onViewResults, onViewAnalysis }: Te
                       {t.date} · {t.mode}
                     </p>
                   </td>
-                  <td className="hidden whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300 lg:table-cell">{t.pool}</td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                  <td className={cn("whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300", col("pool"))}>{t.pool}</td>
+                  <td className={cn("px-4 py-3 text-slate-700 dark:text-slate-300", col("subjects"))}>
                     <TruncatedList value={t.subjects} />
-                    <span className="block max-w-[16rem] truncate text-xs text-slate-500 dark:text-slate-400 xl:hidden" title={t.systems}>
-                      {t.systems}
-                    </span>
+                    {/* Stands in for the Systems column where that is left out for lack of space. */}
+                    {columns.systems === undefined && (
+                      <span className="block max-w-[16rem] truncate text-xs text-slate-500 dark:text-slate-400 xl:hidden" title={t.systems}>
+                        {t.systems}
+                      </span>
+                    )}
                   </td>
-                  <td className="hidden px-4 py-3 text-slate-700 dark:text-slate-300 xl:table-cell">
+                  <td className={cn("px-4 py-3 text-slate-700 dark:text-slate-300", col("systems"))}>
                     <TruncatedList value={t.systems} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">{t.questionCount}</td>
+                  <td className={cn("px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300", col("questions"))}>{t.questionCount}</td>
                   <td className="sticky right-0 bg-white px-2 py-2 group-hover:bg-slate-50 dark:bg-zinc-900 dark:group-hover:bg-zinc-800">
                     {actions(t)}
                   </td>

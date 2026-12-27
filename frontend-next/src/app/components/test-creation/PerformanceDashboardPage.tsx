@@ -154,6 +154,7 @@ export default function PerformanceDashboardPage() {
 
       const questionPapers = await questionPapersService.getAllQuestionPapers({
         userId: user.id,
+        status: "ACTIVE",
       });
 
       const summaries = questionPapers.map((paper): TestSummary => {

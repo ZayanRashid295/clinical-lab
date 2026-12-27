@@ -13,7 +13,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { Search, SlidersHorizontal } from "lucide-react";
+import { DeleteTestDialog, EditTestModeDialog } from "./PreviousTestDialogs";
+import {
+  type ColumnChoice,
+  OPTIONAL_COLUMNS,
+  isColumnShown,
+  loadColumnChoice,
+  saveColumnChoice,
+} from "./test-table-columns";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
@@ -35,11 +49,18 @@ interface TestData {
   questionCount: number;
   answeredCount: number;
   type?: string;
+  timeLimit?: number | null;
   completedAt?: string | null;
 }
 
 const questionPapersService = new QuestionPapersService();
 const questionsService = new QuestionPaperQuestionsService();
+
+function modeLabel(type?: string, timeLimit?: number | null): string {
+  if (type === "mock") return "Mock exam";
+  if (type === "exam") return timeLimit ? "Timed" : "Untimed";
+  return type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
+}
 
 /** Score, progress and subjects of one test, worked out from its questions. */
 async function loadTestDetails(paper: any): Promise<TestData> {
@@ -98,13 +119,6 @@ async function loadTestDetails(paper: any): Promise<TestData> {
     if (h.system !== "—") systemsSet.add(h.system);
   });
 
-  const mode =
-    paper.type === "mock"
-      ? "Mock exam"
-      : paper.type === "exam"
-        ? paper.timeLimit ? "Timed" : "Untimed"
-        : paper.type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
-
   // The pool chosen on Create Test is not saved with the test.
   const pool = "Custom";
 
@@ -113,13 +127,14 @@ async function loadTestDetails(paper: any): Promise<TestData> {
     score,
     name: paper.name,
     date: new Date(paper.createdAt).toLocaleDateString(),
-    mode,
+    mode: modeLabel(paper.type, paper.timeLimit),
     pool,
     subjects: Array.from(subjectsSet).join(", ") || "Multiple",
     systems: Array.from(systemsSet).join(", ") || "Multiple",
     questionCount: totalQuestions,
     answeredCount,
     type: paper.type,
+    timeLimit: paper.timeLimit,
     completedAt: paper.completedAt,
   };
 }
@@ -132,7 +147,11 @@ export default function PreviousTestsPage() {
   const [papers, setPapers] = useState<any[]>([]);
   const [details, setDetails] = useState<Record<string, TestData>>({});
   const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
+  const [columns, setColumns] = useState<ColumnChoice>({});
+  const [openDialog, setOpenDialog] = useState<{ kind: "mode" | "delete"; testId: string } | null>(null);
+
+  useEffect(() => setColumns(loadColumnChoice()), []);
 
   useEffect(() => {
     const fetchPapers = async () => {
@@ -142,7 +161,7 @@ export default function PreviousTestsPage() {
           setLoadFailed(true);
           return;
         }
-        setPapers(await questionPapersService.getAllQuestionPapers({ userId: user.id }));
+        setPapers(await questionPapersService.getAllQuestionPapers({ userId: user.id, status: "ACTIVE" }));
       } catch (error) {
         console.error("Failed to fetch tests:", error);
         setLoadFailed(true);
@@ -160,6 +179,8 @@ export default function PreviousTestsPage() {
   }, [papers, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / pageSize));
+  // Deleting the only test on the last page leaves that page empty.
+  const page = Math.min(requestedPage, totalPages);
   const firstIndex = (page - 1) * pageSize;
   const visiblePapers = useMemo(
     () => filteredPapers.slice(firstIndex, firstIndex + pageSize),
@@ -189,7 +210,8 @@ export default function PreviousTestsPage() {
   }, [visiblePapers, details, loadFailed]);
 
   const visibleTests = visiblePapers.map((paper) => details[paper.id]).filter(Boolean);
-  const detailsReady = visibleTests.length === visiblePapers.length;
+  // Rows that are already loaded stay on screen while another one moves up after a delete.
+  const detailsReady = visibleTests.length > 0 || visiblePapers.length === 0;
 
   if (isLoading) {
     return (
@@ -223,6 +245,30 @@ export default function PreviousTestsPage() {
   const handleViewAnalysis = (id: string) => {
     router.push(`/test-analysis/${id}`);
   };
+
+  const handleColumnChange = (choice: ColumnChoice) => {
+    const next = { ...columns, ...choice };
+    setColumns(next);
+    saveColumnChoice(next);
+  };
+
+  const handleSaveMode = async (id: string, tutor: boolean) => {
+    const type = tutor ? "practice" : "exam";
+    const saved = (await questionPapersService.updateQuestionPaper(id, { type })) as { type?: string };
+    // The server keeps the old mode when it can't be changed any more.
+    if (saved.type !== type) throw new Error("The mode of this test can no longer be changed");
+    const change = { type, timeLimit: null };
+    setPapers((prev) => prev.map((paper) => (paper.id === id ? { ...paper, ...change } : paper)));
+    setDetails((prev) => ({ ...prev, [id]: { ...prev[id], ...change, mode: modeLabel(type) } }));
+  };
+
+  const handleDelete = async (id: string) => {
+    await questionPapersService.delete(id);
+    setPapers((prev) => prev.filter((paper) => paper.id !== id));
+  };
+
+  const dialogTest = openDialog && details[openDialog.testId];
+  const closeDialog = () => setOpenDialog(null);
 
   return (
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")} data-testid="page-previous-tests">
@@ -267,14 +313,34 @@ export default function PreviousTestsPage() {
               <SelectItem value="50" className="dark:text-slate-100">50 per page</SelectItem>
             </SelectContent>
           </Select>
-          <Button
-            variant="outline"
-            className="border-slate-200/90 text-gray-900 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
-            data-testid="button-columns"
-          >
-            <SlidersHorizontal className="mr-2 h-4 w-4" />
-            Columns
-          </Button>
+          {/* Phones show a card per test, without columns. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="hidden border-slate-200/90 text-gray-900 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10 md:inline-flex"
+                data-testid="button-columns"
+              >
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
+                Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="border-slate-200/90 bg-white dark:border-white/10 dark:bg-zinc-950">
+              {OPTIONAL_COLUMNS.map(({ key, label }) => (
+                <DropdownMenuCheckboxItem
+                  key={key}
+                  className="text-gray-900 dark:text-slate-200"
+                  checked={isColumnShown(columns, key)}
+                  onCheckedChange={(checked) => handleColumnChange({ [key]: checked === true })}
+                  // Keep the menu open so several columns can be changed at once.
+                  onSelect={(e) => e.preventDefault()}
+                  data-testid={`column-${key}`}
+                >
+                  {label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -291,9 +357,12 @@ export default function PreviousTestsPage() {
       ) : detailsReady ? (
         <TestTable
           tests={visibleTests}
+          columns={columns}
           onResume={handleResume}
           onViewResults={handleViewResults}
           onViewAnalysis={handleViewAnalysis}
+          onEditMode={(testId) => setOpenDialog({ kind: "mode", testId })}
+          onDelete={(testId) => setOpenDialog({ kind: "delete", testId })}
         />
       ) : (
         <Skeleton className="h-64 w-full bg-muted dark:bg-white/10" />
@@ -332,6 +401,17 @@ export default function PreviousTestsPage() {
             </Button>
           </div>
         </div>
+      )}
+
+      {dialogTest && openDialog.kind === "mode" && (
+        <EditTestModeDialog
+          test={dialogTest}
+          onClose={closeDialog}
+          onConfirm={(tutor) => handleSaveMode(dialogTest.id, tutor)}
+        />
+      )}
+      {dialogTest && openDialog.kind === "delete" && (
+        <DeleteTestDialog test={dialogTest} onClose={closeDialog} onConfirm={() => handleDelete(dialogTest.id)} />
       )}
     </div>
   );
