@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import {
   Card,
@@ -10,7 +10,6 @@ import {
 } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
-import { Progress } from "@/shared/ui/progress";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,14 +21,13 @@ import {
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
 import {
+  BarChart3,
   ClipboardList,
   Timer,
   Play,
   History,
   Loader2,
   ListChecks,
-  CheckCircle2,
-  Clock,
 } from "lucide-react";
 import {
   mockExamsService,
@@ -38,7 +36,9 @@ import {
 } from "@/app/services/launch";
 import { useToast } from "@/shared/ui/use-toast";
 import { toastApiError } from "@/app/services/base/api-http-error";
+import { scoreBar, scoreTone } from "@/app/utils/score-level";
 import { openTestUrl } from "@/app/utils/test-completion";
+import { dateTime } from "@/app/utils/test-labels";
 import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
@@ -64,6 +64,13 @@ function formatMinutes(minutes: number): string {
 
 const questionCount = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
 
+/** The server scores an exam a minute after its time ran out; by then its result is ready. */
+const SCORED_AFTER_MS = 65_000;
+const RETRY_MS = 15_000;
+
+const questionsOf = (e: MockExam) => e.actualQuestions ?? e.totalQuestions;
+const minutesOf = (e: MockExam) => e.actualMinutes ?? e.durationMinutes;
+
 /** Time ran out before the student answered anything. */
 const isUnanswered = (a: MockExamAttempt) => a.status === "COMPLETED" && a.answeredQuestions === 0;
 
@@ -74,18 +81,26 @@ export default function MockExamsPage() {
     STUDY_FEATURE_KEYS.createTest,
     "Mock Exams"
   );
-  const [tab, setTab] = useState<"available" | "history">("available");
+  const tab = router.query.tab === "history" ? "history" : "available";
+  const setTab = (next: "available" | "history") =>
+    void router.replace(next === "history" ? "/mock-exams?tab=history" : "/mock-exams", undefined, { shallow: true });
   const [exams, setExams] = useState<MockExam[]>([]);
   const [attempts, setAttempts] = useState<MockExamAttempt[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
   const [toStart, setToStart] = useState<MockExam | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const openAttempt = attempts.find((a) => a.status === "IN_PROGRESS" && a.questionPaperId);
+  const endsAt = openAttempt?.endsAt ? new Date(openAttempt.endsAt).getTime() : null;
+  const timeUp = endsAt !== null && now >= endsAt;
 
-  const load = async () => {
-    setLoading(true);
-    setLoadFailed(false);
+  /** `quiet` refreshes what is on screen, and keeps it if that fails. */
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setLoadFailed(false);
+    }
     try {
       const [e, a] = await Promise.all([
         mockExamsService.list(),
@@ -94,17 +109,50 @@ export default function MockExamsPage() {
       setExams(Array.isArray(e) ? e : []);
       setAttempts(Array.isArray(a) ? a : []);
     } catch {
+      if (quiet) return;
       setExams([]);
       setAttempts([]);
       setLoadFailed(true);
     } finally {
+      setNow(Date.now());
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load();
+  }, [load]);
+
+  // While an exam is open: say when its time is up, and then fetch its result.
+  useEffect(() => {
+    if (endsAt === null) return;
+    const wait = endsAt - now;
+    const timer =
+      wait > 0
+        ? setTimeout(() => setNow(Date.now()), wait)
+        : setTimeout(() => void load(true), Math.max(wait + SCORED_AFTER_MS, RETRY_MS));
+    // Timers stand still while the computer sleeps.
+    const onVisible = () => {
+      if (!document.hidden) void load(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [endsAt, now, load]);
+
+  /** Best score and number of tries per exam, without the ones nobody answered. */
+  const results = useMemo(() => {
+    const byExam = new Map<string, { best: number; tries: number }>();
+    for (const a of attempts) {
+      if (a.status !== "COMPLETED" || isUnanswered(a)) continue;
+      const score = Math.round(a.scorePercent);
+      const seen = byExam.get(a.mockExamId);
+      byExam.set(a.mockExamId, { best: Math.max(score, seen?.best ?? 0), tries: (seen?.tries ?? 0) + 1 });
+    }
+    return byExam;
+  }, [attempts]);
 
   const resume = (attempt: MockExamAttempt) =>
     void router.push(openTestUrl(attempt.questionPaperId!, "mock"));
@@ -189,19 +237,25 @@ export default function MockExamsPage() {
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[color:var(--app-text)]">
-                  You have an exam in progress: {openAttempt.mockExam?.title ?? "Mock exam"}
+                  {timeUp ? "Time is up: " : "You have an exam in progress: "}
+                  {openAttempt.mockExam?.title ?? "Mock exam"}
                 </p>
                 <p className="mt-0.5 text-sm text-[color:var(--app-muted)]">
-                  {openAttempt.endsAt
-                    ? `The clock is running until ${new Date(openAttempt.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. `
-                    : ""}
-                  Finish it before you start another one.
+                  {timeUp
+                    ? "Your saved answers are being scored. The result shows in My history in about a minute."
+                    : `${
+                        endsAt
+                          ? `The clock is running until ${new Date(endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. `
+                          : ""
+                      }Finish it before you start another one.`}
                 </p>
               </div>
-              <Button size="sm" className="gap-2" onClick={() => resume(openAttempt)}>
-                <Play className="h-4 w-4" aria-hidden />
-                Resume exam
-              </Button>
+              {!timeUp && (
+                <Button size="sm" className="gap-2" onClick={() => resume(openAttempt)}>
+                  <Play className="h-4 w-4" aria-hidden />
+                  Resume exam
+                </Button>
+              )}
             </div>
           )}
           {exams.length === 0 ? (
@@ -215,7 +269,11 @@ export default function MockExamsPage() {
               </CardContent>
             </Card>
           ) : (
-            exams.map((e) => (
+            exams.map((e) => {
+              const isOpen = openAttempt?.mockExamId === e.id;
+              const past = results.get(e.id);
+              const isEmpty = questionsOf(e) === 0;
+              return (
               <Card
                 key={e.id}
                 className={cn(
@@ -247,20 +305,30 @@ export default function MockExamsPage() {
                   <div className="flex items-center gap-4 text-sm text-[color:var(--app-muted)]">
                     <span className="inline-flex items-center gap-1.5">
                       <ListChecks className="h-4 w-4" aria-hidden />
-                      {questionCount(e.totalQuestions)}
+                      {questionCount(questionsOf(e))}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Timer className="h-4 w-4" aria-hidden />
-                      {formatMinutes(e.durationMinutes)}
+                      {formatMinutes(minutesOf(e))}
                     </span>
                   </div>
+                  {questionsOf(e) < e.totalQuestions && (
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                      {isEmpty
+                        ? "No questions have been added for this exam yet."
+                        : `Shorter for now: ${questionsOf(e)} of ${e.totalQuestions} planned questions are ready.`}
+                    </p>
+                  )}
+                  {past && (
+                    <p className="text-sm text-[color:var(--app-muted)]">
+                      Best score{" "}
+                      <span className={cn("font-semibold tabular-nums", scoreTone(past.best))}>{past.best}%</span>
+                      {` · taken ${past.tries === 1 ? "once" : `${past.tries} times`}`}
+                    </p>
+                  )}
                   <Button
-                    onClick={() =>
-                      openAttempt?.mockExamId === e.id ? resume(openAttempt) : askToStart(e)
-                    }
-                    disabled={
-                      starting !== null || (!!openAttempt && openAttempt.mockExamId !== e.id)
-                    }
+                    onClick={() => (isOpen ? resume(openAttempt!) : askToStart(e))}
+                    disabled={starting !== null || isEmpty || (!!openAttempt && (!isOpen || timeUp))}
                     variant="outline"
                     className="w-full gap-2"
                   >
@@ -269,11 +337,12 @@ export default function MockExamsPage() {
                     ) : (
                       <Play className="h-4 w-4" />
                     )}
-                    {openAttempt?.mockExamId === e.id ? "Resume exam" : "Start exam"}
+                    {isOpen ? "Resume exam" : past ? "Take it again" : "Start exam"}
                   </Button>
                 </CardContent>
               </Card>
-            ))
+              );
+            })
           )}
         </div>
       ) : (
@@ -295,31 +364,34 @@ export default function MockExamsPage() {
                       {a.mockExam?.title ?? "Mock exam"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(a.startedAt).toLocaleString()}
+                      {a.completedAt ? `Finished ${dateTime(a.completedAt)}` : `Started ${dateTime(a.startedAt)}`}
                     </p>
                     {a.status === "COMPLETED" && (
-                      <Progress value={a.scorePercent} className="h-1.5 mt-2 max-w-md" />
+                      <div className="mt-2 h-1.5 max-w-md overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                        <div
+                          className={cn("h-full rounded-full", scoreBar(a.scorePercent))}
+                          style={{ width: `${a.scorePercent}%` }}
+                        />
+                      </div>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-sm">
                     {a.status === "COMPLETED" && (<>
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">Score</p>
-                      <p className="font-bold text-lg">
+                      <p className={cn("text-lg font-semibold tabular-nums", scoreTone(a.scorePercent))}>
                         {a.scorePercent.toFixed(0)}%
                       </p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">Correct</p>
-                      <p className="font-bold text-lg flex items-center gap-1">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <p className="text-lg font-semibold tabular-nums">
                         {a.correctAnswers}/{a.totalQuestions}
                       </p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">Time</p>
-                      <p className="font-bold text-lg flex items-center gap-1">
-                        <Clock className="h-4 w-4 text-rose-600" />
+                      <p className="text-lg font-semibold tabular-nums">
                         {a.timeSpentSeconds < 60
                           ? `${a.timeSpentSeconds}s`
                           : formatMinutes(Math.floor(a.timeSpentSeconds / 60))}
@@ -335,23 +407,35 @@ export default function MockExamsPage() {
                             : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
                       }
                     >
-                      {isUnanswered(a) ? "Not answered" : titleCase(a.status.replace("_", " "))}
+                      {isUnanswered(a) ? "Not answered" : a.id === openAttempt?.id && timeUp ? "Being scored" : titleCase(a.status.replace("_", " "))}
                     </Badge>
-                    {a.questionPaperId && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          void router.push(
-                            a.status === "IN_PROGRESS"
-                              ? openTestUrl(a.questionPaperId!, "mock")
-                              : `/test-results/${a.questionPaperId}`
-                          )
-                        }
-                      >
-                        {a.status === "IN_PROGRESS" ? "Resume" : "Results"}
-                      </Button>
-                    )}
+                    <div className="flex w-full gap-2 sm:w-auto">
+                      {a.questionPaperId && !(a.id === openAttempt?.id && timeUp) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            void router.push(
+                              a.status === "IN_PROGRESS"
+                                ? openTestUrl(a.questionPaperId!, "mock")
+                                : `/test-results/${a.questionPaperId}`
+                            )
+                          }
+                        >
+                          {a.status === "IN_PROGRESS" ? "Resume" : "Results"}
+                        </Button>
+                      )}
+                      {a.questionPaperId && a.status === "COMPLETED" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void router.push(`/test-analysis/${a.questionPaperId}`)}
+                        >
+                          <BarChart3 className="mr-1.5 h-4 w-4" aria-hidden />
+                          Analysis
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -365,7 +449,7 @@ export default function MockExamsPage() {
             <AlertDialogTitle>Start {toStart?.title}?</AlertDialogTitle>
             <AlertDialogDescription>
               {toStart &&
-                `${questionCount(toStart.totalQuestions)} in ${formatMinutes(toStart.durationMinutes)}. The clock starts right away and can't be paused.`}
+                `${questionCount(questionsOf(toStart))} in ${formatMinutes(minutesOf(toStart))}. The clock starts right away and can't be paused.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

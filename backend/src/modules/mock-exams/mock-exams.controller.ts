@@ -34,11 +34,14 @@ export class MockExamsController {
     @Request() req,
     @Query("includeUnpublished") includeUnpublished?: string
   ) {
-    const roles: string[] = req.user?.roles ?? [];
-    const isAdmin = roles.includes("ADMIN") || roles.includes("SUPERADMIN");
     return this.service.list({
-      onlyPublished: !(isAdmin && includeUnpublished === "true"),
+      onlyPublished: !(MockExamsController.isStaff(req) && includeUnpublished === "true"),
     });
+  }
+
+  private static isStaff(req: any): boolean {
+    const roles: string[] = req.user?.roles ?? [];
+    return roles.includes("ADMIN") || roles.includes("SUPERADMIN");
   }
 
   @Get("my-attempts")
@@ -49,8 +52,8 @@ export class MockExamsController {
 
   @Get(":id")
   @ApiOperation({ summary: "Get a mock exam definition" })
-  get(@Param("id") id: string) {
-    return this.service.findOne(id);
+  get(@Request() req, @Param("id") id: string) {
+    return this.service.findOne(id, { onlyPublished: !MockExamsController.isStaff(req) });
   }
 
   @Post()

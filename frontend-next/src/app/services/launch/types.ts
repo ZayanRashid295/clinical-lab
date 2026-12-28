@@ -186,6 +186,9 @@ export interface MockExam {
   description?: string | null;
   totalQuestions: number;
   durationMinutes: number;
+  /** What a student gets now; fewer than planned while questions are missing. */
+  actualQuestions?: number;
+  actualMinutes?: number;
   difficulty: string;
   productId?: string | null;
   systemIds?: string[] | null;

@@ -35,6 +35,7 @@ export function getNotificationRoute(n: AppNotification): string | null {
     case "QUESTION_REPORT_CREATED":
       return "/my-reports";
     case "MOCK_EXAM_RESULT":
+      return "/mock-exams?tab=history";
     case "MOCK_EXAM_PUBLISHED":
       return "/mock-exams";
     case "GOAL_COMPLETED":

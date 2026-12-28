@@ -302,7 +302,7 @@ export default function TestAnalysisPage() {
         <div className="min-w-0">
           <button
             type="button"
-            onClick={() => router.push(isMock ? "/mock-exams" : "/previous-tests")}
+            onClick={() => router.push(isMock ? "/mock-exams?tab=history" : "/previous-tests")}
             className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             <ChevronLeft className="h-4 w-4" /> {isMock ? "Mock Exams" : "Previous Tests"}

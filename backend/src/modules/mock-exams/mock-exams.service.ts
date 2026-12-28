@@ -4,9 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { MockExam, Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { buildSelectionWhere, inCategory } from "../../common/utils/question-selection.util";
+import { mockExamSize } from "../../common/utils/mock-exam-size.util";
 import { isOpenExam, testDeadline } from "../../common/utils/test-rules.util";
 import { NotificationsService } from "../notifications/notifications.service";
 import { AssessmentsService } from "../assessments/assessments.service";
@@ -56,15 +57,36 @@ export class MockExamsService {
   }
 
   async list(opts: { onlyPublished?: boolean } = {}) {
-    return this.prisma.mockExam.findMany({
+    const exams = await this.prisma.mockExam.findMany({
       where: opts.onlyPublished ? { isPublished: true } : {},
       orderBy: { createdAt: "desc" },
     });
+    return Promise.all(
+      exams.map(async (exam) => {
+        const available = await this.prisma.question.count({ where: await this.questionsWhere(exam) });
+        const { questions, minutes } = mockExamSize(exam, available);
+        return { ...exam, actualQuestions: questions, actualMinutes: minutes };
+      })
+    );
   }
 
-  async findOne(id: string) {
+  /** The questions an exam can draw from. */
+  private async questionsWhere(exam: MockExam): Promise<Prisma.QuestionWhereInput> {
+    return {
+      isActive: true,
+      AND: [
+        await buildSelectionWhere(this.prisma, {
+          systemIds: (exam.systemIds as string[] | null) ?? [],
+          topicIds: (exam.topicIds as string[] | null) ?? [],
+        }),
+        exam.categoryId ? inCategory(exam.categoryId) : {},
+      ],
+    };
+  }
+
+  async findOne(id: string, opts: { onlyPublished?: boolean } = {}) {
     const exam = await this.prisma.mockExam.findUnique({ where: { id } });
-    if (!exam) throw new NotFoundException("Mock exam not found");
+    if (!exam || (opts.onlyPublished && !exam.isPublished)) throw new NotFoundException("Mock exam not found");
     return exam;
   }
 
@@ -119,16 +141,7 @@ export class MockExamsService {
 
     // Pull a random pool of questions matching configured filters
     const candidates = await this.prisma.question.findMany({
-      where: {
-        isActive: true,
-        AND: [
-          await buildSelectionWhere(this.prisma, {
-            systemIds: (exam.systemIds as string[] | null) ?? [],
-            topicIds: (exam.topicIds as string[] | null) ?? [],
-          }),
-          exam.categoryId ? inCategory(exam.categoryId) : {},
-        ],
-      },
+      where: await this.questionsWhere(exam),
       select: { id: true },
     });
 
@@ -138,11 +151,12 @@ export class MockExamsService {
       );
     }
 
+    const size = mockExamSize(exam, candidates.length);
     const shuffled = candidates
       .map((q) => ({ q, k: Math.random() }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.q)
-      .slice(0, exam.totalQuestions);
+      .slice(0, size.questions);
 
     return this.prisma.$transaction(async (tx) => {
       // Two starts at the same moment wait for each other here.
@@ -162,7 +176,7 @@ export class MockExamsService {
           description: exam.description ?? `Mock exam: ${exam.title}`,
           type: "mock",
           totalQuestions: shuffled.length,
-          timeLimit: exam.durationMinutes,
+          timeLimit: size.minutes,
         },
       });
       await tx.questionPaperQuestion.createMany({
