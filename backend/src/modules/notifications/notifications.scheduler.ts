@@ -6,13 +6,14 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { assignmentDueNotification } from "../faculty/faculty-notifications.util";
+import { studyDay, studyDayStart } from "../achievements/streak.util";
 import { NotificationsService } from "./notifications.service";
 
 /**
  * Single source of truth for all scheduled / time-based notifications.
  *
  * Currently handles:
- *  - STREAK_RISK           18:00 daily: any user with a streak > 0 who has
+ *  - STREAK_RISK           18:00 daily (Pakistan): any user with a streak > 0 who has
  *                          no activity recorded today.
  *  - SUBSCRIPTION_EXPIRING daily: any active subscription expiring in 7/3/1
  *                          days (one notification each).
@@ -39,13 +40,13 @@ export class NotificationsScheduler {
   // ────────────────────────── jobs ──────────────────────────
 
   /**
-   * STREAK_RISK — daily at 18:00. Any user whose streak is still alive (last
+   * STREAK_RISK — daily at 18:00 in Pakistan. Any user whose streak is still alive (last
    * active yesterday) and who hasn't recorded any activity today gets a nudge. We check both the
    * `UserStreak` table and the absence of any AchievementActivity row today.
    */
-  @Cron("0 18 * * *", { name: "streak:risk" })
+  @Cron("0 18 * * *", { name: "streak:risk", timeZone: "Asia/Karachi" })
   async runStreakRisk(): Promise<void> {
-    const today = this.startOfDay();
+    const today = studyDay();
     const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 
     // Only streaks that are still alive: last active yesterday, nothing yet
@@ -68,7 +69,7 @@ export class NotificationsScheduler {
         where: {
           userId: s.userId,
           type: "STREAK_RISK",
-          createdAt: { gte: today },
+          createdAt: { gte: studyDayStart() },
         },
         select: { id: true },
       });
@@ -80,7 +81,7 @@ export class NotificationsScheduler {
         title: `Don't break your ${s.currentStreak}-day streak!`,
         message:
           "You haven't studied today. Just one question keeps your streak alive.",
-        data: { route: "/study", currentStreak: s.currentStreak },
+        data: { route: "/test-creation/study-create", currentStreak: s.currentStreak },
       });
       sent++;
     }

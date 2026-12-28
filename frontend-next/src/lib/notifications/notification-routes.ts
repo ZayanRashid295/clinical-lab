@@ -1,7 +1,15 @@
 import type { AppNotification } from "@/app/services/launch";
 
+/** Where students start studying; older notifications name "/study", which has no page. */
+const STUDY_ROUTE = "/test-creation/study-create";
+
 /** Resolve in-app navigation target for a notification click. */
 export function getNotificationRoute(n: AppNotification): string | null {
+  const route = findRoute(n);
+  return route === "/study" ? STUDY_ROUTE : route;
+}
+
+function findRoute(n: AppNotification): string | null {
   const data: Record<string, unknown> = (n.data as Record<string, unknown>) ?? {};
   if (typeof data.route === "string" && data.route.startsWith("/")) {
     if (n.type === "FACULTY_MESSAGE" && typeof data.facultyUserId === "string") {

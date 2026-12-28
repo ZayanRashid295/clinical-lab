@@ -4,12 +4,15 @@ import { TIMED_TEST_TYPES, endsOnlyWhenFinished } from "../../common/utils/test-
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
-import { streakToday } from "./streak.util";
+import { daysSinceActive, streakToday, studyDay } from "./streak.util";
 import { levelFor, onLeaderboard, POINTS_PER_LEVEL } from "./leaderboard.util";
 import {
   CreateAchievementDto,
   UpdateAchievementDto,
 } from "./dto/achievement.dto";
+
+/** Most seconds one question adds to the study time; after that the student walked away. */
+const MAX_SECONDS_PER_QUESTION = 600;
 
 @Injectable()
 export class AchievementsService {
@@ -153,6 +156,7 @@ export class AchievementsService {
         current: currentStreak,
         longest: streak.longestStreak,
         lastActiveDate: streak.lastActiveDate,
+        studiedToday: daysSinceActive(streak.lastActiveDate) === 0,
       },
       counts: {
         unlocked: unlockedCount,
@@ -208,8 +212,7 @@ export class AchievementsService {
 
     const latest = await this.getLatestActivityDate(userId);
     if (!latest) return;
-    const latestDay = new Date(latest);
-    latestDay.setHours(0, 0, 0, 0);
+    const latestDay = studyDay(latest);
     await this.prisma.userStreak.updateMany({
       where: { userId, lastActiveDate: null },
       data: { currentStreak: 1, longestStreak: 1, lastActiveDate: latestDay },
@@ -452,22 +455,14 @@ export class AchievementsService {
       }
       case "STUDY_MINUTES": {
         // Mock exams are included: their questions are saved like those of any other test.
-        const [sessionAgg, qpqAgg] = await Promise.all([
+        const [sessionAgg, testSeconds] = await Promise.all([
           this.prisma.studySession.aggregate({
             where: { userId },
             _sum: { durationSeconds: true },
           }),
-          this.prisma.questionPaperQuestion.aggregate({
-            where: {
-              questionPaper: { userId },
-              timeSpent: { not: null },
-            },
-            _sum: { timeSpent: true },
-          }),
+          this.secondsInTests(userId),
         ]);
-        const sec =
-          (sessionAgg._sum.durationSeconds ?? 0) +
-          (qpqAgg._sum.timeSpent ?? 0);
+        const sec = (sessionAgg._sum.durationSeconds ?? 0) + testSeconds;
         return Math.floor(sec / 60);
       }
       case "DISCUSSION_POSTS": {
@@ -504,6 +499,25 @@ export class AchievementsService {
       default:
         return 0;
     }
+  }
+
+  /**
+   * Seconds spent on questions. The browser reports them, so a question counts for a limited
+   * time and a test for no longer than it was open.
+   */
+  private async secondsInTests(userId: string): Promise<number> {
+    const now = new Date();
+    const rows = await this.prisma.$queryRaw<{ seconds: unknown }[]>`
+      SELECT SUM(LEAST(t.spent, GREATEST(0, TIMESTAMPDIFF(SECOND, t.createdAt, t.endedAt)))) AS seconds
+      FROM (
+        SELECT p.createdAt, COALESCE(p.completedAt, ${now}) AS endedAt,
+               SUM(GREATEST(0, LEAST(q.timeSpent, ${MAX_SECONDS_PER_QUESTION}))) AS spent
+        FROM question_papers p
+        JOIN question_paper_questions q ON q.questionPaperId = p.id
+        WHERE p.userId = ${userId} AND q.timeSpent IS NOT NULL
+        GROUP BY p.id, p.createdAt, p.completedAt
+      ) t`;
+    return Number(rows[0]?.seconds ?? 0);
   }
 
   /** Finished mock exams with at least one answer; leaving an exam until time runs out isn't enough. */
@@ -547,8 +561,7 @@ export class AchievementsService {
   }
 
   private async touchStreak(userId: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = studyDay();
 
     const existing = await this.prisma.userStreak.findUnique({
       where: { userId },
@@ -562,14 +575,7 @@ export class AchievementsService {
       await this.refreshStreakAchievements(userId);
       return;
     }
-    const last = existing.lastActiveDate
-      ? new Date(existing.lastActiveDate)
-      : null;
-    if (last) last.setHours(0, 0, 0, 0);
-
-    const diffDays = last
-      ? Math.round((today.getTime() - last.getTime()) / 86400000)
-      : null;
+    const diffDays = daysSinceActive(existing.lastActiveDate);
 
     if (diffDays === 0) return;
 

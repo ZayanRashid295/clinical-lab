@@ -19,6 +19,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
+import { plausibleSeconds } from "../../common/utils/study-time.util";
 import { questionPreview } from "../../common/utils/question-preview.util";
 import { hideOpenExamRows } from "../../common/utils/hide-answers.util";
 import { canSwitchTutorMode, endsOnlyWhenFinished, hidesScore, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
@@ -577,7 +578,10 @@ export class AssessmentsService {
           data: {
             userAnswer: answer.userAnswer,
             isCorrect: checkAnswer(answer.userAnswer, questionPaperQuestion.question.choices),
-            timeSpent: answer.timeSpent,
+            timeSpent:
+              answer.timeSpent == null
+                ? undefined
+                : plausibleSeconds(answer.timeSpent, questionPaper.createdAt),
             markedForReview: answer.markedForReview ?? false,
           },
         });
@@ -1246,8 +1250,11 @@ export class AssessmentsService {
     if (updateData.userAnswer !== undefined) {
       updateData.isCorrect = checkAnswer(updateData.userAnswer, questionPaperQuestion.question.choices);
     }
-    // A finished test keeps its answers and score; marking for review still works.
     const paper = questionPaperQuestion.questionPaper;
+    if (updateData.timeSpent != null) {
+      updateData.timeSpent = plausibleSeconds(updateData.timeSpent, paper.createdAt);
+    }
+    // A finished test keeps its answers and score; marking for review still works.
     if (paper.completedAt || isPastDeadline(testDeadline(paper))) {
       delete updateData.userAnswer;
       delete updateData.isCorrect;

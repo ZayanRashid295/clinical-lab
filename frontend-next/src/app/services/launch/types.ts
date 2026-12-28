@@ -69,6 +69,8 @@ export interface AchievementsOverview {
     current: number;
     longest: number;
     lastActiveDate: string | null;
+    /** Whether today already counts for the streak. */
+    studiedToday?: boolean;
   };
   counts: { unlocked: number; total: number };
   /** Place on the leaderboard, also when it is below the rows shown. */

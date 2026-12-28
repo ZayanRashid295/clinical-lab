@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 import {
@@ -23,7 +24,6 @@ import {
   Lock,
   CheckCircle2,
   Crown,
-  Radio,
   Target,
   Medal,
   BookOpen,
@@ -32,6 +32,7 @@ import {
   GraduationCap,
   Flag,
   Clock,
+  ArrowRight,
 } from "lucide-react";
 import {
   achievementsService,
@@ -78,6 +79,9 @@ const BADGE_FILTERS: { value: BadgeFilter; label: string }[] = [
 /** Places shown on a phone before "Show all". */
 const PHONE_PLACES = 5;
 
+/** Badges shown on a phone before "Show all". */
+const PHONE_BADGES = 6;
+
 function formatUnlockDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -89,28 +93,42 @@ function formatUnlockDate(iso: string | null | undefined): string {
   });
 }
 
-const METRIC_LABEL: Record<AchievementMetric, string> = {
-  QUESTIONS_ANSWERED: "Question bank",
-  CORRECT_ANSWERS: "Correct answers",
-  TESTS_COMPLETED: "Tests completed",
-  STREAK_DAYS: "Study streak",
-  STUDY_MINUTES: "Study time",
-  DISCUSSION_POSTS: "Discussions",
-  AI_TUTOR_MESSAGES: "AI tutor",
-  STUDY_TASKS_COMPLETED: "Planner tasks",
-  STUDY_GROUP_POSTS: "Study groups",
-  MEDPREP_CONVERSATIONS: "AI Simulation cases",
-  QUESTION_REPORTS_SUBMITTED: "Question reports",
-  FEEDBACK_TICKETS_SUBMITTED: "Feedback tickets",
-  MOCK_EXAMS_COMPLETED: "Mock exams completed",
-  STUDY_GROUPS_JOINED: "Study group memberships",
+const CREATE_TEST = "/test-creation/study-create";
+
+/** Where a student can work on a badge. */
+const METRIC_LINK: Partial<Record<AchievementMetric, { label: string; href: string }>> = {
+  QUESTIONS_ANSWERED: { label: "Create a test", href: CREATE_TEST },
+  CORRECT_ANSWERS: { label: "Create a test", href: CREATE_TEST },
+  TESTS_COMPLETED: { label: "Create a test", href: CREATE_TEST },
+  STREAK_DAYS: { label: "Study today", href: CREATE_TEST },
+  STUDY_MINUTES: { label: "Create a test", href: CREATE_TEST },
+  DISCUSSION_POSTS: { label: "Open discussions", href: "/discussions" },
+  AI_TUTOR_MESSAGES: { label: "Ask the AI Tutor", href: "/ai-tutor" },
+  STUDY_TASKS_COMPLETED: { label: "Open study planner", href: "/study-planner" },
+  STUDY_GROUP_POSTS: { label: "Open study groups", href: "/study-groups" },
+  STUDY_GROUPS_JOINED: { label: "Open study groups", href: "/study-groups" },
+  FEEDBACK_TICKETS_SUBMITTED: { label: "Send feedback", href: "/feedback" },
+  MOCK_EXAMS_COMPLETED: { label: "See mock exams", href: "/mock-exams" },
 };
 
-/** Drop achievements for modules that are switched off (AI Simulation). */
+/** Share of a badge that is done, 0 to 1. */
+const doneShare = (a: AchievementWithProgress) =>
+  Math.min(1, a.progress / Math.max(1, a.threshold));
+
+/** Closest to unlocking first, then the unlocked ones, latest first. */
+function compareBadges(a: AchievementWithProgress, b: AchievementWithProgress): number {
+  if (a.unlocked !== b.unlocked) return a.unlocked ? 1 : -1;
+  if (a.unlocked) return (b.unlockedAt ?? "").localeCompare(a.unlockedAt ?? "");
+  return doneShare(b) - doneShare(a) || a.points - b.points;
+}
+
+/** Drop badges that can't be earned: AI Simulation is off, and questions can't be reported yet. */
 function hideDisabledModuleAchievements(o: AchievementsOverview): AchievementsOverview {
-  if (AI_SIMULATION_ENABLED) return o;
-  const hidden = (metric?: string) => metric === "MEDPREP_CONVERSATIONS";
-  const items = o.items.filter((i) => !hidden(i.metric));
+  const hidden = (metric?: string) =>
+    !AI_SIMULATION_ENABLED && metric === "MEDPREP_CONVERSATIONS";
+  const items = o.items.filter(
+    (i) => !hidden(i.metric) && (i.unlocked || i.metric !== "QUESTION_REPORTS_SUBMITTED")
+  );
   return {
     ...o,
     items,
@@ -203,6 +221,13 @@ export function rankedRows(
   ];
 }
 
+function streakHint(streak: AchievementsOverview["streak"]): string {
+  if (streak.studiedToday) return "Today counts. Come back tomorrow.";
+  return streak.current > 0
+    ? "Study today to keep your streak."
+    : "Answer a question to start a streak.";
+}
+
 export function AchievementsProgressSummary({
   overview,
   loading,
@@ -286,6 +311,9 @@ export function AchievementsProgressSummary({
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Best: {overview.streak.longest} {dayWord(overview.streak.longest)}
               </p>
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                {streakHint(overview.streak)}
+              </p>
             </div>
           </div>
         </CardContent>
@@ -368,6 +396,7 @@ export function AchievementsCatalogSection({
 }) {
   const [filter, setFilter] = useState<BadgeFilter>("all");
   const [showAllPlaces, setShowAllPlaces] = useState(false);
+  const [showAllBadges, setShowAllBadges] = useState(false);
   const [category, setCategory] = useState<string>("ALL");
   const meId = authService.getCurrentUser?.()?.id as string | undefined;
 
@@ -380,43 +409,25 @@ export function AchievementsCatalogSection({
   }, [overview.items]);
 
   const filteredItems = useMemo(() => {
-    return overview.items.filter((a) => {
+    const matching = overview.items.filter((a) => {
       if (category !== "ALL" && a.category !== category) return false;
       if (filter === "unlocked") return a.unlocked;
       if (filter === "started") return !a.unlocked && a.progress > 0;
       if (filter === "not-started") return !a.unlocked && a.progress <= 0;
       return true;
     });
+    return matching.sort(compareBadges);
   }, [overview.items, category, filter]);
 
   return (
     <section id="achievements" className="scroll-mt-24 space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Achievements & leaderboard
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Browse badges and see how you rank among peers
-          </p>
-        </div>
-        <Badge
-          variant="outline"
-          className={cn(
-            "w-fit gap-1.5 font-normal",
-            live
-              ? "border-primary-300/80 bg-primary-50 text-primary-900 dark:border-primary-800/60 dark:bg-black dark:text-primary-200"
-              : "border-slate-200 text-slate-700 dark:border-white/10 dark:bg-black dark:text-slate-300"
-          )}
-        >
-          <Radio
-            className={cn(
-              "h-3 w-3",
-              live ? "text-primary-600 dark:text-primary-400" : "text-muted-foreground"
-            )}
-          />
-          {live ? "Live rankings" : "Offline rankings"}
-        </Badge>
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+          All badges & leaderboard
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          The badges you are closest to come first
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px] lg:gap-8">
@@ -451,10 +462,25 @@ export function AchievementsCatalogSection({
           </Tabs>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {filteredItems.map((a) => (
-              <AchievementCard key={a.id} achievement={a} />
+            {filteredItems.map((a, index) => (
+              <AchievementCard
+                key={a.id}
+                achievement={a}
+                className={cn(!showAllBadges && index >= PHONE_BADGES && "hidden sm:flex")}
+              />
             ))}
           </div>
+          {filteredItems.length > PHONE_BADGES ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:hidden"
+              aria-expanded={showAllBadges}
+              onClick={() => setShowAllBadges((v) => !v)}
+            >
+              {showAllBadges ? "Show fewer" : `Show all ${filteredItems.length} badges`}
+            </Button>
+          ) : null}
           {filteredItems.length === 0 ? (
             <Card className="border-dashed dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
               <CardContent className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground dark:text-slate-400">
@@ -471,7 +497,7 @@ export function AchievementsCatalogSection({
               <Crown className="h-4 w-4 text-primary-600 dark:text-primary-400" /> Leaderboard
             </CardTitle>
             <CardDescription className="dark:text-slate-400">
-              Top learners by total points
+              Top learners by total points{live ? ", updated as they study" : ""}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-0 divide-y divide-slate-100 px-0 pb-4 dark:divide-white/10">
@@ -611,19 +637,24 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
-function AchievementCard({ achievement: a }: { achievement: AchievementWithProgress }) {
-  const pct = Math.min(
-    100,
-    Math.round((a.progress / Math.max(1, a.threshold)) * 100)
-  );
-  const metricLabel = METRIC_LABEL[a.metric as AchievementMetric] ?? a.metric;
+function AchievementCard({
+  achievement: a,
+  className,
+}: {
+  achievement: AchievementWithProgress;
+  className?: string;
+}) {
+  const pct = Math.round(doneShare(a) * 100);
+  const link = a.unlocked ? undefined : METRIC_LINK[a.metric];
+  const unlockDate = formatUnlockDate(a.unlockedAt);
   const CatIcon = CATEGORY_ICON[a.category] ?? Trophy;
 
   return (
     <Card
       className={cn(
         "border-slate-200/90 transition-shadow dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md",
-        a.unlocked ? "shadow-md ring-1 ring-[rgba(var(--color-primary-500-rgb),0.35)]" : ""
+        a.unlocked ? "shadow-md ring-1 ring-[rgba(var(--color-primary-500-rgb),0.35)]" : "",
+        className
       )}
     >
       <CardHeader className="space-y-2 pb-2">
@@ -654,12 +685,15 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithProgr
             <p className="text-xs leading-relaxed text-muted-foreground dark:text-slate-400">
               {a.description}
             </p>
-            <p className="text-[10px] text-muted-foreground dark:text-slate-500">
-              Tracked via{" "}
-              <span className="font-medium text-slate-700 dark:text-slate-200">
-                {metricLabel}
-              </span>
-            </p>
+            {link ? (
+              <Link
+                href={link.href}
+                className="inline-flex items-center gap-1 py-1 text-xs font-medium text-primary-700 hover:underline dark:text-primary-400"
+              >
+                {link.label}
+                <ArrowRight className="h-3 w-3" aria-hidden />
+              </Link>
+            ) : null}
           </div>
         </div>
       </CardHeader>
@@ -669,6 +703,7 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithProgr
             {a.unlocked ? (
               <span className="inline-flex items-center gap-1 font-medium text-primary-600 dark:text-primary-400">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Unlocked
+                {unlockDate ? ` ${unlockDate}` : ""}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1">

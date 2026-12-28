@@ -42,7 +42,8 @@ export class AchievementsController {
   @Get("leaderboard")
   @ApiOperation({ summary: "Top points earners" })
   leaderboard(@Query("limit") limit?: string) {
-    return this.service.getLeaderboard(limit ? Number(limit) : 10);
+    const rows = Math.floor(Number(limit));
+    return this.service.getLeaderboard(rows >= 1 ? Math.min(rows, 100) : 10);
   }
 
   // ----- admin catalog -----
