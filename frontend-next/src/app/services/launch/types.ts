@@ -237,6 +237,8 @@ export interface StudyGroup {
   ownerId: string;
   owner?: UserLite;
   memberCount: number;
+  /** Whether the signed-in user is in the group. */
+  isMember: boolean;
   createdAt: string;
 }
 
@@ -262,7 +264,9 @@ export interface StudyGroupPost {
 
 export interface StudyGroupDetail extends StudyGroup {
   members: StudyGroupMember[];
+  /** The newest messages; older ones come from `listPosts`. */
   posts: StudyGroupPost[];
+  pinnedPosts: StudyGroupPost[];
 }
 
 // ─── Goals ──────────────────────────────────────────────────────────────────

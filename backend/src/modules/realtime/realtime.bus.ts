@@ -48,6 +48,15 @@ export class RealtimeBus {
     this.server.to(`group:${groupId}`).emit(event, payload);
   }
 
+  /** Live updates of a private group stop at once for people who are no longer in it. */
+  async keepInGroup(groupId: string, memberIds: string[]) {
+    if (!this.server) return;
+    const allowed = new Set(memberIds);
+    for (const socket of await this.server.in(`group:${groupId}`).fetchSockets()) {
+      if (!allowed.has(socket.data.userId)) socket.leave(`group:${groupId}`);
+    }
+  }
+
   emitToTicket(ticketId: string, event: string, payload: unknown) {
     if (!this.server) return;
     this.server.to(`ticket:${ticketId}`).emit(event, payload);

@@ -93,11 +93,14 @@ export default function NotificationBell({
     const socket = getSocket();
     if (!socket?.connected) startPolling();
     socket?.on("notification", onIncoming);
+    // Read elsewhere, e.g. by opening the study group they are about
+    socket?.on("notification:read", fetchCount);
     socket?.on("connect", onConnect);
     socket?.on("disconnect", startPolling);
 
     return () => {
       socket?.off("notification", onIncoming);
+      socket?.off("notification:read", fetchCount);
       socket?.off("connect", onConnect);
       socket?.off("disconnect", startPolling);
       stopPolling();

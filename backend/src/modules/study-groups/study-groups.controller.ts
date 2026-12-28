@@ -12,12 +12,16 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { isModerator } from "../../common/utils/moderator.util";
 import { StudyGroupsService } from "./study-groups.service";
 import {
   CreateGroupPostDto,
   CreateStudyGroupDto,
   JoinByCodeDto,
+  QueryGroupPostsDto,
+  QueryStudyGroupsDto,
   TransferOwnershipDto,
+  UpdateGroupPostDto,
   UpdateStudyGroupDto,
 } from "./dto/study-group.dto";
 
@@ -30,11 +34,8 @@ export class StudyGroupsController {
 
   @Get()
   @ApiOperation({ summary: "Browse public study groups (or my groups)" })
-  list(@Request() req, @Query("mine") mine?: string) {
-    return this.service.list({
-      mineOnly: mine === "true",
-      userId: req.user?.userId,
-    });
+  list(@Request() req, @Query() query: QueryStudyGroupsDto) {
+    return this.service.list(req.user?.userId, query);
   }
 
   @Post()
@@ -66,9 +67,9 @@ export class StudyGroupsController {
   }
 
   @Delete(":id")
-  @ApiOperation({ summary: "Delete group (owner only)" })
+  @ApiOperation({ summary: "Delete group (owner, or staff for an open group)" })
   remove(@Request() req, @Param("id") id: string) {
-    return this.service.remove(req.user?.userId, id);
+    return this.service.remove(req.user?.userId, id, isModerator(req));
   }
 
   @Post(":id/join")
@@ -81,6 +82,28 @@ export class StudyGroupsController {
   @ApiOperation({ summary: "Leave a group" })
   leave(@Request() req, @Param("id") id: string) {
     return this.service.leave(req.user?.userId, id);
+  }
+
+  @Delete(":id/members/:userId")
+  @ApiOperation({ summary: "Remove a member (owner only)" })
+  removeMember(
+    @Request() req,
+    @Param("id") id: string,
+    @Param("userId") memberUserId: string
+  ) {
+    return this.service.removeMember(req.user?.userId, id, memberUserId);
+  }
+
+  @Post(":id/invite-code")
+  @ApiOperation({ summary: "Replace the invite code (owner only)" })
+  renewInviteCode(@Request() req, @Param("id") id: string) {
+    return this.service.renewInviteCode(req.user?.userId, id);
+  }
+
+  @Post(":id/read")
+  @ApiOperation({ summary: "Mark my notifications about this group as read" })
+  markRead(@Request() req, @Param("id") id: string) {
+    return this.service.markRead(req.user?.userId, id);
   }
 
   @Post(":id/transfer-ownership")
@@ -98,9 +121,30 @@ export class StudyGroupsController {
   }
 
   @Get(":id/posts")
-  @ApiOperation({ summary: "List posts in a group" })
-  posts(@Request() req, @Param("id") id: string) {
-    return this.service.listPosts(req.user?.userId, id);
+  @ApiOperation({ summary: "List posts in a group, newest first" })
+  posts(@Request() req, @Param("id") id: string, @Query() query: QueryGroupPostsDto) {
+    return this.service.listPosts(req.user?.userId, id, query.before);
+  }
+
+  @Patch(":id/posts/:postId")
+  @ApiOperation({ summary: "Edit a post (its author) or pin it (owner of the group)" })
+  updatePost(
+    @Request() req,
+    @Param("id") id: string,
+    @Param("postId") postId: string,
+    @Body() dto: UpdateGroupPostDto
+  ) {
+    return this.service.updatePost(req.user?.userId, id, postId, dto);
+  }
+
+  @Delete(":id/posts/:postId")
+  @ApiOperation({ summary: "Delete a post (its author, the owner, or staff in an open group)" })
+  removePost(
+    @Request() req,
+    @Param("id") id: string,
+    @Param("postId") postId: string
+  ) {
+    return this.service.removePost(req.user?.userId, id, postId, isModerator(req));
   }
 
   @Post(":id/posts")

@@ -13,6 +13,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { DiscussionsService } from "./discussions.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { isModerator } from "../../common/utils/moderator.util";
 import {
   CreateDiscussionDto,
   CreateReplyDto,
@@ -21,12 +22,6 @@ import {
   UpdateReplyDto,
   VoteDto,
 } from "./dto/discussion.dto";
-
-/** Staff keep discussions in order: they can pin, close and delete any of them. */
-function isModerator(req: any): boolean {
-  const roles: string[] = req.user?.roles ?? [];
-  return ["SUPERADMIN", "ADMIN", "FACULTY"].some((role) => roles.includes(role));
-}
 
 @ApiTags("discussions")
 @Controller("discussions")

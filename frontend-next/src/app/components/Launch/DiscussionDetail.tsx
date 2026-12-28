@@ -9,7 +9,6 @@ import {
   Loader2,
   Lock,
   MessageSquare,
-  MoreHorizontal,
   Pencil,
   Pin,
   RefreshCw,
@@ -21,12 +20,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
 import { Label } from "@/shared/ui/label";
 import { EmptyState, MUTED, PageShell, SURFACE } from "@/shared/ui/page";
 import { Textarea } from "@/shared/ui/textarea";
@@ -48,19 +41,13 @@ import {
 } from "@/app/services/base/api-http-error";
 import { useRealtimeRoom } from "@/app/services/realtime/use-realtime-room";
 import {
-  DeleteDialog,
   DiscussionFormDialog,
   EditReplyDialog,
   type DiscussionDraft,
 } from "./DiscussionDialogs";
+import { ActionMenu, type Action } from "./ActionMenu";
+import { ConfirmDialog } from "./FormDialog";
 import { categoryLabel, isModerator, MAX_BODY, replyCountLabel, timeAgo } from "./discussion-text";
-
-type Action = {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  run: () => void;
-  danger?: boolean;
-};
 
 type OpenDialog =
   | { kind: "edit"; value: DiscussionDraft }
@@ -429,22 +416,22 @@ export function DiscussionDetail({ id }: { id: string }) {
         />
       )}
       {dialog?.kind === "delete" && (
-        <DeleteDialog
+        <ConfirmDialog
           heading="Delete this discussion?"
           description="Its replies are deleted too. This can’t be undone."
           onClose={() => setDialog(null)}
-          onDelete={async () => {
+          onConfirm={async () => {
             await discussionsService.remove(id);
             void router.push("/discussions");
           }}
         />
       )}
       {dialog?.kind === "deleteReply" && (
-        <DeleteDialog
+        <ConfirmDialog
           heading="Delete this reply?"
           description="This can’t be undone."
           onClose={() => setDialog(null)}
-          onDelete={async () => {
+          onConfirm={async () => {
             await discussionsService.removeReply(id, dialog.id);
             update((prev) => dropReply(prev, dialog.id));
             setDialog(null);
@@ -484,29 +471,5 @@ function VoteButton({
     >
       <Icon className="h-4 w-4" />
     </Button>
-  );
-}
-
-function ActionMenu({ label, actions }: { label: string; actions: Action[] }) {
-  if (actions.length === 0) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={label} className="shrink-0">
-          <MoreHorizontal className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {actions.map(({ label: text, icon: Icon, run, danger }) => (
-          <DropdownMenuItem
-            key={text}
-            onSelect={run}
-            className={cn("gap-2", danger && "text-red-600 focus:text-red-600 dark:text-red-400")}
-          >
-            <Icon className="h-4 w-4" /> {text}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

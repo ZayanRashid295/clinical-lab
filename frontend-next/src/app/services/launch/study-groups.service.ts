@@ -12,15 +12,18 @@ export interface CreateStudyGroupPayload {
 
 export interface CreateGroupPostPayload {
   body: string;
-  attachmentUrl?: string;
-  pinned?: boolean;
 }
 
 export class StudyGroupsService extends BaseApiService {
   private endpoint = "/study-groups";
 
-  async list(opts: { mineOnly?: boolean } = {}): Promise<StudyGroup[]> {
-    return this.get(this.endpoint, { mine: opts.mineOnly ? "true" : undefined });
+  async listMine(): Promise<StudyGroup[]> {
+    return this.get(this.endpoint, { mine: "true" });
+  }
+
+  /** Open groups, largest first. */
+  async discover(opts: { search?: string; skip: number; take: number }): Promise<StudyGroup[]> {
+    return this.get(this.endpoint, opts);
   }
 
   async findOne(id: string): Promise<StudyGroupDetail> {
@@ -31,7 +34,7 @@ export class StudyGroupsService extends BaseApiService {
     return this.post(this.endpoint, payload);
   }
 
-  async update(id: string, payload: Partial<CreateStudyGroupPayload>) {
+  async update(id: string, payload: Partial<CreateStudyGroupPayload>): Promise<StudyGroup> {
     return this.patch(`${this.endpoint}/${id}`, payload);
   }
 
@@ -43,7 +46,7 @@ export class StudyGroupsService extends BaseApiService {
     return this.post(`${this.endpoint}/${id}/join`, {});
   }
 
-  async joinByCode(inviteCode: string) {
+  async joinByCode(inviteCode: string): Promise<{ groupId: string }> {
     return this.post(`${this.endpoint}/join-code`, { inviteCode });
   }
 
@@ -57,8 +60,34 @@ export class StudyGroupsService extends BaseApiService {
     });
   }
 
-  async listPosts(id: string): Promise<StudyGroupPost[]> {
-    return this.get(`${this.endpoint}/${id}/posts`);
+  async removeMember(id: string, userId: string) {
+    return this.delete(`${this.endpoint}/${id}/members/${userId}`);
+  }
+
+  async renewInviteCode(id: string): Promise<{ inviteCode: string }> {
+    return this.post(`${this.endpoint}/${id}/invite-code`, {});
+  }
+
+  /** Marks the user's notifications about this group as read. */
+  async markRead(id: string) {
+    return this.post(`${this.endpoint}/${id}/read`, {});
+  }
+
+  /** Messages up to and including `before`, newest first. */
+  async listPosts(id: string, before: string): Promise<StudyGroupPost[]> {
+    return this.get(`${this.endpoint}/${id}/posts`, { before });
+  }
+
+  async updatePost(
+    id: string,
+    postId: string,
+    payload: { body?: string; pinned?: boolean }
+  ): Promise<StudyGroupPost> {
+    return this.patch(`${this.endpoint}/${id}/posts/${postId}`, payload);
+  }
+
+  async removePost(id: string, postId: string) {
+    return this.delete(`${this.endpoint}/${id}/posts/${postId}`);
   }
 
   async createPost(id: string, payload: CreateGroupPostPayload): Promise<StudyGroupPost> {

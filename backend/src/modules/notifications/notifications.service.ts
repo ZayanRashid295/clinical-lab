@@ -217,6 +217,25 @@ export class NotificationsService {
     return { count: result.count };
   }
 
+  /** Users who still have an unread notification of this type about a study group. */
+  async findUnreadForGroup(groupId: string, type: NotificationType): Promise<Set<string>> {
+    const rows = await this.prisma.notification.findMany({
+      where: { type, isRead: false, data: { path: "$.groupId", equals: groupId } },
+      select: { userId: true },
+    });
+    return new Set(rows.map((r) => r.userId));
+  }
+
+  /** Marks what a user was told about a study group as read and updates their bell. */
+  async markGroupAsRead(userId: string, groupId: string) {
+    const { count } = await this.prisma.notification.updateMany({
+      where: { userId, isRead: false, data: { path: "$.groupId", equals: groupId } },
+      data: { isRead: true, readAt: new Date() },
+    });
+    if (count > 0) this.realtime.emitToUser(userId, "notification:read", { count });
+    return { count };
+  }
+
   async remove(id: string, ownerUserId?: string) {
     await this.assertOwned(id, ownerUserId);
     await this.prisma.notification.delete({ where: { id } });
