@@ -92,6 +92,9 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
       const PARENT_ROUTES: Array<[string, string]> = [
         ["/test-results/", "/previous-tests"],
         ["/test-analysis/", "/previous-tests"],
+        ["/discussions/", "/discussions"],
+        ["/study-groups/", "/study-groups"],
+        ["/feedback/", "/feedback"],
       ];
       const parentPath = PARENT_ROUTES.find(([prefix]) => currentPathValue.startsWith(prefix))?.[1];
       const menuId =

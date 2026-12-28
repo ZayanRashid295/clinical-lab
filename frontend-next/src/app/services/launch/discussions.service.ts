@@ -3,6 +3,7 @@ import type {
   Discussion,
   DiscussionContext,
   DiscussionReply,
+  DiscussionVoteValue,
   DiscussionWithReplies,
 } from "./types";
 
@@ -24,7 +25,11 @@ export interface QueryDiscussionsParams {
   systemId?: string;
   productId?: string;
   authorId?: string;
+  skip?: number;
+  take?: number;
 }
+
+type EditableDiscussion = Pick<Discussion, "title" | "body" | "context" | "pinned" | "isClosed">;
 
 export class DiscussionsService extends BaseApiService {
   private endpoint = "/discussions";
@@ -41,7 +46,8 @@ export class DiscussionsService extends BaseApiService {
     return this.post(this.endpoint, payload);
   }
 
-  async update(id: string, payload: Partial<CreateDiscussionPayload> & { pinned?: boolean; isClosed?: boolean; }): Promise<Discussion> {
+  /** Answers with only the parts that can be changed. */
+  async update(id: string, payload: Partial<EditableDiscussion>): Promise<EditableDiscussion> {
     return this.patch(`${this.endpoint}/${id}`, payload);
   }
 
@@ -49,11 +55,27 @@ export class DiscussionsService extends BaseApiService {
     return this.delete(`${this.endpoint}/${id}`);
   }
 
-  async reply(id: string, body: string, isAnswer = false): Promise<DiscussionReply> {
-    return this.post(`${this.endpoint}/${id}/replies`, { body, isAnswer });
+  async reply(id: string, body: string): Promise<DiscussionReply> {
+    return this.post(`${this.endpoint}/${id}/replies`, { body });
   }
 
-  async vote(id: string, vote: 1 | -1) {
+  async updateReply(
+    id: string,
+    replyId: string,
+    payload: { body?: string; isAnswer?: boolean }
+  ): Promise<DiscussionReply> {
+    return this.patch(`${this.endpoint}/${id}/replies/${replyId}`, payload);
+  }
+
+  async removeReply(id: string, replyId: string): Promise<{ message: string; replyCount: number }> {
+    return this.delete(`${this.endpoint}/${id}/replies/${replyId}`);
+  }
+
+  /** 0 takes the vote back. */
+  async vote(
+    id: string,
+    vote: DiscussionVoteValue
+  ): Promise<{ upvotes: number; myVote: DiscussionVoteValue }> {
     return this.post(`${this.endpoint}/${id}/vote`, { vote });
   }
 }

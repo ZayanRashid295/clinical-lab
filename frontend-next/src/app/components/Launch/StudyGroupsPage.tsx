@@ -776,7 +776,6 @@ function GroupDetail({ id }: { id: string }) {
                         const u = (m as any).user;
                         const label = u
                           ? `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() ||
-                            u.email ||
                             m.userId
                           : m.userId;
                         return (

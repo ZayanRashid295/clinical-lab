@@ -109,6 +109,8 @@ export type DiscussionContext =
   | "SYSTEM"
   | "PRODUCT";
 
+export type DiscussionVoteValue = 1 | 0 | -1;
+
 export interface Discussion {
   id: string;
   authorId: string;
@@ -142,6 +144,8 @@ export interface DiscussionReply {
 
 export interface DiscussionWithReplies extends Discussion {
   replies: DiscussionReply[];
+  /** The signed-in user's own vote; 0 when they have none. */
+  myVote: DiscussionVoteValue;
 }
 
 // ─── AI Tutor ───────────────────────────────────────────────────────────────

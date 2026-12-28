@@ -23,12 +23,13 @@ export default function CatchAllPage() {
   const findMenuItemByPath = useCallback(
     (items: MenuItem[], path: string): MenuItem | null => {
       for (const item of items) {
-        if (item.path === path) {
-          return item;
-        }
+        // An entry sharing its group's path (e.g. Community → Discussions) names the page.
         if (item.submenu) {
           const found = findMenuItemByPath(item.submenu, path);
           if (found) return found;
+        }
+        if (item.path === path) {
+          return item;
         }
       }
       return null;
@@ -77,12 +78,19 @@ export default function CatchAllPage() {
     ? `/${Array.isArray(slug) ? slug.join("/") : slug}`
     : "/";
 
+  /** Detail pages such as /discussions/<id> are named after their parent page. */
+  const parentPath = `/${currentPath.split("/")[1]}`;
+
   const hasContentRegistry =
     !!contentRegistry.content[currentPath];
 
   const pageTitle =
     (menuItem?.label ? t(menuItem.label) : "") ||
-    (hasContentRegistry ? titleFromPath(currentPath) : "Page Under Construction");
+    (hasContentRegistry
+      ? titleFromPath(currentPath)
+      : contentRegistry.content[parentPath]
+        ? titleFromPath(parentPath)
+        : "Page Under Construction");
   const fullTitle = pageTitle === "UScorly" ? pageTitle : `${pageTitle} - UScorly`;
   const menuId =
     menuItem?.id || (hasContentRegistry ? currentPath : "under-construction");

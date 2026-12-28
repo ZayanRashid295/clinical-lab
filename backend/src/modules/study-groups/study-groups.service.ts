@@ -82,18 +82,18 @@ export class StudyGroupsService {
     const group = await this.prisma.studyGroup.findUnique({
       where: { id },
       include: {
-        owner: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+        owner: { select: { id: true, firstName: true, lastName: true, avatar: true } },
         members: {
           orderBy: { joinedAt: "asc" },
           include: {
-            user: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+            user: { select: { id: true, firstName: true, lastName: true, avatar: true } },
           },
         },
         posts: {
           orderBy: { createdAt: "desc" },
           take: 50,
           include: {
-            author: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+            author: { select: { id: true, firstName: true, lastName: true, avatar: true } },
           },
         },
       },
@@ -152,7 +152,7 @@ export class StudyGroupsService {
     const m = await this.prisma.studyGroupMember.create({
       data: { groupId, userId, role: "MEMBER" },
       include: {
-        user: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+        user: { select: { id: true, firstName: true, lastName: true, avatar: true } },
       },
     });
     const group = await this.prisma.studyGroup.update({
@@ -280,7 +280,7 @@ export class StudyGroupsService {
         pinned: dto.pinned ?? false,
       },
       include: {
-        author: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+        author: { select: { id: true, firstName: true, lastName: true, avatar: true } },
       },
     });
 
