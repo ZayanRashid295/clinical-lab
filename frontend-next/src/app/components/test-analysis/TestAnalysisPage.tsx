@@ -23,6 +23,7 @@ import {
   type TestLoadFailure,
 } from "@/app/components/test-results/TestPageStates";
 import { getQuestionHierarchyColumns } from "@/app/utils/question-hierarchy-display";
+import { MIN_ANSWERED_TO_JUDGE, scoreBar, scoreTone, STRONG_FROM, WEAK_BELOW } from "@/app/utils/score-level";
 import { formatTimeSpent, testFacts } from "@/app/utils/test-labels";
 
 type AssessmentResults = Awaited<ReturnType<QuestionPapersService["getAssessmentResults"]>>;
@@ -55,12 +56,6 @@ interface AreaStats {
   accuracy: number | null;
   averageTime: number;
 }
-
-/** Fewer answered questions than this and we don't judge an area or the test. */
-const MIN_ANSWERED_TO_JUDGE = 3;
-/** From here an area or the test counts as strong; below the second one it needs work. */
-const STRONG_FROM = 80;
-const WEAK_BELOW = 60;
 
 const questionPapersService = new QuestionPapersService();
 
@@ -241,17 +236,6 @@ export default function TestAnalysisPage() {
       <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
     </div>
   );
-  const accTone = (a: number | null) =>
-    a === null
-      ? "text-slate-400"
-      : a >= STRONG_FROM
-        ? "text-green-700 dark:text-green-300"
-        : a >= WEAK_BELOW
-          ? "text-amber-700 dark:text-amber-300"
-          : "text-red-700 dark:text-red-300";
-  const accBar = (a: number | null) =>
-    a === null ? "bg-slate-300" : a >= STRONG_FROM ? "bg-green-600" : a >= WEAK_BELOW ? "bg-amber-500" : "bg-red-500";
-
   const AreaList = ({ rows, label }: { rows: AreaStats[]; label: string }) => (
     <section className={`${card} overflow-hidden`}>
       <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-white/10 sm:px-5">
@@ -289,11 +273,11 @@ export default function TestAnalysisPage() {
               <span className="text-red-700 dark:text-red-400">{s.incorrect}</span>
             </span>
             <span className="flex items-center gap-2">
-              <span className={`w-10 text-right text-sm font-semibold tabular-nums md:text-left ${accTone(s.accuracy)}`}>
+              <span className={`w-10 text-right text-sm font-semibold tabular-nums md:text-left ${scoreTone(s.accuracy)}`}>
                 {s.accuracy === null ? "—" : `${s.accuracy}%`}
               </span>
               <span className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10 md:block">
-                <span className={`block h-full rounded-full ${accBar(s.accuracy)}`} style={{ width: `${s.accuracy ?? 0}%` }} />
+                <span className={`block h-full rounded-full ${scoreBar(s.accuracy)}`} style={{ width: `${s.accuracy ?? 0}%` }} />
               </span>
             </span>
             <span className="hidden text-right text-sm tabular-nums text-slate-500 dark:text-slate-400 md:block">

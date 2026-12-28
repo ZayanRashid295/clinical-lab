@@ -195,6 +195,37 @@ export class AssessmentsService {
     return contents;
   }
 
+  /**
+   * Right and wrong answers per topic over all finished tests of a student.
+   * A practice test also counts as finished once every question is answered.
+   */
+  async getTopicPerformance(userId: string) {
+    const rows = await this.prisma.$queryRaw<
+      { topic: string; system: string | null; answered: bigint; correct: unknown }[]
+    >`
+      SELECT t.name AS topic, s.name AS \`system\`, COUNT(*) AS answered, SUM(x.isCorrect = 1) AS correct
+      FROM question_papers p
+      JOIN question_paper_questions x ON x.questionPaperId = p.id
+      JOIN questions q ON q.id = x.questionId
+      JOIN topics t ON t.id = q.topicId
+      LEFT JOIN systems s ON s.id = t.systemId
+      WHERE p.userId = ${userId} AND p.isActive = 1 AND x.isCorrect IS NOT NULL
+        AND (p.completedAt IS NOT NULL OR (
+          p.type NOT IN ('exam', 'mock') AND NOT EXISTS (
+            SELECT 1 FROM question_paper_questions o
+            WHERE o.questionPaperId = p.id AND COALESCE(o.userAnswer, '') = ''
+          )
+        ))
+      GROUP BY t.id, t.name, s.name
+      ORDER BY answered DESC, topic`;
+    return rows.map((r) => ({
+      topic: r.topic,
+      system: r.system,
+      answered: Number(r.answered),
+      correct: Number(r.correct ?? 0),
+    }));
+  }
+
   async getUserQuestionPapers(
     userId: string,
     type?: string,

@@ -123,6 +123,16 @@ export class AssessmentsController {
     return this.assessmentsService.getStats();
   }
 
+  @Get("topic-performance")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Get the caller's right and wrong answers per topic" })
+  @ApiResponse({ status: 200, description: "Topic performance retrieved successfully" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  getTopicPerformance(@Request() req) {
+    return this.assessmentsService.getTopicPerformance(req.user.userId);
+  }
+
   @Get("user/:userId")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

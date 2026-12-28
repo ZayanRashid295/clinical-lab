@@ -20,6 +20,14 @@ export interface QuestionPoolStats {
   total: number;
 }
 
+/** The student's answers on one topic, over all finished tests. */
+export interface TopicPerformance {
+  topic: string;
+  system: string | null;
+  answered: number;
+  correct: number;
+}
+
 export class QuestionPapersService extends BaseDataService<
   QuestionPaper,
   QuestionPaperQueryParams,
@@ -89,6 +97,10 @@ export class QuestionPapersService extends BaseDataService<
     byType: Record<string, number>;
   }> {
     return this.get(`${this.endpoint}/stats`);
+  }
+
+  async getTopicPerformance(): Promise<TopicPerformance[]> {
+    return this.get(`${this.endpoint}/topic-performance`);
   }
 
   /**
