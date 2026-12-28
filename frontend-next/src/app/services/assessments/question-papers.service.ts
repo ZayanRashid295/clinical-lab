@@ -158,6 +158,7 @@ export class QuestionPapersService extends BaseDataService<
       type: string;
       timeLimit?: number;
       completedAt?: string | null;
+      createdAt: string;
     };
     results: {
       totalQuestions: number;

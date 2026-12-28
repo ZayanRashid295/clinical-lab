@@ -19,6 +19,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
+import { questionPreview } from "../../common/utils/question-preview.util";
 import { hideOpenExamRows } from "../../common/utils/hide-answers.util";
 import { canSwitchTutorMode, endsOnlyWhenFinished, hidesScore, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
@@ -684,12 +685,18 @@ export class AssessmentsService {
   }
 
   async getAssessmentResults(id: string) {
-    const questionPaper = await this.prisma.questionPaper.findUnique({
+    let questionPaper = await this.prisma.questionPaper.findUnique({
       where: { id },
     });
 
     if (!questionPaper) {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
+    }
+
+    // Time ran out while the student was away: score what was saved.
+    if (!questionPaper.completedAt && isPastDeadline(testDeadline(questionPaper))) {
+      await this.submitAssessment(id, { userId: questionPaper.userId, answers: [] }, questionPaper.userId);
+      questionPaper = await this.prisma.questionPaper.findUniqueOrThrow({ where: { id } });
     }
 
     const paperInfo = {
@@ -699,6 +706,7 @@ export class AssessmentsService {
       type: questionPaper.type,
       timeLimit: questionPaper.timeLimit,
       completedAt: questionPaper.completedAt,
+      createdAt: questionPaper.createdAt,
     };
     // An open exam has no results yet, and must not give away its answers.
     if (hidesScore(questionPaper)) {
@@ -712,12 +720,9 @@ export class AssessmentsService {
         },
         include: {
           question: {
-            include: {
-              choices: {
-                orderBy: {
-                  order: "asc",
-                },
-              },
+            select: {
+              id: true,
+              question: true,
               category: { select: { id: true, name: true } },
               product: {
                 select: {
@@ -782,7 +787,7 @@ export class AssessmentsService {
       questions: questionPaperQuestions.map((qpq) => ({
         id: qpq.id,
         order: qpq.order,
-        question: qpq.question,
+        question: { ...qpq.question, question: questionPreview(qpq.question.question) },
         userAnswer: qpq.userAnswer,
         isCorrect: qpq.isCorrect,
         timeSpent: qpq.timeSpent,

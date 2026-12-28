@@ -107,7 +107,7 @@ export abstract class BaseApiService {
       console.error("API request failed:", error);
       if (error instanceof TypeError && error.message.includes("fetch")) {
         throw new ApiHttpError(
-          `Unable to connect to API server. Please ensure the backend is running.`,
+          `We couldn't reach the server. Check your connection and try again.`,
           0,
           error
         );

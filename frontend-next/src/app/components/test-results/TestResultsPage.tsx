@@ -10,8 +10,9 @@ import {
   getQuestionHierarchyColumns,
   type QuestionHierarchySlice,
 } from "@/app/utils/question-hierarchy-display";
-import { getApiErrorMessage } from "@/app/services/base/api-http-error";
-import { isOpenHiddenTest, isTestFinished, openTestUrl } from "@/app/utils/test-completion";
+import { ApiHttpError } from "@/app/services/base/api-http-error";
+import { isOpenHiddenTest, isTestFinished, needsTestPage, openTestUrl } from "@/app/utils/test-completion";
+import { dateTime, formatTimeSpent, modeLabel } from "@/app/utils/test-labels";
 
 interface QuestionPaperQuestion {
   id: string;
@@ -21,7 +22,8 @@ interface QuestionPaperQuestion {
   isCorrect?: boolean;
   timeSpent?: number;
   markedForReview: boolean;
-  question?: QuestionHierarchySlice & { id: string };
+  /** `question` is the start of the question as plain text. */
+  question?: QuestionHierarchySlice & { id: string; question?: string };
 }
 
 interface AssessmentResults {
@@ -31,6 +33,7 @@ interface AssessmentResults {
     type: string;
     timeLimit?: number;
     completedAt?: string | null;
+    createdAt?: string;
   };
   results: {
     totalQuestions: number;
@@ -49,7 +52,8 @@ export default function TestResultsPage() {
   const { id } = router.query;
   const [results, setResults] = useState<AssessmentResults | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"missing" | "failed" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [showFilter, setShowFilter] = useState("All");
 
   const questionPapersService = new QuestionPapersService();
@@ -60,6 +64,7 @@ export default function TestResultsPage() {
     const fetchResults = async () => {
       try {
         setIsLoading(true);
+        setError(null);
         const data = await questionPapersService.getAssessmentResults(id);
         if (isOpenHiddenTest(data.questionPaper)) {
           await router.replace(openTestUrl(id, data.questionPaper.type));
@@ -69,14 +74,15 @@ export default function TestResultsPage() {
         setResults(data as any);
       } catch (err) {
         console.error("Failed to fetch results:", err);
-        setError(getApiErrorMessage(err, "Failed to load test results"));
+        // 403: a test of another student. Anything else can work on a second try.
+        setError(ApiHttpError.is(err) && [403, 404].includes(err.status) ? "missing" : "failed");
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchResults();
-  }, [id]);
+  }, [id, attempt]);
 
   if (isLoading) {
     return (
@@ -98,11 +104,23 @@ export default function TestResultsPage() {
     return (
       <div className="w-full">
         <div className="w-full px-4 py-5 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-bold text-foreground dark:text-white">Test Results Not Found</h1>
-          <p className="text-muted-foreground dark:text-gray-400 mt-2">{error}</p>
-          <Button onClick={() => router.push("/previous-tests")} className="mt-4">
-            Back to Previous Tests
-          </Button>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
+            {error === "missing" ? "Test not found" : "Your results could not be loaded"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400" role="alert">
+            {error === "missing"
+              ? "It may have been deleted, or the link is wrong."
+              : "Your answers are saved. Check your connection and try again."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {error !== "missing" && <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
+            <Button
+              variant={error === "missing" ? "default" : "outline"}
+              onClick={() => router.push("/previous-tests")}
+            >
+              Back to Previous Tests
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -125,6 +143,15 @@ export default function TestResultsPage() {
     answeredCount,
   });
 
+  const isEmpty = questions.length === 0;
+  const isMock = questionPaper.type === "mock";
+  const totalTime = questions.reduce((sum, q) => sum + (q.timeSpent ?? 0), 0);
+  const facts = [
+    questionPaper.createdAt && dateTime(questionPaper.createdAt),
+    modeLabel(questionPaper.type, questionPaper.timeLimit),
+    totalTime > 0 && `${formatTimeSpent(totalTime)} on questions`,
+  ].filter(Boolean);
+
   const filteredQuestions = questions.filter((q) => {
     if (showFilter === "All") return true;
     if (showFilter === "Correct") return q.isCorrect === true;
@@ -138,14 +165,6 @@ export default function TestResultsPage() {
     if (q.isCorrect === true) return <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" aria-label="Correct" />;
     if (q.isCorrect === false) return <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" aria-label="Incorrect" />;
     return <Circle className="h-5 w-5 text-slate-300 dark:text-slate-600" aria-label="Not answered" />;
-  };
-
-  const formatTimeSpent = (seconds?: number) => {
-    if (!seconds) return "—";
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
   };
 
   const openQuestion = (q: QuestionPaperQuestion) => {
@@ -175,26 +194,36 @@ export default function TestResultsPage() {
         <div className="min-w-0">
           <button
             type="button"
-            onClick={() => router.push("/previous-tests")}
+            onClick={() => router.push(isMock ? "/mock-exams" : "/previous-tests")}
             className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" /> Previous Tests
+            <ChevronLeft className="h-4 w-4" /> {isMock ? "Mock Exams" : "Previous Tests"}
           </button>
           <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             {questionPaper.name}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {!finished
+            {isEmpty
+              ? "No questions were saved in this test"
+              : !finished
               ? `In progress · ${answeredCount} of ${totalCount} answered`
               : omittedCount > 0
                 ? `Test results · ${omittedCount} skipped, counted as wrong`
                 : "Test results"}
           </p>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400" data-testid="text-test-facts">
+            {facts.join(" · ")}
+          </p>
         </div>
+        {!isEmpty && (
         <div className="flex gap-2">
           {!finished && (
             <Button
-              onClick={() => router.push(`/test-session/${id}`)}
+              onClick={() =>
+                router.push(
+                  needsTestPage(questionPaper) ? openTestUrl(questionPaper.id, questionPaper.type) : `/test-session/${id}`
+                )
+              }
               className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
               data-testid="button-resume-test"
             >
@@ -209,8 +238,21 @@ export default function TestResultsPage() {
             <BarChart3 className="mr-1.5 h-4 w-4" /> Analysis
           </Button>
         </div>
+        )}
       </div>
 
+      {isEmpty ? (
+        <div className={`${card} px-4 py-10 text-center`}>
+          <p className="font-medium text-[color:var(--app-text)]">This test has no questions</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            It was closed before its questions were saved. You can delete it from Previous Tests.
+          </p>
+          <Button size="sm" className="mt-4" onClick={() => router.push("/test-creation/study-create")}>
+            Create a test
+          </Button>
+        </div>
+      ) : (
+      <>
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <div className={`${card} p-4 sm:p-5`}>
@@ -278,7 +320,7 @@ export default function TestResultsPage() {
             <div className="hidden grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,12rem)_4.5rem_1.25rem] gap-3 border-b border-slate-100 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/5 dark:text-slate-400 md:grid">
               <span>#</span>
               <span />
-              <span>Topic</span>
+              <span>Question</span>
               <span>Category</span>
               <span className="text-right">Time</span>
               <span />
@@ -287,7 +329,8 @@ export default function TestResultsPage() {
               {filteredQuestions.map((q) => {
                 const cols = getQuestionHierarchyColumns(q.question);
                 const number = questions.indexOf(q) + 1;
-                const topic = cols.topic !== "—" ? cols.topic : cols.system;
+                const topic = [cols.topic, cols.system].filter((name) => name !== "—").join(" · ");
+                const text = q.question?.question || topic || "Question";
                 return (
                   <li key={q.id} className="border-b border-slate-100 last:border-0 dark:border-white/5">
                     <button
@@ -295,17 +338,23 @@ export default function TestResultsPage() {
                       onClick={() => openQuestion(q)}
                       className="group grid w-full grid-cols-[2.5rem_1.5rem_minmax(0,1fr)_1.25rem] items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5 md:grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,12rem)_4.5rem_1.25rem] md:px-5"
                       data-testid={`row-question-${number}`}
-                      title={q.userAnswer ? "Review this question" : "Answer this question"}
+                      title={finished || q.userAnswer ? "Review this question" : "Answer this question"}
                     >
                       <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">Q{number}</span>
                       <span>{getStatusIcon(q)}</span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-slate-900 dark:text-white" title={topic}>
-                          {topic}
+                        <span
+                          className="line-clamp-2 text-sm font-medium text-slate-900 dark:text-white md:line-clamp-1"
+                          title={text}
+                        >
+                          {text}
                         </span>
-                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                          {cols.subject} · {cols.system}
-                          {q.markedForReview && <span className="ml-1.5 text-amber-600 dark:text-amber-400">· Marked</span>}
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400 md:truncate" title={topic}>
+                          {topic}
+                          {(q.timeSpent ?? 0) > 0 && (
+                            <span className="md:hidden"> · {formatTimeSpent(q.timeSpent)}</span>
+                          )}
+                          {q.markedForReview && <span className="text-amber-600 dark:text-amber-400"> · Marked</span>}
                         </span>
                       </span>
                       <span className="hidden truncate text-sm text-slate-600 dark:text-slate-300 md:block" title={cols.category}>
@@ -323,6 +372,8 @@ export default function TestResultsPage() {
           </>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }

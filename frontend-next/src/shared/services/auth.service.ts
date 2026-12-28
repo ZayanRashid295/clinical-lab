@@ -144,7 +144,7 @@ export class AuthService extends BaseApiService {
         if (error instanceof TypeError && error.message.includes("fetch")) {
           reject(
             new Error(
-              `Unable to connect to API server at ${url}. Please ensure the backend is running.`
+              "We couldn't reach the server. Check your connection and try again."
             )
           );
         } else {

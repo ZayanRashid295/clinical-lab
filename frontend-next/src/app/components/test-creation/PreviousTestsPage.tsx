@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { type Test, TestTable } from "./TestTable";
 import { openTestUrl } from "@/app/utils/test-completion";
+import { dateTime, modeLabel } from "@/app/utils/test-labels";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
@@ -37,15 +38,6 @@ import { APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
 
 const questionPapersService = new QuestionPapersService();
-
-function modeLabel(type?: string, timeLimit?: number | null): string {
-  if (type === "mock") return "Mock exam";
-  if (type === "exam") return timeLimit ? "Timed" : "Untimed";
-  return type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
-}
-
-const dateTime = (value: string) =>
-  new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 function toTest(paper: QuestionPaper): Test {
   const questionCount = paper._count?.questionPaperQuestions ?? paper.totalQuestions ?? 0;
