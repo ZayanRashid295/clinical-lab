@@ -132,7 +132,7 @@ export default function PerformanceDashboardPage() {
 
       const summaries = papers
         .map((paper): TestSummary => {
-          const questionCount = paper._count?.questionPaperQuestions || paper.totalQuestions || 0;
+          const questionCount = paper._count?.questionPaperQuestions ?? paper.totalQuestions ?? 0;
           // Not sent for an open exam, which is left out below.
           const correctCount = paper.correctCount ?? 0;
           return {
