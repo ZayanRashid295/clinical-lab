@@ -12,9 +12,10 @@ export class UpdateQuestionPaperQuestionDto {
   userAnswer?: string;
 
   @ApiProperty({
-    description: "Whether the answer is correct",
+    description: "Ignored: the server checks the answer itself. Still accepted from open pages.",
     example: true,
     required: false,
+    deprecated: true,
   })
   @IsOptional()
   @IsBoolean()

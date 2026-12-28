@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../../common/prisma/prisma.service";
+import { checkAnswer } from "../../common/utils/answer.util";
 import {
   buildSelectionWhere,
   loadQuestionStatuses,
@@ -513,20 +514,12 @@ export class AssessmentsService {
         });
 
       if (questionPaperQuestion?.questionPaperId === id) {
-        // Find the correct answer
-        const correctChoice = questionPaperQuestion.question.choices.find(
-          (choice) => choice.isCorrect
-        );
-
-        const isCorrect =
-          correctChoice && answer.userAnswer === correctChoice.text;
-
         // Update the question paper question with the answer
         await this.prisma.questionPaperQuestion.update({
           where: { id: answer.questionPaperQuestionId },
           data: {
             userAnswer: answer.userAnswer,
-            isCorrect: isCorrect,
+            isCorrect: checkAnswer(answer.userAnswer, questionPaperQuestion.question.choices),
             timeSpent: answer.timeSpent,
             markedForReview: answer.markedForReview ?? false,
           },
@@ -1145,6 +1138,7 @@ export class AssessmentsService {
               createdAt: true,
             },
           },
+          question: { select: { choices: true } },
         },
       });
 
@@ -1159,6 +1153,11 @@ export class AssessmentsService {
     const updateData: any = { ...updateQuestionPaperQuestionDto };
     if (updateQuestionPaperQuestionDto.markedForReview !== undefined) {
       updateData.markedForReview = updateQuestionPaperQuestionDto.markedForReview;
+    }
+    // The result comes from the question itself, never from the browser.
+    delete updateData.isCorrect;
+    if (updateData.userAnswer !== undefined) {
+      updateData.isCorrect = checkAnswer(updateData.userAnswer, questionPaperQuestion.question.choices);
     }
     // A finished test keeps its answers and score; marking for review still works.
     const paper = questionPaperQuestion.questionPaper;
@@ -1182,10 +1181,7 @@ export class AssessmentsService {
     });
 
     const ownerId = questionPaperQuestion.questionPaper.userId;
-    if (
-      ownerId &&
-      (updateData.userAnswer !== undefined || updateData.isCorrect !== undefined)
-    ) {
+    if (ownerId && updateData.userAnswer !== undefined) {
       void this.recordAnswers(ownerId, isAnswered(updateData.userAnswer));
     }
 
