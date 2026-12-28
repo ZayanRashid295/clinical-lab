@@ -6,7 +6,6 @@ import { useRouter } from "next/router";
 import { Button } from "@/shared/ui/button";
 import {
   Stethoscope,
-  Trophy,
   Sun,
   Moon,
   LayoutDashboard,
@@ -15,14 +14,6 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { authService } from "@/shared";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import { LeaderboardTable } from "./LeaderboardTable";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { cn } from "@/shared/utils/cn";
 
 interface LandingNavProps {
@@ -39,17 +30,8 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-const globalEntries = [
-  { rank: 1, name: "Sarah Chen", specialty: "Internal Medicine", eloRating: 1845, casesCompleted: 127 },
-  { rank: 2, name: "Michael Rodriguez", specialty: "Emergency Med", eloRating: 1823, casesCompleted: 115 },
-  { rank: 3, name: "Emily Johnson", specialty: "Pediatrics", eloRating: 1801, casesCompleted: 98 },
-  { rank: 4, name: "David Kim", specialty: "Surgery", eloRating: 1798, casesCompleted: 105 },
-  { rank: 5, name: "Jessica Martinez", specialty: "Internal Medicine", eloRating: 1776, casesCompleted: 92 },
-];
-
 export function LandingNav({ onLoginClick, onSignupClick }: LandingNavProps) {
   const router = useRouter();
-  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -153,15 +135,6 @@ export function LandingNav({ onLoginClick, onSignupClick }: LandingNavProps) {
               variant="ghost"
               size="icon"
               className="text-slate-300 hover:bg-white/10 hover:text-white"
-              onClick={() => setLeaderboardOpen(true)}
-              aria-label="Leaderboard"
-            >
-              <Trophy className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-slate-300 hover:bg-white/10 hover:text-white"
               onClick={() =>
                 setTheme(config.theme === "light" ? "dark" : "light")
               }
@@ -254,31 +227,6 @@ export function LandingNav({ onLoginClick, onSignupClick }: LandingNavProps) {
         )}
       </header>
 
-      <Dialog open={leaderboardOpen} onOpenChange={setLeaderboardOpen}>
-        <DialogContent className="max-h-[80vh] max-w-4xl overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Trophy className="h-6 w-6 text-primary-500" />
-              Leaderboard preview
-            </DialogTitle>
-          </DialogHeader>
-          <Tabs defaultValue="global" className="flex flex-col overflow-hidden">
-            <TabsList>
-              <TabsTrigger value="global">Global</TabsTrigger>
-              <TabsTrigger value="cohort">Cohort</TabsTrigger>
-            </TabsList>
-            <TabsContent value="global" className="mt-4 overflow-auto">
-              <LeaderboardTable entries={globalEntries} />
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                Sign in to compete on live leaderboards.
-              </p>
-            </TabsContent>
-            <TabsContent value="cohort" className="mt-4">
-              <LeaderboardTable entries={globalEntries.slice(0, 3)} />
-            </TabsContent>
-          </Tabs>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

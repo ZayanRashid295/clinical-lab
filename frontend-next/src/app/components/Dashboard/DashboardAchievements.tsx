@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 import {
   Card,
@@ -76,8 +76,9 @@ const BADGE_FILTERS: { value: BadgeFilter; label: string }[] = [
   { value: "not-started", label: "Not started" },
 ];
 
-/** Places shown on a phone before "Show all". */
+/** Places shown before "Show all", on a phone and on larger screens. */
 const PHONE_PLACES = 5;
+const DESKTOP_PLACES = 10;
 
 /** Badges shown on a phone before "Show all". */
 const PHONE_BADGES = 6;
@@ -171,8 +172,26 @@ export function useDashboardAchievements() {
     void load();
   }, [load]);
 
+  const rankTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (rankTimer.current) clearTimeout(rankTimer.current);
+  }, []);
+
   useRealtimeEvent<LeaderboardBroadcast>("leaderboard:update", (payload) => {
-    if (payload?.entries?.length) setLeaderboard(payload.entries);
+    if (!payload?.entries?.length) return;
+    setLeaderboard(payload.entries);
+    // Below the rows sent, only the server knows the place. Everyone gets this event, so
+    // wait a moment: several updates need one request, and not all students ask at once.
+    const meId = authService.getCurrentUser?.()?.id;
+    if (!overview?.rank || payload.entries.some((e) => e.userId === meId)) return;
+    if (rankTimer.current) return;
+    rankTimer.current = setTimeout(() => {
+      rankTimer.current = null;
+      achievementsService
+        .myRank()
+        .then(({ rank }) => setOverview((o) => (o ? { ...o, rank } : o)))
+        .catch(() => undefined);
+    }, 2000 + Math.random() * 6000);
   });
 
   useRealtimeEvent("achievements:updated", () => {
@@ -200,6 +219,12 @@ export function useDashboardAchievements() {
   return { overview, leaderboard, loading, live, reload: load };
 }
 
+/** 1st, 2nd, 3rd, 4th … 11th, 21st */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}
+
 /** The leaderboard with places; the student is added at the end when ranked below the first rows. */
 export function rankedRows(
   leaderboard: LeaderboardEntry[],
@@ -207,7 +232,11 @@ export function rankedRows(
   meId: string | undefined,
   first = leaderboard.length
 ): { rank: number; entry: LeaderboardEntry }[] {
-  const all = leaderboard.map((entry, i) => ({ rank: i + 1, entry }));
+  // Equal points share a place: 1, 1, 3.
+  const all = leaderboard.map((entry) => ({
+    rank: leaderboard.findIndex((e) => e.total === entry.total) + 1,
+    entry,
+  }));
   const rows = all.slice(0, first);
   if (!meId || rows.some((r) => r.entry.userId === meId)) return rows;
   const mine = all.find((r) => r.entry.userId === meId);
@@ -215,9 +244,12 @@ export function rankedRows(
   if (!overview?.rank || rows.length === 0) return rows;
   const user = authService.getCurrentUser() as LeaderboardEntry["user"] | null;
   const { total, level } = overview.points;
+  // The saved place can be older than the list.
+  const last = leaderboard[leaderboard.length - 1];
+  const rank = total < last.total ? Math.max(overview.rank, all.length + 1) : overview.rank;
   return [
     ...rows,
-    { rank: overview.rank, entry: { userId: meId, total, level, user: user ?? undefined } },
+    { rank, entry: { userId: meId, total, level, user: user ?? undefined } },
   ];
 }
 
@@ -401,6 +433,15 @@ export function AchievementsCatalogSection({
   const meId = authService.getCurrentUser?.()?.id as string | undefined;
 
   const rows = rankedRows(leaderboard, overview, meId);
+  const mine = meId ? rows.find((r) => r.entry.userId === meId) : undefined;
+
+  // "/achievements#leaderboard" opens before this card exists, so scroll once it does.
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#leaderboard") return;
+    const frame = requestAnimationFrame(() => boardRef.current?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -491,7 +532,11 @@ export function AchievementsCatalogSection({
           ) : null}
         </div>
 
-        <Card className="order-first h-fit border-slate-200/90 shadow-sm lg:order-none lg:sticky lg:top-24 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
+        <Card
+          ref={boardRef}
+          id="leaderboard"
+          className="order-first h-fit scroll-mt-24 border-slate-200/90 shadow-sm lg:order-none lg:sticky lg:top-24 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md"
+        >
           <CardHeader className="space-y-1 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold dark:text-white">
               <Crown className="h-4 w-4 text-primary-600 dark:text-primary-400" /> Leaderboard
@@ -499,6 +544,11 @@ export function AchievementsCatalogSection({
             <CardDescription className="dark:text-slate-400">
               Top learners by total points{live ? ", updated as they study" : ""}
             </CardDescription>
+            {mine ? (
+              <p className="text-sm font-medium text-slate-900 dark:text-white">
+                You are in {ordinal(mine.rank)} place with {mine.entry.total.toLocaleString()} pts
+              </p>
+            ) : null}
           </CardHeader>
           <CardContent className="space-y-0 divide-y divide-slate-100 px-0 pb-4 dark:divide-white/10">
             {leaderboard.length === 0 ? (
@@ -514,7 +564,8 @@ export function AchievementsCatalogSection({
                     className={cn(
                       "flex items-center gap-3 px-4 py-3 transition-colors",
                       isMe && "bg-[rgba(var(--color-primary-500-rgb),0.1)]",
-                      !isMe && !showAllPlaces && index >= PHONE_PLACES && "hidden lg:flex"
+                      !isMe && !showAllPlaces && index >= PHONE_PLACES && "hidden",
+                      !isMe && !showAllPlaces && index < DESKTOP_PLACES && "lg:flex"
                     )}
                   >
                     <RankBadge rank={rank} />
@@ -523,7 +574,7 @@ export function AchievementsCatalogSection({
                         user={row.user}
                         fallbackId={row.userId}
                         avatarClassName="size-9"
-                        nameClassName="text-sm font-medium"
+                        nameClassName="text-sm font-medium text-clip whitespace-normal break-words"
                         subtitle={isMe ? `You · Level ${row.level}` : `Level ${row.level}`}
                         className="min-w-0"
                       />
@@ -541,7 +592,7 @@ export function AchievementsCatalogSection({
               })
             )}
             {rows.length > PHONE_PLACES ? (
-              <div className="px-4 pt-3 lg:hidden">
+              <div className={cn("px-4 pt-3", rows.length <= DESKTOP_PLACES && "lg:hidden")}>
                 <Button
                   variant="outline"
                   size="sm"
@@ -549,7 +600,7 @@ export function AchievementsCatalogSection({
                   aria-expanded={showAllPlaces}
                   onClick={() => setShowAllPlaces((v) => !v)}
                 >
-                  {showAllPlaces ? "Show fewer" : `Show all ${rows.length}`}
+                  {showAllPlaces ? "Show fewer" : `Show top ${leaderboard.length}`}
                 </Button>
               </div>
             ) : null}

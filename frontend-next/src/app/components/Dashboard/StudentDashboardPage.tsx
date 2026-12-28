@@ -936,7 +936,7 @@ export default function StudentDashboardPage() {
                   Leaderboard
                 </h2>
                 <Link
-                  href="/achievements"
+                  href="/achievements#leaderboard"
                   className="text-sm font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]"
                 >
                   Full ranking
@@ -1059,7 +1059,7 @@ function LeaderRow({
       )}
     >
       <span className={cn("w-5 text-right text-xs tabular-nums", !isMe && MUTED)}>{rank}</span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="min-w-0 flex-1 break-words">{name}</span>
       <span className="tabular-nums">{entry.total}</span>
     </li>
   );

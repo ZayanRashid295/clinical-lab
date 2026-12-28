@@ -46,6 +46,8 @@ const nextConfig = {
       { source: "/soap/:path*", destination: "/dashboard", permanent: false },
       { source: "/faculty/cases", destination: "/faculty", permanent: false },
       { source: "/faculty/compare", destination: "/faculty", permanent: false },
+      // The leaderboard is part of the Achievements page.
+      { source: "/leaderboard", destination: "/achievements#leaderboard", permanent: false },
       { source: "/landing-page-v1", destination: "/", permanent: false },
     ];
   },

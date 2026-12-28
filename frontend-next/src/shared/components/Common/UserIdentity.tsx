@@ -47,7 +47,7 @@ export function UserIdentity({
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0">
-        <div className={cn("text-sm font-semibold truncate", nameClassName)}>
+        <div title={name} className={cn("text-sm font-semibold truncate", nameClassName)}>
           {name}
         </div>
         {subtitle ? (

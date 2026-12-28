@@ -39,6 +39,12 @@ export class AchievementsController {
     return this.service.getUserOverview(req.user?.userId);
   }
 
+  @Get("me/rank")
+  @ApiOperation({ summary: "Get my place on the leaderboard" })
+  myRank(@Request() req) {
+    return this.service.getMyRank(req.user?.userId);
+  }
+
   @Get("leaderboard")
   @ApiOperation({ summary: "Top points earners" })
   leaderboard(@Query("limit") limit?: string) {

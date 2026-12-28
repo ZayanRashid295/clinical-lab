@@ -652,20 +652,18 @@ export class AchievementsService {
     });
   }
 
-  /** Place on the leaderboard, in the same order as getLeaderboard; null when not ranked. */
-  private async getRank(row: { id: string; total: number; createdAt: Date }) {
-    const { id, total, createdAt } = row;
+  /** The user's place on the leaderboard; null when not ranked. */
+  async getMyRank(userId: string) {
+    const row = await this.prisma.userPoints.findUnique({ where: { userId } });
+    return { rank: row ? await this.getRank(row) : null };
+  }
+
+  /** Place on the leaderboard; equal points share a place. Null when not ranked. */
+  private async getRank({ id, total }: { id: string; total: number }) {
     const ranked = await this.prisma.userPoints.count({ where: { id, ...onLeaderboard } });
     if (ranked === 0) return null;
     const ahead = await this.prisma.userPoints.count({
-      where: {
-        ...onLeaderboard,
-        OR: [
-          { total: { gt: total } },
-          { total, createdAt: { lt: createdAt } },
-          { total, createdAt, id: { lt: id } },
-        ],
-      },
+      where: { ...onLeaderboard, total: { gt: total } },
     });
     return ahead + 1;
   }

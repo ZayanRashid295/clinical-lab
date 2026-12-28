@@ -16,6 +16,10 @@ export class AchievementsService extends BaseApiService {
     return this.get(`${this.endpoint}/me`);
   }
 
+  async myRank(): Promise<{ rank: number | null }> {
+    return this.get(`${this.endpoint}/me/rank`);
+  }
+
   async leaderboard(limit = 10) {
     return this.get(`${this.endpoint}/leaderboard`, { limit });
   }
