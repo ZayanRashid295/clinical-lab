@@ -1,10 +1,20 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { Transform, Type } from "class-transformer";
 import {
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
+  MinLength,
 } from "class-validator";
+
+const Trim = () =>
+  Transform(({ value }) => (typeof value === "string" ? value.trim() : value));
+const MAX_SUBJECT = 190; // what the database column holds
+const MAX_BODY = 10_000;
 
 export enum FeedbackCategory {
   GENERAL = "GENERAL",
@@ -31,8 +41,8 @@ export enum FeedbackStatus {
 }
 
 export class CreateFeedbackDto {
-  @ApiProperty() @IsString() @MaxLength(200) subject!: string;
-  @ApiProperty() @IsString() body!: string;
+  @ApiProperty() @Trim() @IsString() @MinLength(1) @MaxLength(MAX_SUBJECT) subject!: string;
+  @ApiProperty() @Trim() @IsString() @MinLength(1) @MaxLength(MAX_BODY) body!: string;
   @ApiProperty({ enum: FeedbackCategory, required: false })
   @IsOptional()
   @IsEnum(FeedbackCategory)
@@ -41,7 +51,6 @@ export class CreateFeedbackDto {
   @IsOptional()
   @IsEnum(FeedbackPriority)
   priority?: FeedbackPriority;
-  @ApiProperty({ required: false }) @IsOptional() @IsString() attachmentUrl?: string;
 }
 
 export class UpdateFeedbackDto extends PartialType(CreateFeedbackDto) {
@@ -49,10 +58,18 @@ export class UpdateFeedbackDto extends PartialType(CreateFeedbackDto) {
   @IsOptional()
   @IsEnum(FeedbackStatus)
   status?: FeedbackStatus;
-  @ApiProperty({ required: false }) @IsOptional() @IsString() assigneeId?: string;
 }
 
 export class CreateFeedbackReplyDto {
-  @ApiProperty() @IsString() body!: string;
-  @ApiProperty({ required: false }) @IsOptional() @IsString() attachmentUrl?: string;
+  @ApiProperty() @Trim() @IsString() @MinLength(1) @MaxLength(MAX_BODY) body!: string;
+}
+
+export class QueryFeedbackDto {
+  @ApiProperty({ enum: FeedbackStatus, required: false })
+  @IsOptional()
+  @IsEnum(FeedbackStatus)
+  status?: FeedbackStatus;
+  @ApiProperty({ required: false }) @IsOptional() @Trim() @IsString() @MaxLength(100) search?: string;
+  @ApiProperty({ required: false }) @IsOptional() @Type(() => Number) @IsInt() @Min(0) skip?: number;
+  @ApiProperty({ required: false }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) take?: number;
 }

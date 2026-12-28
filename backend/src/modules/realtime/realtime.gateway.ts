@@ -201,18 +201,17 @@ export class RealtimeGateway
       if (kind === "ticket") {
         const ticket = await this.prisma.feedbackTicket.findUnique({
           where: { id },
-          select: { userId: true, assigneeId: true },
+          select: { userId: true },
         });
         if (!ticket) return false;
         if (ticket.userId === userId) return true;
-        if (ticket.assigneeId === userId) return true;
-        // Staff can also join
+        // Otherwise only those who answer tickets, as in the feedback module
         const staff = await this.prisma.user.findFirst({
           where: {
             id: userId,
             roles: {
               some: {
-                role: { name: { in: ["SUPERADMIN", "ADMIN", "FACULTY"] } },
+                role: { name: { in: ["SUPERADMIN", "ADMIN"] } },
               },
             },
           },

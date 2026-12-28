@@ -13,23 +13,28 @@ export interface CreateFeedbackPayload {
   body: string;
   category?: FeedbackCategory;
   priority?: FeedbackPriority;
-  attachmentUrl?: string;
 }
 
 export interface UpdateFeedbackPayload extends Partial<CreateFeedbackPayload> {
   status?: FeedbackStatus;
-  assigneeId?: string;
 }
 
 export class FeedbackService extends BaseApiService {
   private endpoint = "/feedback";
 
-  async listMine(): Promise<FeedbackTicket[]> {
-    return this.get(`${this.endpoint}/me`);
+  /** All tickets for support, otherwise the user's own. */
+  async list(opts: {
+    status?: FeedbackStatus;
+    search?: string;
+    skip: number;
+    take: number;
+  }): Promise<FeedbackTicket[]> {
+    return this.get(this.endpoint, opts);
   }
 
-  async listAll(status?: FeedbackStatus): Promise<FeedbackTicket[]> {
-    return this.get(this.endpoint, { status });
+  /** Tickets per status, regardless of filters; a status without tickets is left out. */
+  async counts(): Promise<Partial<Record<FeedbackStatus, number>>> {
+    return this.get(`${this.endpoint}/counts`);
   }
 
   async findOne(id: string): Promise<FeedbackTicketDetail> {
@@ -44,8 +49,8 @@ export class FeedbackService extends BaseApiService {
     return this.patch(`${this.endpoint}/${id}`, payload);
   }
 
-  async reply(id: string, body: string, attachmentUrl?: string): Promise<FeedbackReply> {
-    return this.post(`${this.endpoint}/${id}/replies`, { body, attachmentUrl });
+  async reply(id: string, body: string): Promise<FeedbackReply> {
+    return this.post(`${this.endpoint}/${id}/replies`, { body });
   }
 }
 

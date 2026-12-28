@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { FeedbackStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
@@ -10,8 +11,12 @@ import { AchievementsService } from "../achievements/achievements.service";
 import {
   CreateFeedbackDto,
   CreateFeedbackReplyDto,
+  QueryFeedbackDto,
   UpdateFeedbackDto,
 } from "./dto/feedback.dto";
+
+const PERSON = { id: true, firstName: true, lastName: true, avatar: true } as const;
+const isDone = (status: FeedbackStatus) => status === "RESOLVED" || status === "CLOSED";
 
 @Injectable()
 export class FeedbackService {
@@ -28,9 +33,8 @@ export class FeedbackService {
         userId,
         subject: dto.subject,
         body: dto.body,
-        category: dto.category as any,
-        priority: dto.priority as any,
-        attachmentUrl: dto.attachmentUrl,
+        category: dto.category,
+        priority: dto.priority,
       },
     });
 
@@ -40,7 +44,7 @@ export class FeedbackService {
         ["SUPERADMIN", "ADMIN"],
         {
           type: "FEEDBACK_TICKET_CREATED",
-          title: `New ${ticket.priority.toLowerCase()} ticket: ${ticket.category.toLowerCase()}`,
+          title: `New ${ticket.priority.toLowerCase()} ticket: ${ticket.category.toLowerCase().replace("_", " ")}`,
           message: ticket.subject.slice(0, 120),
           data: { ticketId: ticket.id, category: ticket.category },
         },
@@ -55,168 +59,139 @@ export class FeedbackService {
     return ticket;
   }
 
-  async listMy(userId: string) {
+  /** Tickets that need work first, the most urgent on top; finished ones at the end. */
+  async list(userId: string, query: QueryFeedbackDto, isStaff: boolean) {
+    const { search } = query;
     return this.prisma.feedbackTicket.findMany({
-      where: { userId },
-      orderBy: { lastReplyAt: "desc" },
-      take: 100,
-      include: {
-        user: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-        assignee: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
+      where: {
+        ...(!isStaff && { userId }),
+        status: query.status,
+        ...(search && {
+          OR: [
+            { subject: { contains: search } },
+            { body: { contains: search } },
+            ...(isStaff
+              ? [
+                  { user: { firstName: { contains: search } } },
+                  { user: { lastName: { contains: search } } },
+                  { user: { email: { contains: search } } },
+                ]
+              : []),
+          ],
+        }),
       },
+      orderBy: [
+        { closedAt: { sort: "desc", nulls: "first" } },
+        { priority: "desc" },
+        { lastReplyAt: "desc" },
+        { id: "asc" },
+      ],
+      skip: query.skip,
+      take: query.take ?? 100,
+      include: { user: { select: { ...PERSON, email: isStaff } } },
     });
   }
 
-  async listAll(opts: { status?: string } = {}) {
-    return this.prisma.feedbackTicket.findMany({
-      where: opts.status ? { status: opts.status as any } : {},
-      orderBy: [{ priority: "desc" }, { lastReplyAt: "desc" }],
-      take: 200,
-      include: {
-        user: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-        assignee: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-      },
+  async counts(userId: string, isStaff: boolean): Promise<Record<string, number>> {
+    const rows = await this.prisma.feedbackTicket.groupBy({
+      by: ["status"],
+      where: isStaff ? {} : { userId },
+      _count: { _all: true },
     });
+    return Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
   }
 
   async findOne(userId: string, id: string, isStaff = false) {
-    const ticket = await this.prisma.feedbackTicket.findUnique({
+    await this.getAllowed(userId, id, isStaff);
+    return this.prisma.feedbackTicket.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-        assignee: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-        replies: {
-          orderBy: { createdAt: "asc" },
-          include: {
-            author: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-          },
-        },
+        user: { select: { ...PERSON, email: isStaff } },
+        replies: { orderBy: { createdAt: "asc" }, include: { author: { select: PERSON } } },
       },
     });
+  }
+
+  private async getAllowed(userId: string, id: string, isStaff: boolean) {
+    const ticket = await this.prisma.feedbackTicket.findUnique({ where: { id } });
     if (!ticket) throw new NotFoundException("Ticket not found");
-    if (!isStaff && ticket.userId !== userId) {
-      throw new ForbiddenException("Not yours");
-    }
+    if (!isStaff && ticket.userId !== userId) throw new ForbiddenException("Not yours");
     return ticket;
   }
 
-  async update(
-    userId: string,
-    id: string,
-    dto: UpdateFeedbackDto,
-    isStaff = false
-  ) {
-    const ticket = await this.prisma.feedbackTicket.findUnique({
-      where: { id },
-    });
-    if (!ticket) throw new NotFoundException("Ticket not found");
-    if (!isStaff && ticket.userId !== userId) {
-      throw new ForbiddenException("Not yours");
-    }
-    const data: any = {
+  async update(userId: string, id: string, dto: UpdateFeedbackDto, isStaff = false) {
+    const ticket = await this.getAllowed(userId, id, isStaff);
+    const status = isStaff ? dto.status : undefined;
+    const updated = await this.saveTicket(id, {
       subject: dto.subject,
       body: dto.body,
       category: dto.category,
       priority: dto.priority,
-      attachmentUrl: dto.attachmentUrl,
-    };
-    if (isStaff) {
-      data.status = dto.status;
-      data.assigneeId = dto.assigneeId;
-      if (dto.status === "RESOLVED" || dto.status === "CLOSED") {
-        data.closedAt = new Date();
-      }
+      ...(status && status !== ticket.status && { status, closedAt: isDone(status) ? new Date() : null }),
+    });
+
+    if (isDone(updated.status) && updated.status !== ticket.status && ticket.userId !== userId) {
+      void this.notifications
+        .emit({
+          userId: ticket.userId,
+          type: "FEEDBACK_REPLY",
+          title: `Your ticket was ${updated.status === "RESOLVED" ? "resolved" : "closed"}`,
+          message: ticket.subject.slice(0, 80),
+          data: { ticketId: id },
+        })
+        .catch(() => undefined);
     }
-    const updated = await this.prisma.feedbackTicket.update({
-      where: { id },
-      data,
-    });
-
-    // Live-push the patch so anyone viewing the ticket sees the new status/priority
-    this.realtime.emitToTicket(id, "ticket:updated", {
-      ticketId: id,
-      ticket: updated,
-    });
-
     return updated;
   }
 
-  async addReply(
-    userId: string,
-    id: string,
-    dto: CreateFeedbackReplyDto,
-    isStaff = false
-  ) {
-    const ticket = await this.prisma.feedbackTicket.findUnique({
-      where: { id },
-    });
-    if (!ticket) throw new NotFoundException("Ticket not found");
-    if (!isStaff && ticket.userId !== userId) {
-      throw new ForbiddenException("Not yours");
-    }
+  /** Saves the ticket and shows the change to everyone who has it open. */
+  private async saveTicket(id: string, data: Prisma.FeedbackTicketUpdateInput) {
+    const ticket = await this.prisma.feedbackTicket.update({ where: { id }, data });
+    this.realtime.emitToTicket(id, "ticket:updated", { ticketId: id, ticket });
+    return ticket;
+  }
+
+  async addReply(userId: string, id: string, dto: CreateFeedbackReplyDto, isStaff = false) {
+    const ticket = await this.getAllowed(userId, id, isStaff);
+    const asSupport = ticket.userId !== userId;
     const reply = await this.prisma.feedbackReply.create({
-      data: {
-        ticketId: id,
-        authorId: userId,
-        isStaff,
-        body: dto.body,
-        attachmentUrl: dto.attachmentUrl,
-      },
-      include: {
-        author: { select: { id: true, firstName: true, lastName: true, avatar: true, email: true } },
-      },
-    });
-    await this.prisma.feedbackTicket.update({
-      where: { id },
-      data: {
-        lastReplyAt: new Date(),
-        status: isStaff ? "WAITING_USER" : "IN_PROGRESS",
-      },
+      data: { ticketId: id, authorId: userId, isStaff: asSupport, body: dto.body },
+      include: { author: { select: PERSON } },
     });
 
-    // Live-push the new reply to anyone viewing the ticket
-    this.realtime.emitToTicket(id, "ticket:reply:created", {
-      ticketId: id,
-      reply,
+    // A reply from the student reopens a finished ticket; a closing word from support doesn't.
+    let status: FeedbackStatus;
+    if (asSupport) status = isDone(ticket.status) ? ticket.status : "WAITING_USER";
+    else status = isDone(ticket.status) || ticket.status === "OPEN" ? "OPEN" : "IN_PROGRESS";
+    await this.saveTicket(id, {
+      status,
+      lastReplyAt: reply.createdAt,
+      ...(!isDone(status) && { closedAt: null }),
     });
 
-    // Notify the ticket owner if a staff member replied
-    if (isStaff && ticket.userId !== userId) {
-      this.notifications.emit({
-        userId: ticket.userId,
-        type: "FEEDBACK_REPLY",
-        title: "Support replied to your ticket",
-        message: ticket.subject.slice(0, 80),
-        data: { ticketId: id, replyId: reply.id },
-      });
-    }
+    this.realtime.emitToTicket(id, "ticket:reply:created", { ticketId: id, reply });
 
-    // Notify staff when the user replies. If the ticket has an assignee,
-    // notify just them; otherwise fan out to all admins so someone picks it up.
-    if (!isStaff && ticket.userId === userId) {
-      if (ticket.assigneeId) {
-        void this.notifications.emit({
-          userId: ticket.assigneeId,
-          type: "FEEDBACK_USER_REPLY",
-          title: "User replied on your ticket",
-          message: ticket.subject.slice(0, 80),
-          data: { ticketId: id, replyId: reply.id },
-        });
-      } else {
-        void this.notifications
-          .emitToRoles(
-            ["SUPERADMIN", "ADMIN"],
-            {
-              type: "FEEDBACK_USER_REPLY",
-              title: "User replied on a ticket",
-              message: ticket.subject.slice(0, 80),
-              data: { ticketId: id, replyId: reply.id },
-            },
-            userId
-          )
-          .catch(() => undefined);
-      }
-    }
+    const message = ticket.subject.slice(0, 80);
+    const data = { ticketId: id, replyId: reply.id };
+    const notice: Promise<unknown> = asSupport
+      ? this.notifications.emit({
+          userId: ticket.userId,
+          type: "FEEDBACK_REPLY",
+          title: "Support replied to your ticket",
+          message,
+          data,
+        })
+      : this.notifications.emitToRoles(
+          ["SUPERADMIN", "ADMIN"],
+          {
+            type: "FEEDBACK_USER_REPLY",
+            title: isDone(ticket.status) ? "User reopened a ticket" : "User replied on a ticket",
+            message,
+            data,
+          },
+          userId
+        );
+    void notice.catch(() => undefined);
 
     return reply;
   }

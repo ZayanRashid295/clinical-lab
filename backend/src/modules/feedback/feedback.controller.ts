@@ -12,18 +12,13 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { FeedbackService } from "./feedback.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { isSupport } from "../../common/utils/moderator.util";
 import {
   CreateFeedbackDto,
   CreateFeedbackReplyDto,
+  QueryFeedbackDto,
   UpdateFeedbackDto,
 } from "./dto/feedback.dto";
-
-function isStaff(req: any): boolean {
-  const roles: string[] = (req.user?.roles ?? []).map((r: any) =>
-    typeof r === "string" ? r.toUpperCase() : r?.name?.toUpperCase() ?? ""
-  );
-  return roles.some((r) => ["SUPERADMIN", "ADMIN"].includes(r));
-}
 
 @ApiTags("feedback")
 @Controller("feedback")
@@ -34,15 +29,20 @@ export class FeedbackController {
 
   @Get("me")
   @ApiOperation({ summary: "List my tickets" })
-  myTickets(@Request() req) {
-    return this.service.listMy(req.user?.userId);
+  myTickets(@Request() req, @Query() query: QueryFeedbackDto) {
+    return this.service.list(req.user?.userId, query, false);
   }
 
   @Get()
-  @ApiOperation({ summary: "List all tickets (admin)" })
-  list(@Request() req, @Query("status") status?: string) {
-    if (!isStaff(req)) return this.service.listMy(req.user?.userId);
-    return this.service.listAll({ status });
+  @ApiOperation({ summary: "List all tickets (admin) or my own" })
+  list(@Request() req, @Query() query: QueryFeedbackDto) {
+    return this.service.list(req.user?.userId, query, isSupport(req));
+  }
+
+  @Get("counts")
+  @ApiOperation({ summary: "Number of tickets per status, all (admin) or my own" })
+  counts(@Request() req) {
+    return this.service.counts(req.user?.userId, isSupport(req));
   }
 
   @Post()
@@ -54,7 +54,7 @@ export class FeedbackController {
   @Get(":id")
   @ApiOperation({ summary: "Get a ticket with replies" })
   get(@Request() req, @Param("id") id: string) {
-    return this.service.findOne(req.user?.userId, id, isStaff(req));
+    return this.service.findOne(req.user?.userId, id, isSupport(req));
   }
 
   @Patch(":id")
@@ -64,7 +64,7 @@ export class FeedbackController {
     @Param("id") id: string,
     @Body() dto: UpdateFeedbackDto
   ) {
-    return this.service.update(req.user?.userId, id, dto, isStaff(req));
+    return this.service.update(req.user?.userId, id, dto, isSupport(req));
   }
 
   @Post(":id/replies")
@@ -74,6 +74,6 @@ export class FeedbackController {
     @Param("id") id: string,
     @Body() dto: CreateFeedbackReplyDto
   ) {
-    return this.service.addReply(req.user?.userId, id, dto, isStaff(req));
+    return this.service.addReply(req.user?.userId, id, dto, isSupport(req));
   }
 }
