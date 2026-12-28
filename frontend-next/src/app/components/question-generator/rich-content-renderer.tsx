@@ -2131,20 +2131,21 @@ function RenderImages({ item }: { item: ContentItem }) {
   return (
     <div key={item.id} className="my-4">
       <div
-        className="grid gap-4 auto-cols-fr justify-center"
+        className="grid gap-4 auto-cols-fr items-start justify-center"
         style={{
-          gridTemplateColumns: `repeat(${Math.min(imageCount, 3)}, minmax(0, 450px))`,
+          // A single picture gets more room, so the text in it can be read.
+          gridTemplateColumns: `repeat(${Math.min(imageCount, 3)}, minmax(0, ${imageCount === 1 ? 720 : 450}px))`,
         }}
       >
         {Array.from({ length: imageCount }).map((_, idx) => {
           const imageUrl = images[idx]
           return (
-            <div key={idx} className="max-w-[450px] aspect-square rounded-lg overflow-hidden border border-border dark:border-gray-700 bg-muted dark:bg-gray-800 mx-auto">
+            <div key={idx} className="w-fit max-w-full rounded-lg overflow-hidden border border-border dark:border-gray-700 bg-muted dark:bg-gray-800 mx-auto">
               {imageUrl ? (
                 <img
                   src={imageUrl || "/placeholder.svg"}
                   alt={`Explanation image ${idx + 1}`}
-                  className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                  className="block h-auto max-w-full cursor-pointer hover:opacity-90 transition-opacity"
                   onClick={() => openPreviewImage?.(imageUrl)}
                   onError={(e) => {
                     const target = e.target as HTMLImageElement
@@ -2153,7 +2154,7 @@ function RenderImages({ item }: { item: ContentItem }) {
                   }}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground dark:text-gray-400 text-sm bg-muted/50 dark:bg-gray-800/50">
+                <div className="aspect-square w-[450px] max-w-full flex items-center justify-center text-muted-foreground dark:text-gray-400 text-sm bg-muted/50 dark:bg-gray-800/50">
                   {`Image ${idx + 1}`}
                 </div>
               )}
