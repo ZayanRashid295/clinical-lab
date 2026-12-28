@@ -23,6 +23,11 @@ export interface QuestionPaper {
   answeredCount?: number;
   /** Right answers; sent with the list of tests, null while an exam is open. */
   correctCount?: number | null;
+  /** Names of the subjects and systems its questions are from; sent with the list of tests. */
+  subjects?: string[];
+  systems?: string[];
+  /** When the time of an open test runs out; sent with the list of tests. */
+  endsAt?: string | null;
   createdAt: string;
   updatedAt: string;
   user?: {

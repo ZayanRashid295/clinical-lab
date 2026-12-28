@@ -23,6 +23,7 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
 import { authService } from "@/shared/services/auth.service"
 import { savedAnswerIndex } from "@/app/utils/saved-answer"
+import { poolDescription } from "@/app/utils/question-pool"
 import { useQuestionTimer } from "@/hooks/useQuestionTimer"
 import { hidesAnswers, timeLimitMinutes } from "@/app/utils/test-completion"
 import type { QuestionPaperType } from "@/app/types/assessment"
@@ -119,12 +120,15 @@ export default function StudentQuestionView() {
   }
 
   /** What was chosen on the Create Test page. */
-  const getNewTestSettings = (questionCount: number): { type: QuestionPaperType; timeLimit?: number } => {
+  const getNewTestSettings = (
+    questionCount: number
+  ): { type: QuestionPaperType; timeLimit?: number; description?: string } => {
     const params = getSearchParams()
     const timed = params.get("timed") === "true"
     return {
       type: params.get("mode") === "exam" ? "exam" : timed ? "timed" : "practice",
       timeLimit: timed ? timeLimitMinutes(questionCount) : undefined,
+      description: poolDescription(params.get("pool"), params.get("marked") === "true"),
     }
   }
 

@@ -60,7 +60,7 @@ export function DeleteTestDialog({ test, onClose, onConfirm }: TestDialogProps) 
           <AlertDialogDescription>
             &ldquo;{test.name}&rdquo; will be removed from your tests and your performance scores. You can&apos;t undo
             this. Its questions still count as used.
-            {test.type === "mock" && " The exam stays in your Mock Exams history."}
+            {test.type === "mock" && " It also leaves your Mock Exams history."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {failed && <FailedNote>The test could not be deleted. Check your connection and try again.</FailedNote>}

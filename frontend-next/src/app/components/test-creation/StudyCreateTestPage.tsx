@@ -35,15 +35,7 @@ import {
   STUDY_FEATURE_KEYS,
   useStudyFeatureGate,
 } from "@/hooks/useSubscriptionUpgradeModal";
-
-type QuestionPool = "unused" | "incorrect" | "omitted" | "correct";
-
-const POOL_LABELS: Record<QuestionPool, string> = {
-  unused: "Unused",
-  incorrect: "Incorrect",
-  omitted: "Omitted",
-  correct: "Correct",
-};
+import { POOL_LABELS, type QuestionPool } from "@/app/utils/question-pool";
 
 interface ValidationErrors {
   systems?: string;

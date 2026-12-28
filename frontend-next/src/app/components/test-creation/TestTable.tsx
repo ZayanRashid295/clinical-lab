@@ -10,10 +10,10 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { MoreVertical, Play, BarChart3, FileText, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { isTestFinished, tutorModeLockReason } from "@/app/utils/test-completion";
+import { isOpenHiddenTest, isTestFinished, tutorModeLockReason } from "@/app/utils/test-completion";
 import { type ColumnChoice, type OptionalColumn, columnClass } from "./test-table-columns";
 
-interface Test {
+export interface Test {
   id: string;
   score: number;
   name: string;
@@ -23,12 +23,14 @@ interface Test {
   subjects: string;
   systems: string;
   questionCount: number;
-  /** Questions with a saved answer. Optional for older callers. */
-  answeredCount?: number;
+  /** Questions with a saved answer. */
+  answeredCount: number;
   type?: string;
   timeLimit?: number | null;
   /** Set once the student has finished the test. */
   completedAt?: string | null;
+  /** When the time of an open test runs out. */
+  endsAt?: string | null;
 }
 
 interface TestTableProps {
@@ -41,12 +43,22 @@ interface TestTableProps {
   onDelete: (testId: string) => void;
 }
 
-const isInProgress = (t: Test) =>
-  t.answeredCount !== undefined &&
-  t.questionCount > 0 &&
-  !isTestFinished({ ...t, answeredCount: t.answeredCount });
+const isInProgress = (t: Test) => t.questionCount > 0 && !isTestFinished(t);
+
+/** Left behind when a new test was closed before its questions were saved. */
+const isEmpty = (t: Test) => t.questionCount === 0;
 
 function ScoreBadge({ test }: { test: Test }) {
+  if (isEmpty(test)) {
+    return (
+      <span
+        className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300"
+        data-testid={`badge-score-${test.id}`}
+      >
+        No questions
+      </span>
+    );
+  }
   if (isInProgress(test)) {
     return (
       <span
@@ -74,6 +86,14 @@ function ScoreBadge({ test }: { test: Test }) {
   );
 }
 
+/** A test with a clock keeps running while the student is away. */
+function EndsAt({ test }: { test: Test }) {
+  if (!test.endsAt || !isInProgress(test)) return null;
+  return (
+    <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">Time runs out {test.endsAt}</p>
+  );
+}
+
 function TruncatedList({ value }: { value: string }) {
   return (
     <span className="block max-w-[16rem] truncate" title={value}>
@@ -92,14 +112,18 @@ export function TestTable({
   onDelete,
 }: TestTableProps) {
   const col = (column: OptionalColumn) => columnClass(columns, column);
-  const openTest = (t: Test) => (isInProgress(t) ? onResume?.(t.id) : onViewResults?.(t.id));
+  const openTest = (t: Test) => {
+    if (isEmpty(t)) return;
+    if (isInProgress(t)) onResume?.(t.id);
+    else onViewResults?.(t.id);
+  };
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   const actions = (t: Test, compact = false) => {
-    const modeLock = tutorModeLockReason({ ...t, answeredCount: t.answeredCount ?? 0 });
+    const modeLock = isEmpty(t) ? "This test has no questions" : tutorModeLockReason(t);
     return (
     <div className="flex items-center justify-end gap-1" onClick={stop}>
-      {!t.completedAt && (
+      {!isEmpty(t) && !t.completedAt && (
         <Button
           variant="ghost"
           size="sm"
@@ -112,6 +136,9 @@ export function TestTable({
           <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Resume</span>
         </Button>
       )}
+      {/* An open exam has nothing to show until it is finished. */}
+      {!isEmpty(t) && !isOpenHiddenTest(t) && (
+      <>
       <Button
         variant="ghost"
         size="sm"
@@ -134,6 +161,8 @@ export function TestTable({
         <BarChart3 className={cn("h-4 w-4", !compact && "xl:mr-1")} />
         <span className={compact ? "ml-1" : "sr-only xl:not-sr-only"}>Analysis</span>
       </Button>
+      </>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" data-testid={`button-menu-${t.id}`} aria-label="More actions">
@@ -174,7 +203,7 @@ export function TestTable({
 
   if (tests.length === 0) {
     return (
-      <div className={cn(shell, "py-10 text-center text-sm text-slate-500 dark:text-slate-400")}>No tests found</div>
+      <div className={cn(shell, "py-10 text-center text-sm text-slate-500 dark:text-slate-400")}>No tests match your search</div>
     );
   }
 
@@ -193,6 +222,7 @@ export function TestTable({
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {t.date} · {t.mode} · {t.questionCount} Qs
                   </p>
+                  <EndsAt test={t} />
                 </div>
                 <ScoreBadge test={t} />
               </div>
@@ -238,6 +268,7 @@ export function TestTable({
                     <p className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                       {t.date} · {t.mode}
                     </p>
+                    <EndsAt test={t} />
                   </td>
                   <td className={cn("whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300", col("pool"))}>{t.pool}</td>
                   <td className={cn("px-4 py-3 text-slate-700 dark:text-slate-300", col("subjects"))}>

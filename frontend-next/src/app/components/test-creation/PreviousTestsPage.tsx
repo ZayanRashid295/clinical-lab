@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { TestTable } from "./TestTable";
+import { type Test, TestTable } from "./TestTable";
 import { openTestUrl } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -30,31 +30,13 @@ import {
 } from "./test-table-columns";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
-import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
 import { authService } from "@/shared/services/auth.service";
-import { getQuestionHierarchyColumns } from "@/app/utils/question-hierarchy-display";
+import { poolFromDescription } from "@/app/utils/question-pool";
+import type { QuestionPaper } from "@/app/types/assessment";
 import { APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
-import { mapWithLimit } from "@/app/utils/map-with-limit";
 import { cn } from "@/shared/utils/cn";
 
-interface TestData {
-  id: string;
-  score: number;
-  name: string;
-  date: string;
-  mode: string;
-  pool: string;
-  subjects: string;
-  systems: string;
-  questionCount: number;
-  answeredCount: number;
-  type?: string;
-  timeLimit?: number | null;
-  completedAt?: string | null;
-}
-
 const questionPapersService = new QuestionPapersService();
-const questionsService = new QuestionPaperQuestionsService();
 
 function modeLabel(type?: string, timeLimit?: number | null): string {
   if (type === "mock") return "Mock exam";
@@ -62,80 +44,27 @@ function modeLabel(type?: string, timeLimit?: number | null): string {
   return type === "timed" ? "Tutored, Timed" : "Tutored, Untimed";
 }
 
-/** Score, progress and subjects of one test, worked out from its questions. */
-async function loadTestDetails(paper: any): Promise<TestData> {
-  // Get questions for this paper (with pagination if needed)
-  // We need to fetch questions to calculate score and extract subjects/systems
-  let allQuestions: any[] = [];
-  let page = 1;
-  let hasMore = true;
-  const totalQuestionCount = paper._count?.questionPaperQuestions || paper.totalQuestions || 0;
-  
-  // Only fetch if we have questions
-  if (totalQuestionCount > 0) {
-    while (hasMore) {
-      const questionsResponse = await questionsService.getQuestionPaperQuestions({
-        questionPaperId: paper.id,
-        page,
-        // Tests hold at most 40 questions: one request instead of several 10-item pages.
-        limit: 100,
-      });
+const dateTime = (value: string) =>
+  new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-      // Handle both array and paginated response formats
-      const questionsArray = Array.isArray(questionsResponse)
-        ? questionsResponse
-        : (questionsResponse as any)?.data || [];
-      
-      allQuestions = [...allQuestions, ...questionsArray];
-      
-      // Check if there are more pages
-      if (Array.isArray(questionsResponse)) {
-        hasMore = false; // If it's an array, we got everything
-      } else {
-        const pagination = (questionsResponse as any)?.pagination;
-        hasMore = pagination && page < pagination.totalPages;
-        page++;
-      }
-    }
-  }
-  
-  const questionsArray = allQuestions;
-
-  // Calculate score
-  const totalQuestions = totalQuestionCount || questionsArray.length;
-  const correctAnswers = questionsArray.filter((q) => q.isCorrect === true).length;
-  const answeredCount = questionsArray.filter(
-    (q) => q.userAnswer !== null && q.userAnswer !== undefined && q.userAnswer !== ""
-  ).length;
-  const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
-
-  // Extract unique subjects and systems from questions
-  const subjectsSet = new Set<string>();
-  const systemsSet = new Set<string>();
-
-  questionsArray.forEach((qpq) => {
-    const h = getQuestionHierarchyColumns(qpq.question);
-    if (h.subject !== "—") subjectsSet.add(h.subject);
-    if (h.system !== "—") systemsSet.add(h.system);
-  });
-
-  // The pool chosen on Create Test is not saved with the test.
-  const pool = "Custom";
-
+function toTest(paper: QuestionPaper): Test {
+  const questionCount = paper._count?.questionPaperQuestions ?? paper.totalQuestions ?? 0;
   return {
     id: paper.id,
-    score,
+    // The server sends no count of right answers while an exam is open.
+    score: questionCount > 0 ? Math.round(((paper.correctCount ?? 0) / questionCount) * 100) : 0,
     name: paper.name,
-    date: new Date(paper.createdAt).toLocaleDateString(),
+    date: dateTime(paper.createdAt),
     mode: modeLabel(paper.type, paper.timeLimit),
-    pool,
-    subjects: Array.from(subjectsSet).join(", ") || "Multiple",
-    systems: Array.from(systemsSet).join(", ") || "Multiple",
-    questionCount: totalQuestions,
-    answeredCount,
+    pool: poolFromDescription(paper.description) ?? "—",
+    subjects: paper.subjects?.join(", ") || "—",
+    systems: paper.systems?.join(", ") || "—",
+    questionCount,
+    answeredCount: paper.answeredCount ?? 0,
     type: paper.type,
     timeLimit: paper.timeLimit,
     completedAt: paper.completedAt,
+    endsAt: paper.endsAt ? dateTime(paper.endsAt) : null,
   };
 }
 
@@ -144,8 +73,7 @@ export default function PreviousTestsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [papers, setPapers] = useState<any[]>([]);
-  const [details, setDetails] = useState<Record<string, TestData>>({});
+  const [tests, setTests] = useState<Test[]>([]);
   const [pageSize, setPageSize] = useState(10);
   const [requestedPage, setPage] = useState(1);
   const [columns, setColumns] = useState<ColumnChoice>({});
@@ -161,7 +89,8 @@ export default function PreviousTestsPage() {
           setLoadFailed(true);
           return;
         }
-        setPapers(await questionPapersService.getAllQuestionPapers({ userId: user.id, status: "ACTIVE" }));
+        const papers = await questionPapersService.getAllQuestionPapers({ userId: user.id, status: "ACTIVE" });
+        setTests(papers.map(toTest));
       } catch (error) {
         console.error("Failed to fetch tests:", error);
         setLoadFailed(true);
@@ -173,45 +102,19 @@ export default function PreviousTestsPage() {
     fetchPapers();
   }, []);
 
-  const filteredPapers = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return papers.filter((paper) => (paper.name ?? "").toLowerCase().includes(query));
-  }, [papers, searchQuery]);
+  const filteredTests = useMemo(() => {
+    const words = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    return tests.filter((t) => {
+      const text = [t.name, t.date, t.mode, t.pool, t.subjects, t.systems].join(" ").toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+  }, [tests, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredPapers.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredTests.length / pageSize));
   // Deleting the only test on the last page leaves that page empty.
   const page = Math.min(requestedPage, totalPages);
   const firstIndex = (page - 1) * pageSize;
-  const visiblePapers = useMemo(
-    () => filteredPapers.slice(firstIndex, firstIndex + pageSize),
-    [filteredPapers, firstIndex, pageSize]
-  );
-
-  // Questions are only needed for the tests on screen; loaded ones are kept.
-  useEffect(() => {
-    const missing = visiblePapers.filter((paper) => !details[paper.id]);
-    if (missing.length === 0 || loadFailed) return;
-    let cancelled = false;
-    // Short wait so typing in the search box doesn't start a load per letter.
-    const timer = setTimeout(async () => {
-      try {
-        const loaded = await mapWithLimit(missing, 6, loadTestDetails);
-        if (cancelled) return;
-        setDetails((prev) => ({ ...prev, ...Object.fromEntries(loaded.map((t) => [t.id, t])) }));
-      } catch (error) {
-        console.error("Failed to fetch test details:", error);
-        if (!cancelled) setLoadFailed(true);
-      }
-    }, 150);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [visiblePapers, details, loadFailed]);
-
-  const visibleTests = visiblePapers.map((paper) => details[paper.id]).filter(Boolean);
-  // Rows that are already loaded stay on screen while another one moves up after a delete.
-  const detailsReady = visibleTests.length > 0 || visiblePapers.length === 0;
+  const visibleTests = filteredTests.slice(firstIndex, firstIndex + pageSize);
 
   if (isLoading) {
     return (
@@ -234,7 +137,7 @@ export default function PreviousTestsPage() {
   const handleResume = (id: string) => {
     // Use window.location to ensure full navigation with query params
     // This ensures the route is properly matched and query params are preserved
-    const url = openTestUrl(id, papers.find((paper) => paper.id === id)?.type);
+    const url = openTestUrl(id, tests.find((t) => t.id === id)?.type);
     window.location.href = url;
   };
 
@@ -257,17 +160,17 @@ export default function PreviousTestsPage() {
     const saved = (await questionPapersService.updateQuestionPaper(id, { type })) as { type?: string };
     // The server keeps the old mode when it can't be changed any more.
     if (saved.type !== type) throw new Error("The mode of this test can no longer be changed");
-    const change = { type, timeLimit: null };
-    setPapers((prev) => prev.map((paper) => (paper.id === id ? { ...paper, ...change } : paper)));
-    setDetails((prev) => ({ ...prev, [id]: { ...prev[id], ...change, mode: modeLabel(type) } }));
+    setTests((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, type, timeLimit: null, mode: modeLabel(type) } : t))
+    );
   };
 
   const handleDelete = async (id: string) => {
     await questionPapersService.delete(id);
-    setPapers((prev) => prev.filter((paper) => paper.id !== id));
+    setTests((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const dialogTest = openDialog && details[openDialog.testId];
+  const dialogTest = openDialog && tests.find((t) => t.id === openDialog.testId);
   const closeDialog = () => setOpenDialog(null);
 
   return (
@@ -283,7 +186,8 @@ export default function PreviousTestsPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-slate-500" />
           <Input
-            placeholder="Search tests..."
+            placeholder="Search by name, date, mode or system..."
+            aria-label="Search tests"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -354,7 +258,15 @@ export default function PreviousTestsPage() {
             Try again
           </Button>
         </div>
-      ) : detailsReady ? (
+      ) : tests.length === 0 ? (
+        <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-10 text-center shadow-sm dark:border-white/10 dark:bg-white/5">
+          <p className="font-medium text-[color:var(--app-text)]">You haven&apos;t taken any tests yet</p>
+          <p className="mt-1 text-sm text-[color:var(--app-muted)]">Your tests appear here as soon as you start one.</p>
+          <Button size="sm" className="mt-4" onClick={() => router.push("/test-creation/study-create")}>
+            Create a test
+          </Button>
+        </div>
+      ) : (
         <TestTable
           tests={visibleTests}
           columns={columns}
@@ -364,16 +276,16 @@ export default function PreviousTestsPage() {
           onEditMode={(testId) => setOpenDialog({ kind: "mode", testId })}
           onDelete={(testId) => setOpenDialog({ kind: "delete", testId })}
         />
-      ) : (
-        <Skeleton className="h-64 w-full bg-muted dark:bg-white/10" />
       )}
 
-      {!loadFailed && (
+      {!loadFailed && tests.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground dark:text-slate-400" data-testid="text-tests-range">
-            {filteredPapers.length === 0
-              ? `Showing 0 of ${papers.length} tests`
-              : `Showing ${firstIndex + 1}–${firstIndex + visiblePapers.length} of ${filteredPapers.length} tests`}
+            {filteredTests.length === 0
+              ? `Showing 0 of ${tests.length} tests`
+              : `Showing ${firstIndex + 1}–${firstIndex + visibleTests.length} of ${filteredTests.length} ${
+                  filteredTests.length === 1 ? "test" : "tests"
+                }`}
           </p>
           <div className="flex items-center gap-2">
             <Button
