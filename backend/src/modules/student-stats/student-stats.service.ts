@@ -1,14 +1,25 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { summarizeTests } from "./student-tests.util";
+import { AssessmentsService } from "../assessments/assessments.service";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { StudyTaskStatus } from "@prisma/client";
 
 @Injectable()
 export class StudentStatsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(StudentStatsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private assessments: AssessmentsService
+  ) {}
 
   /** Aggregated student dashboard stats. Always returns numbers (never null). */
   async getDashboard(userId: string) {
+    // Tests whose time ran out while the student was away count as finished.
+    await this.assessments
+      .finishOverdueTests(userId)
+      .catch((e) => this.logger.error(`Overdue tests of ${userId} were not finished: ${e?.message}`));
+
     const [totalQuestions, papers, seenQuestions, bookmarks, activePlan] = await Promise.all([
       this.prisma.question.count({ where: { isActive: true } }),
       this.prisma.questionPaper.findMany({

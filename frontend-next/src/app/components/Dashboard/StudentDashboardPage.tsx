@@ -52,8 +52,12 @@ import {
 } from "@/lib/fyp/medprep-session-service";
 import { getClinicalUserId } from "@/lib/fyp/medprep-user";
 import { cn } from "@/shared/utils/cn";
+import { scoreTone } from "@/app/utils/score-level";
+import { openTestUrl } from "@/app/utils/test-completion";
 import {
   dateLabel,
+  dayLabel,
+  dayLabelInText,
   planStage,
   taskState,
   type TaskState,
@@ -136,6 +140,10 @@ const MODE_VISUAL: Record<
     cardRing: "hover:border-cyan-300/80 dark:hover:border-cyan-800/60",
   },
 };
+
+/** The server scores a test a minute after its time ran out. */
+const SCORED_AFTER_MS = 65_000;
+const RETRY_MS = 15_000;
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -310,6 +318,36 @@ export default function StudentDashboardPage() {
 
   const inProgress = stats?.tests.inProgress;
   const lastCompleted = stats?.tests.lastTest;
+  const lastPercent =
+    lastCompleted && lastCompleted.totalQuestions > 0
+      ? Math.round((lastCompleted.correct / lastCompleted.totalQuestions) * 100)
+      : 0;
+
+  const [now, setNow] = useState(() => Date.now());
+  const endsAt = inProgress?.endsAt ? new Date(inProgress.endsAt).getTime() : null;
+  const timeUp = endsAt !== null && now >= endsAt;
+
+  // Says when the time of a running test is up, and then fetches its result.
+  useEffect(() => {
+    if (endsAt === null) return;
+    const wait = endsAt - Date.now();
+    const timer =
+      wait > 0
+        ? setTimeout(() => setNow(Date.now()), wait)
+        : setTimeout(() => {
+            setNow(Date.now());
+            void loadAll();
+          }, Math.max(wait + SCORED_AFTER_MS, RETRY_MS));
+    // Timers stand still while the computer sleeps.
+    const onVisible = () => {
+      if (!document.hidden) setNow(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [endsAt, now]);
 
   const points = achievementsOverview?.points;
   const badgeCounts = achievementsOverview?.counts;
@@ -421,6 +459,7 @@ export default function StudentDashboardPage() {
           {/* Main column */}
           <div className="min-w-0 space-y-4 xl:col-span-2">
             {/* Continue */}
+            {(!lastCompleted || inProgress) && (
             <section
               className={cn(
                 SURFACE,
@@ -441,10 +480,14 @@ export default function StudentDashboardPage() {
               ) : inProgress ? (
                 <>
                   <div className="min-w-0 flex-1">
-                    <p className={cn("text-xs font-medium", MUTED)}>Continue where you left off</p>
+                    <p className={cn("text-xs font-medium", MUTED)}>
+                      {timeUp ? "Time is up" : endsAt ? "The clock is running" : "Continue where you left off"}
+                    </p>
                     <p className="mt-1 truncate text-base font-semibold">{inProgress.name}</p>
                     <p className={cn("mt-0.5 text-sm", MUTED)}>
                       {inProgress.answered} of {inProgress.totalQuestions} answered
+                      {endsAt && !timeUp ? ` · ends ${dayLabelInText(endsAt)}` : ""}
+                      {timeUp ? " · being scored, the result shows here in about a minute" : ""}
                     </p>
                     <Bar
                       value={
@@ -455,28 +498,18 @@ export default function StudentDashboardPage() {
                       className="mt-3 max-w-md"
                     />
                   </div>
-                  <Button onClick={() => void router.push(`/test-session/${inProgress.id}`)}>
-                    <PlayCircle className="mr-1.5 h-4 w-4" />
-                    Continue test
-                  </Button>
-                </>
-              ) : lastCompleted ? (
-                <>
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("text-xs font-medium", MUTED)}>Last test</p>
-                    <p className="mt-1 truncate text-base font-semibold">{lastCompleted.name}</p>
-                    <p className={cn("mt-0.5 text-sm", MUTED)}>
-                      {lastCompleted.correct} of {lastCompleted.totalQuestions} correct
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" asChild>
-                      <Link href={`/test-session/${lastCompleted.id}`}>Review</Link>
+                  {!timeUp && (
+                    <Button
+                      onClick={() =>
+                        void router.push(
+                          endsAt ? openTestUrl(inProgress.id, inProgress.type) : `/test-session/${inProgress.id}`
+                        )
+                      }
+                    >
+                      <PlayCircle className="mr-1.5 h-4 w-4" />
+                      Continue test
                     </Button>
-                    <Button variant="ghost" asChild>
-                      <Link href="/previous-tests">All tests</Link>
-                    </Button>
-                  </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -500,6 +533,31 @@ export default function StudentDashboardPage() {
                 </>
               )}
             </section>
+            )}
+
+            {/* Latest result */}
+            {lastCompleted && (
+              <section
+                className={cn(SURFACE, "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between")}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className={cn("text-xs font-medium", MUTED)}>Latest result</p>
+                  <p className="mt-1 truncate text-base font-semibold">{lastCompleted.name}</p>
+                  <p className={cn("mt-0.5 text-sm", MUTED)}>
+                    <span className={cn("font-semibold tabular-nums", scoreTone(lastPercent))}>{lastPercent}%</span>
+                    {` · ${lastCompleted.correct} of ${lastCompleted.totalQuestions} correct · finished ${dayLabelInText(lastCompleted.lastUsed)}`}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" asChild>
+                    <Link href={`/test-results/${lastCompleted.id}`}>See results</Link>
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <Link href="/previous-tests">All tests</Link>
+                  </Button>
+                </div>
+              </section>
+            )}
 
             {/* AI Simulation — resume active simulations */}
             {AI_SIMULATION_ENABLED &&
@@ -821,9 +879,12 @@ export default function StudentDashboardPage() {
                       {planTasks.completed} of {planTasks.total} tasks done
                     </span>
                     {planTasks.overdue > 0 && (
-                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <Link
+                        href="/study-planner"
+                        className="text-xs font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-400"
+                      >
                         {planTasks.overdue} overdue
-                      </span>
+                      </Link>
                     )}
                   </div>
                   <Bar
@@ -838,10 +899,7 @@ export default function StudentDashboardPage() {
                         <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                           <span className="truncate">{t.title}</span>
                           <span className={cn("shrink-0 text-xs", MUTED)}>
-                            {new Date(t.scheduledFor).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                            })}
+                            {dayLabel(t.scheduledFor)}
                           </span>
                         </li>
                       ))}

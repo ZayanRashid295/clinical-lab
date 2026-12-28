@@ -90,6 +90,8 @@ export interface StudentDashboardStats {
       isInProgress: boolean;
       updatedAt: string;
       createdAt: string;
+      /** When it was finished, in milliseconds. */
+      lastUsed: number;
     } | null;
     inProgress: {
       id: string;
@@ -101,6 +103,8 @@ export interface StudentDashboardStats {
       correct: number | null;
       isCompleted: boolean;
       isInProgress: boolean;
+      /** When the time runs out; null without a clock. */
+      endsAt?: string | null;
     } | null;
   };
   bookmarks: number;

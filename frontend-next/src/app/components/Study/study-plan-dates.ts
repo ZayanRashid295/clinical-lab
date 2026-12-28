@@ -53,3 +53,18 @@ export function taskState(
   tomorrow.setDate(tomorrow.getDate() + 1);
   return start < tomorrow.getTime() ? "today" : "upcoming";
 }
+
+/** "Today, 7:00 PM", "Tomorrow, 9:00 AM", or the date for any other day. */
+export function dayLabel(value: string | number, now = new Date()): string {
+  const date = new Date(value);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const time = date.toLocaleTimeString([], { timeStyle: "short" });
+  if (toDateInput(date) === toDateInput(now)) return `Today, ${time}`;
+  if (toDateInput(date) === toDateInput(tomorrow)) return `Tomorrow, ${time}`;
+  return date.toLocaleDateString([], { dateStyle: "medium" });
+}
+
+/** The same inside a sentence: "ends today, 7:00 PM". */
+export const dayLabelInText = (value: string | number) =>
+  dayLabel(value).replace(/^To(day|morrow)/, (word) => word.toLowerCase());

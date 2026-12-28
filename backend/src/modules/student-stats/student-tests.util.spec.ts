@@ -53,4 +53,20 @@ describe("summarizeTests", () => {
     const s = summarizeTests([paper("newer", "practice", [true, null], { createdAt: day(20) }), old]);
     expect(s.inProgress?.id).toBe("old");
   });
+
+  it("puts a running clock first, also before the first answer", () => {
+    const started = new Date(Date.now() - 5 * 60_000);
+    const s = summarizeTests([
+      paper("practice", "practice", [true, null], { createdAt: new Date() }),
+      paper("later", "timed", [true, null], { timeLimit: 60, createdAt: started }),
+      paper("mock", "mock", [null, null], { timeLimit: 25, createdAt: started }),
+    ]);
+    expect(s.inProgress?.id).toBe("mock");
+    expect(s.inProgress?.endsAt?.getTime()).toBe(started.getTime() + 25 * 60_000);
+  });
+
+  it("leaves out tests whose questions were never saved", () => {
+    const s = summarizeTests([paper("empty", "practice", [], { totalQuestions: 10 }), paper("new", "practice", [null])]);
+    expect([s.total, s.completed]).toEqual([1, 0]);
+  });
 });
