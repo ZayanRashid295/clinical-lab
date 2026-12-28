@@ -23,6 +23,7 @@ import { QuestionPapersService } from "@/app/services/assessments/question-paper
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
 import { authService } from "@/shared/services/auth.service"
 import { savedAnswerIndex } from "@/app/utils/saved-answer"
+import { useQuestionTimer } from "@/hooks/useQuestionTimer"
 import { hidesAnswers, timeLimitMinutes } from "@/app/utils/test-completion"
 import type { QuestionPaperType } from "@/app/types/assessment"
 import { ExamCountdown } from "./exam-countdown"
@@ -81,11 +82,21 @@ export default function StudentQuestionView() {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [markedQuestions, setMarkedQuestions] = useState<Set<string>>(new Set())
   const [questionPaperQuestionIds, setQuestionPaperQuestionIds] = useState<Record<string, string>>({})
-  const [questionStartTimes, setQuestionStartTimes] = useState<Record<string, number>>({})
-  const [questionTimeSpent, setQuestionTimeSpent] = useState<Record<string, number>>({})
   const questionsService = new QuestionsService()
   const questionPapersService = new QuestionPapersService()
   const questionPaperQuestionsService = new QuestionPaperQuestionsService()
+  const questionTimer = useQuestionTimer(
+    questions[currentQuestionIndex]?.id,
+    !isEndingTest,
+    (questionId, seconds) => {
+      const qpqId = questionPaperQuestionIds[questionId]
+      if (!qpqId) return false
+      questionPaperQuestionsService
+        .saveTimeSpent(qpqId, seconds)
+        .catch((err) => console.error("Failed to save time spent:", err))
+      return true
+    }
+  )
   const {
     handleSubscriptionError,
     openUpgrade,
@@ -392,7 +403,7 @@ export default function StudentQuestionView() {
     }
   }
 
-  // Restore selected answer when question changes and track time
+  // Restore selected answer when question changes
   useEffect(() => {
     if (questions.length > 0 && currentQuestionIndex < questions.length) {
       const currentQuestion = questions[currentQuestionIndex]
@@ -400,38 +411,9 @@ export default function StudentQuestionView() {
         const savedAnswer = answers[currentQuestion.id]
         setSelectedAnswer(savedAnswer || null)
         setAnswered(!!savedAnswer)
-        
-        // Track start time for current question
-        const now = Date.now()
-        setQuestionStartTimes((prev) => {
-          // If this question hasn't been viewed before, record the start time
-          if (!prev[currentQuestion.id]) {
-            return { ...prev, [currentQuestion.id]: now }
-          }
-          return prev
-        })
       }
     }
   }, [currentQuestionIndex, questions, answers])
-
-  // Track time spent when leaving a question
-  const recordTimeSpent = (questionId: string) => {
-    const startTime = questionStartTimes[questionId]
-    if (startTime) {
-      const timeSpent = Math.floor((Date.now() - startTime) / 1000) // Convert to seconds
-      setQuestionTimeSpent((prev) => {
-        // Accumulate time if question was visited multiple times
-        const existingTime = prev[questionId] || 0
-        return { ...prev, [questionId]: existingTime + timeSpent }
-      })
-      // Reset start time for this question
-      setQuestionStartTimes((prev) => {
-        const updated = { ...prev }
-        delete updated[questionId]
-        return updated
-      })
-    }
-  }
 
   useEffect(() => {
     void loadQuestions().catch(() => {})
@@ -541,6 +523,7 @@ export default function StudentQuestionView() {
         const restoredQPQIds: Record<string, string> = {}
         
         questionPaperQuestions.forEach((qpq: any) => {
+          questionTimer.restore(qpq.questionId, qpq.timeSpent)
           if (qpq.userAnswer) {
             savedAnswers.set(qpq.questionId, { answer: qpq.userAnswer, isCorrect: qpq.isCorrect })
           }
@@ -1128,6 +1111,7 @@ export default function StudentQuestionView() {
       await questionPaperQuestionsService.updateQuestionPaperQuestion(qpqId, {
         userAnswer: answer,
         isCorrect: isCorrect,
+        timeSpent: questionTimer.seconds(questionId),
         markedForReview: markedQuestions.has(questionId),
       })
     } catch (error) {
@@ -1281,12 +1265,6 @@ export default function StudentQuestionView() {
 
   const handleNext = () => {
     if (currentQuestionIndex < questions.length - 1) {
-      // Record time spent on current question before moving
-      const currentQuestion = questions[currentQuestionIndex]
-      if (currentQuestion) {
-        recordTimeSpent(currentQuestion.id)
-      }
-      
       const nextIndex = currentQuestionIndex + 1
       setCurrentQuestionIndex(nextIndex)
       const nextQuestion = questions[nextIndex]
@@ -1298,12 +1276,6 @@ export default function StudentQuestionView() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      // Record time spent on current question before moving
-      const currentQuestion = questions[currentQuestionIndex]
-      if (currentQuestion) {
-        recordTimeSpent(currentQuestion.id)
-      }
-      
       const prevIndex = currentQuestionIndex - 1
       setCurrentQuestionIndex(prevIndex)
       const prevQuestion = questions[prevIndex]
@@ -1317,12 +1289,6 @@ export default function StudentQuestionView() {
   const handleEndTest = async (finish: boolean) => {
     setIsEndingTest(true)
     try {
-      // Record time spent on current question before ending test
-      const currentQuestion = questions[currentQuestionIndex]
-      if (currentQuestion) {
-        recordTimeSpent(currentQuestion.id)
-      }
-      
       const user = authService.getCurrentUser()
       if (!user || !user.id) {
         throw new Error("User not authenticated")
@@ -1405,7 +1371,7 @@ export default function StudentQuestionView() {
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
               // Get time spent for this question
-              const timeSpent = questionTimeSpent[question.id] || 0
+              const timeSpent = questionTimer.seconds(question.id)
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQ.id, {
                 userAnswer: userAnswer || undefined,
@@ -1436,7 +1402,7 @@ export default function StudentQuestionView() {
                   const correctOption = question.options.find((o: any) => o.correct)
                   const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
                   const isMarked = markedQuestions.has(question.id)
-                  const timeSpent = questionTimeSpent[question.id] || 0
+                  const timeSpent = questionTimer.seconds(question.id)
                   
                   await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQFromCheck.id, {
                     userAnswer: userAnswer || undefined,
@@ -1467,7 +1433,7 @@ export default function StudentQuestionView() {
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
               // Get time spent for this question
-              const timeSpent = questionTimeSpent[question.id] || 0
+              const timeSpent = questionTimer.seconds(question.id)
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(id, {
                 userAnswer: userAnswer || undefined,
@@ -1499,7 +1465,7 @@ export default function StudentQuestionView() {
                       const correctOption = question.options.find((o: any) => o.correct)
                       const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
                       const isMarked = markedQuestions.has(question.id)
-                      const timeSpent = questionTimeSpent[question.id] || 0
+                      const timeSpent = questionTimer.seconds(question.id)
                       
                       await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQ.id, {
                         userAnswer: userAnswer || undefined,
@@ -1597,7 +1563,7 @@ export default function StudentQuestionView() {
               const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
 
               // Get time spent for this question
-              const timeSpent = questionTimeSpent[question.id] || 0
+              const timeSpent = questionTimer.seconds(question.id)
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(id, {
                 userAnswer: userAnswer || undefined,

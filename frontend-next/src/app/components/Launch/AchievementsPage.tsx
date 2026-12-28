@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Trophy } from "lucide-react";
+import { Button } from "@/shared/ui/button";
 import { PageHeader, PageShell } from "@/shared/ui/page";
 import {
   AchievementsCatalogSection,
@@ -11,7 +12,7 @@ import {
 
 /** Points, badges and the full leaderboard. */
 export default function AchievementsPage() {
-  const { overview, leaderboard, loading, live } = useDashboardAchievements();
+  const { overview, leaderboard, loading, live, reload } = useDashboardAchievements();
 
   return (
     <PageShell>
@@ -30,7 +31,17 @@ export default function AchievementsPage() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Loading achievements…
           </div>
-        ) : null}
+        ) : (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-3 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-12 text-center"
+          >
+            <p className="text-sm">Your achievements could not be loaded.</p>
+            <Button variant="outline" size="sm" onClick={() => void reload()}>
+              Try again
+            </Button>
+          </div>
+        )}
       </div>
     </PageShell>
   );

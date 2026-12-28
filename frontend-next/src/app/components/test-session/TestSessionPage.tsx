@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { useQuestionTimer } from "@/hooks/useQuestionTimer";
 import { savedAnswerIndex } from "@/app/utils/saved-answer";
 import { needsTestPage, openTestUrl } from "@/app/utils/test-completion";
 import {
@@ -114,8 +115,6 @@ export default function TestSessionPage() {
   const [markedQuestions, setMarkedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
   const [startTime] = useState(Date.now());
-  const [questionStartTimes, setQuestionStartTimes] = useState<Record<number, number>>({});
-  const [questionTimeSpent, setQuestionTimeSpent] = useState<Record<number, number>>({});
   const [error, setError] = useState<string | null>(null);
   /** Plan / entitlement gate — show dedicated screen instead of raw ApiHttpError */
   const [planGate, setPlanGate] = useState<{
@@ -134,6 +133,16 @@ export default function TestSessionPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** The test is finished: answers are fixed and every explanation is open. */
   const [isEnded, setIsEnded] = useState(false);
+  const questionTimer = useQuestionTimer(
+    questions.length > 0 ? qpqIds[currentQuestionIndex] : undefined,
+    test !== null && !isEnded,
+    (qpqId, seconds) => {
+      questionPaperQuestionsService
+        .saveTimeSpent(qpqId, seconds)
+        .catch((err) => console.error("Failed to save time spent:", err));
+      return true;
+    }
+  );
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   
   const questionPapersService = new QuestionPapersService();
@@ -199,6 +208,7 @@ export default function TestSessionPage() {
           sortedQuestions.forEach((qpq: any) => {
             questionIds.push(qpq.questionId);
             orderedQpqIds.push(qpq.id);
+            questionTimer.restore(qpq.id, qpq.timeSpent);
             if (qpq.userAnswer) {
               answers[qpq.questionId] = qpq.userAnswer;
             }
@@ -303,26 +313,6 @@ export default function TestSessionPage() {
     fetchTest();
   }, [id]);
 
-  const recordTimeSpent = (idx: number) => {
-    const startedAt = questionStartTimes[idx];
-    if (!startedAt) return 0;
-    const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-    setQuestionTimeSpent((prev) => ({
-      ...prev,
-      [idx]: (prev[idx] || 0) + seconds,
-    }));
-    return (questionTimeSpent[idx] || 0) + seconds;
-  };
-
-  // Track when the user lands on a new question
-  useEffect(() => {
-    if (!test || questions.length === 0) return;
-    setQuestionStartTimes((prev) => ({
-      ...prev,
-      [currentQuestionIndex]: Date.now(),
-    }));
-  }, [currentQuestionIndex, test, questions.length]);
-
   const handleAnswerSelect = (answer: string) => {
     if (isEnded) return;
     const newAnswers = {
@@ -348,6 +338,7 @@ export default function TestSessionPage() {
           .updateQuestionPaperQuestion(qpqId, {
             userAnswer: answer,
             isCorrect,
+            timeSpent: questionTimer.seconds(qpqId),
           })
           .catch((err) => {
             console.error("Failed to persist answer:", err);
@@ -396,7 +387,6 @@ export default function TestSessionPage() {
   };
 
   const handleNext = () => {
-    recordTimeSpent(currentQuestionIndex);
     setShowExplanation(false);
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
@@ -404,7 +394,6 @@ export default function TestSessionPage() {
   };
 
   const handlePrevious = () => {
-    recordTimeSpent(currentQuestionIndex);
     setShowExplanation(false);
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex((prev) => prev - 1);
@@ -413,7 +402,6 @@ export default function TestSessionPage() {
 
   const handleGoTo = (index: number) => {
     if (index === currentQuestionIndex || index < 0 || index >= questions.length) return;
-    recordTimeSpent(currentQuestionIndex);
     setShowExplanation(false);
     setCurrentQuestionIndex(index);
   };
@@ -422,8 +410,6 @@ export default function TestSessionPage() {
     if (!test || !id || typeof id !== "string") return;
     setIsSubmitting(true);
     setError(null);
-
-    recordTimeSpent(currentQuestionIndex);
 
     const user = authService.getCurrentUser();
     if (!user?.id) {
@@ -439,7 +425,7 @@ export default function TestSessionPage() {
         return {
           questionPaperQuestionId: qpqId,
           userAnswer,
-          timeSpent: questionTimeSpent[idx] || 0,
+          timeSpent: questionTimer.seconds(qpqId),
           markedForReview: markedQuestions.has(idx),
         };
       })

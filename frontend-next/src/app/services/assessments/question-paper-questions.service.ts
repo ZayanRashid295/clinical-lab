@@ -58,6 +58,15 @@ export class QuestionPaperQuestionsService extends BaseDataService<
     return this.update(id, questionPaperQuestionData);
   }
 
+  /** Save the time spent on a question; also works while the page is closing. */
+  async saveTimeSpent(id: string, timeSpent: number): Promise<void> {
+    await this.request(`${this.endpoint}/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ timeSpent }),
+      keepalive: true,
+    });
+  }
+
   /**
    * Delete a question paper question
    */

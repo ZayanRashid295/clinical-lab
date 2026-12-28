@@ -72,7 +72,8 @@ export interface AchievementsOverview {
   };
   counts: { unlocked: number; total: number };
   /** Place on the leaderboard, also when it is below the rows shown. */
-  rank?: number;
+  /** Null for staff and for students without points. */
+  rank?: number | null;
   items: AchievementWithProgress[];
   recent: Array<{
     id: string;

@@ -64,6 +64,20 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
   MILESTONE: Flag,
 };
 
+const dayWord = (n: number) => (n === 1 ? "day" : "days");
+
+type BadgeFilter = "all" | "unlocked" | "started" | "not-started";
+
+const BADGE_FILTERS: { value: BadgeFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "unlocked", label: "Unlocked" },
+  { value: "started", label: "In progress" },
+  { value: "not-started", label: "Not started" },
+];
+
+/** Places shown on a phone before "Show all". */
+const PHONE_PLACES = 5;
+
 function formatUnlockDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -226,7 +240,7 @@ export function AchievementsProgressSummary({
       <Card className="overflow-hidden border-slate-200/90 bg-gradient-to-br from-slate-50 to-white shadow-sm dark:border-white/10 dark:from-transparent dark:to-transparent dark:bg-white/5 dark:backdrop-blur-md">
         <CardContent className="p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-600 dark:text-primary-400">
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -256,7 +270,7 @@ export function AchievementsProgressSummary({
       <Card className="overflow-hidden border-slate-200/90 bg-gradient-to-br from-slate-50 to-white shadow-sm dark:border-white/10 dark:from-transparent dark:to-transparent dark:bg-white/5 dark:backdrop-blur-md">
         <CardContent className="p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/12 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-600 dark:text-primary-400">
               <Flame className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
@@ -266,11 +280,11 @@ export function AchievementsProgressSummary({
               <p className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white sm:text-3xl">
                 {overview.streak.current}
                 <span className="ml-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
-                  days
+                  {dayWord(overview.streak.current)}
                 </span>
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Best: {overview.streak.longest} days
+                Best: {overview.streak.longest} {dayWord(overview.streak.longest)}
               </p>
             </div>
           </div>
@@ -352,9 +366,12 @@ export function AchievementsCatalogSection({
   leaderboard: LeaderboardEntry[];
   live: boolean;
 }) {
-  const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
+  const [filter, setFilter] = useState<BadgeFilter>("all");
+  const [showAllPlaces, setShowAllPlaces] = useState(false);
   const [category, setCategory] = useState<string>("ALL");
   const meId = authService.getCurrentUser?.()?.id as string | undefined;
+
+  const rows = rankedRows(leaderboard, overview, meId);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -366,7 +383,8 @@ export function AchievementsCatalogSection({
     return overview.items.filter((a) => {
       if (category !== "ALL" && a.category !== category) return false;
       if (filter === "unlocked") return a.unlocked;
-      if (filter === "locked") return !a.unlocked;
+      if (filter === "started") return !a.unlocked && a.progress > 0;
+      if (filter === "not-started") return !a.unlocked && a.progress <= 0;
       return true;
     });
   }, [overview.items, category, filter]);
@@ -403,31 +421,19 @@ export function AchievementsCatalogSection({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px] lg:gap-8">
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={filter === "all" ? "default" : "outline"}
-              size="sm"
-              className="h-8"
-              onClick={() => setFilter("all")}
-            >
-              All
-            </Button>
-            <Button
-              variant={filter === "unlocked" ? "default" : "outline"}
-              size="sm"
-              className="h-8"
-              onClick={() => setFilter("unlocked")}
-            >
-              Unlocked
-            </Button>
-            <Button
-              variant={filter === "locked" ? "default" : "outline"}
-              size="sm"
-              className="h-8"
-              onClick={() => setFilter("locked")}
-            >
-              In progress
-            </Button>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Show badges">
+            {BADGE_FILTERS.map(({ value, label }) => (
+              <Button
+                key={value}
+                variant={filter === value ? "default" : "outline"}
+                size="sm"
+                className="h-8"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
           </div>
 
           <Tabs value={category} onValueChange={setCategory} className="w-full">
@@ -453,13 +459,13 @@ export function AchievementsCatalogSection({
             <Card className="border-dashed dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
               <CardContent className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground dark:text-slate-400">
                 <Target className="h-8 w-8 opacity-40" />
-                Nothing matches these filters—keep studying to unlock more.
+                No badges match these filters.
               </CardContent>
             </Card>
           ) : null}
         </div>
 
-        <Card className="h-fit border-slate-200/90 shadow-sm lg:sticky lg:top-24 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
+        <Card className="order-first h-fit border-slate-200/90 shadow-sm lg:order-none lg:sticky lg:top-24 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md">
           <CardHeader className="space-y-1 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold dark:text-white">
               <Crown className="h-4 w-4 text-primary-600 dark:text-primary-400" /> Leaderboard
@@ -471,17 +477,18 @@ export function AchievementsCatalogSection({
           <CardContent className="space-y-0 divide-y divide-slate-100 px-0 pb-4 dark:divide-white/10">
             {leaderboard.length === 0 ? (
               <p className="px-6 py-8 text-center text-sm text-muted-foreground dark:text-slate-400">
-                No rankings yet—be the first on the board.
+                No rankings yet. Unlock a badge to be the first.
               </p>
             ) : (
-              rankedRows(leaderboard, overview, meId).map(({ rank, entry: row }) => {
+              rows.map(({ rank, entry: row }, index) => {
                 const isMe = !!meId && row.userId === meId;
                 return (
                   <div
                     key={row.id ?? row.userId}
                     className={cn(
                       "flex items-center gap-3 px-4 py-3 transition-colors",
-                      isMe && "bg-primary-50/90 dark:bg-primary-900/25"
+                      isMe && "bg-[rgba(var(--color-primary-500-rgb),0.1)]",
+                      !isMe && !showAllPlaces && index >= PHONE_PLACES && "hidden lg:flex"
                     )}
                   >
                     <RankBadge rank={rank} />
@@ -491,7 +498,7 @@ export function AchievementsCatalogSection({
                         fallbackId={row.userId}
                         avatarClassName="size-9"
                         nameClassName="text-sm font-medium"
-                        subtitle={`Level ${row.level}`}
+                        subtitle={isMe ? `You · Level ${row.level}` : `Level ${row.level}`}
                         className="min-w-0"
                       />
                     </div>
@@ -507,6 +514,26 @@ export function AchievementsCatalogSection({
                 );
               })
             )}
+            {rows.length > PHONE_PLACES ? (
+              <div className="px-4 pt-3 lg:hidden">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  aria-expanded={showAllPlaces}
+                  onClick={() => setShowAllPlaces((v) => !v)}
+                >
+                  {showAllPlaces ? "Show fewer" : `Show all ${rows.length}`}
+                </Button>
+              </div>
+            ) : null}
+            {overview.rank === null ? (
+              <p className="px-6 pt-4 text-sm text-muted-foreground dark:text-slate-400">
+                {overview.points.total > 0
+                  ? "Only students are ranked, so your points don't appear here."
+                  : "You'll be ranked once you unlock your first badge."}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -533,7 +560,7 @@ function RecentUnlockCard({
       <div className="flex h-full flex-col rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-sm transition-colors hover:border-primary-300/70 dark:border-white/10 dark:bg-white/5 dark:hover:border-primary-700/50">
         <div className="flex gap-3">
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-500/[0.12] text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-700 dark:text-primary-300"
             aria-hidden
           >
             <Icon className="h-4 w-4" strokeWidth={2} />
@@ -570,7 +597,7 @@ function RankBadge({ rank }: { rank: number }) {
       : rank === 2
         ? "bg-primary-300 text-primary-900 dark:bg-primary-400 dark:text-primary-900"
         : rank === 3
-          ? "bg-primary-200 text-primary-900 dark:bg-primary-600/80 dark:text-white"
+          ? "bg-primary-200 text-primary-900 dark:bg-primary-700 dark:text-white"
           : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
   return (
     <div
@@ -596,7 +623,7 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithProgr
     <Card
       className={cn(
         "border-slate-200/90 transition-shadow dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md",
-        a.unlocked ? "shadow-md shadow-primary-500/10 ring-1 ring-primary-200/50 dark:ring-primary-900/40" : ""
+        a.unlocked ? "shadow-md ring-1 ring-[rgba(var(--color-primary-500-rgb),0.35)]" : ""
       )}
     >
       <CardHeader className="space-y-2 pb-2">
@@ -605,7 +632,7 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithProgr
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
               a.unlocked
-                ? "bg-primary-500/15 text-primary-700 dark:text-primary-300"
+                ? "bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-700 dark:text-primary-300"
                 : "bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-500"
             )}
             aria-hidden
