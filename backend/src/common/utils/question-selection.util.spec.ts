@@ -1,4 +1,4 @@
-import { buildSelectionWhere, matchesPoolAndMark } from "./question-selection.util";
+import { buildSelectionWhere, loadQuestionStatuses, matchesPoolAndMark } from "./question-selection.util";
 
 const TOPICS = [
   { id: "t1", systemId: "s1" },
@@ -60,7 +60,7 @@ describe("buildSelectionWhere", () => {
 });
 
 describe("matchesPoolAndMark", () => {
-  const status = { everCorrect: false, everIncorrect: false, everOmitted: true, isMarked: true };
+  const status = { everCorrect: false, everIncorrect: false, everOmitted: true, isMarked: true, inOpenExam: false };
 
   it("sorts questions into pools", () => {
     expect(matchesPoolAndMark(undefined, "unused")).toBe(true);
@@ -74,5 +74,50 @@ describe("matchesPoolAndMark", () => {
     expect(matchesPoolAndMark(undefined, undefined, true)).toBe(false);
     expect(matchesPoolAndMark(status, undefined, true)).toBe(true);
     expect(matchesPoolAndMark(undefined, "unused", true)).toBe(false);
+  });
+});
+
+describe("questions of an exam", () => {
+  const POOLS = ["unused", "incorrect", "correct", "omitted"] as const;
+  const poolsOf = async (...answers: [isCorrect: boolean | null, paper?: object][]) => {
+    const rows = answers.map(([isCorrect, paper]) => ({
+      questionId: "q",
+      userAnswer: isCorrect === null ? null : "A",
+      isCorrect,
+      markedForReview: false,
+      questionPaper: {
+        type: "exam",
+        completedAt: null,
+        isActive: true,
+        timeLimit: null,
+        createdAt: new Date(),
+        ...paper,
+      },
+    }));
+    const prisma = { questionPaperQuestion: { findMany: async () => rows } } as any;
+    const status = (await loadQuestionStatuses(prisma, "me")).get("q");
+    return POOLS.filter((pool) => matchesPoolAndMark(status, pool));
+  };
+  const finished = { completedAt: new Date() };
+
+  it("are in no pool while the exam is open, whatever the answer", async () => {
+    for (const isCorrect of [true, false, null]) {
+      expect(await poolsOf([isCorrect])).toEqual([]);
+      expect(await poolsOf([isCorrect, { type: "mock", timeLimit: 60 }])).toEqual([]);
+    }
+    expect(await poolsOf([null], [true, finished])).toEqual([]);
+  });
+
+  it("count once it is finished, deleted or out of time", async () => {
+    expect(await poolsOf([true, finished])).toEqual(["correct"]);
+    expect(await poolsOf([false, { isActive: false }])).toEqual(["incorrect"]);
+    expect(
+      await poolsOf([null, { type: "mock", timeLimit: 10, createdAt: new Date(2020, 1, 1) }]),
+    ).toEqual(["omitted"]);
+  });
+
+  it("count straight away in tests with tutor mode", async () => {
+    expect(await poolsOf([false, { type: "practice" }])).toEqual(["incorrect"]);
+    expect(await poolsOf([true, { type: "timed", timeLimit: 60 }])).toEqual(["correct"]);
   });
 });

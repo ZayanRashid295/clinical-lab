@@ -48,3 +48,14 @@ export function isPastDeadline(deadline: Date | null): boolean {
 export function hidesScore(paper: { type: string; completedAt: Date | null }): boolean {
   return endsOnlyWhenFinished(paper.type) && !paper.completedAt;
 }
+
+/** An exam the student can still answer: not finished, not deleted, and with time left. */
+export function isOpenExam(paper: {
+  type: string;
+  completedAt: Date | null;
+  isActive: boolean;
+  timeLimit: number | null;
+  createdAt: Date;
+}): boolean {
+  return paper.isActive && hidesScore(paper) && !isPastDeadline(testDeadline(paper));
+}

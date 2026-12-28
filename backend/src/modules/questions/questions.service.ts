@@ -1426,163 +1426,20 @@ export class QuestionsService {
         },
       });
 
-      // If pool is specified, filter questions based on user's question pool status
+      // Count only the questions of the chosen pool, by the same rules as a generated test.
       let filteredQuestionIds: Set<string> | null = null;
       if (pool && userId) {
-        // Early return: unused questions can't be marked, so if pool is "unused" and marked is true, return empty set
-        if (pool === "unused" && marked === true) {
-          filteredQuestionIds = new Set<string>();
-        } else {
-        // Get user's question paper questions to determine pool status
-        const userQuestionPapers = await this.prisma.questionPaper.findMany({
-          where: { userId },
-          select: { id: true },
-        });
-
-        const questionPaperIds = userQuestionPapers.map((qp) => qp.id);
-
-        if (questionPaperIds.length > 0) {
-          // Get all question paper questions for this user
-          // Include updatedAt to get the latest status for each question
-          const allUserAnswers = await this.prisma.questionPaperQuestion.findMany({
-            where: {
-              questionPaperId: { in: questionPaperIds },
-            },
-            select: {
-              questionId: true,
-              userAnswer: true,
-              isCorrect: true,
-              markedForReview: true,
-              updatedAt: true,
-            },
-            orderBy: {
-              updatedAt: 'desc', // Get most recent first
-            },
-          });
-
-          // Track question status across all attempts
-          // For marked status, use the LATEST value (most recent updatedAt)
-          // For other statuses, use "ever" logic (once true, always true)
-          const questionStatus = new Map<
-            string,
-            {
-              everCorrect: boolean;
-              everIncorrect: boolean;
-              everOmitted: boolean;
-              isMarked: boolean; // Changed from everMarked to isMarked - uses latest value
-              everEncountered: boolean;
-              latestUpdatedAt: Date; // Track the most recent update time
-            }
-          >();
-
-          for (const answer of allUserAnswers) {
-            const existing = questionStatus.get(answer.questionId);
-            
-            if (!existing) {
-              // First time seeing this question - since we ordered by updatedAt desc,
-              // this is the most recent record for this question
-            questionStatus.set(answer.questionId, {
-              everEncountered: true,
-              isMarked: answer.markedForReview === true, // Use latest value (first record = most recent)
-              everOmitted: answer.userAnswer === null,
-              everCorrect: answer.isCorrect === true,
-              everIncorrect: answer.isCorrect === false,
-              latestUpdatedAt: answer.updatedAt,
-            });
-            } else {
-              // We've seen this question before - update "ever" flags but keep the latest marked status
-              // Since records are ordered by updatedAt desc, the first record we processed is the most recent
-              questionStatus.set(answer.questionId, {
-              everEncountered: true,
-              isMarked: existing.isMarked, // Keep the first (most recent) value we saw
-              everOmitted: existing.everOmitted || (answer.userAnswer === null),
-              everCorrect: existing.everCorrect || (answer.isCorrect === true),
-              everIncorrect: existing.everIncorrect || (answer.isCorrect === false),
-              latestUpdatedAt: existing.latestUpdatedAt, // Keep the first (most recent) timestamp
-            });
-            }
-          }
-
-          // Filter questions based on pool
-          const allQuestionIds = new Set(allQuestions.map((q) => q.id));
-          const encounteredQuestionIds = new Set(questionStatus.keys());
-
-          filteredQuestionIds = new Set<string>();
-          let poolMatchCount = 0;
-          let markedMatchCount = 0;
-          let bothMatchCount = 0;
-          for (const question of allQuestions) {
-            const status = questionStatus.get(question.id) || {
-              everCorrect: false,
-              everIncorrect: false,
-              everOmitted: false,
-              isMarked: false, // Changed from everMarked to isMarked
-              everEncountered: false,
-              latestUpdatedAt: new Date(0), // Default to epoch if never encountered
-            };
-
-            let matchesPool = false;
-            switch (pool) {
-              case "unused":
-                // Unused questions are those never encountered
-                // If marked filter is true, unused questions can't be marked, so skip them
-                if (marked === true) {
-                  matchesPool = false; // Unused questions can't be marked
-                } else {
-                matchesPool = !encounteredQuestionIds.has(question.id);
-                }
-                break;
-              case "marked":
-                // Use isMarked (latest value) instead of everMarked
-                matchesPool = status.isMarked;
-                break;
-              case "correct":
-                matchesPool = status.everCorrect;
-                break;
-              case "incorrect":
-                matchesPool = status.everIncorrect && !status.everCorrect;
-                break;
-              case "omitted":
-                matchesPool = status.everOmitted && !status.everCorrect && !status.everIncorrect;
-                break;
-            }
-            if (matchesPool) poolMatchCount++;
-
-            // Apply marked filter if specified (AND logic with pool)
-            // Note: For "unused" pool with marked=true, we already handled it above
-            // Use isMarked (latest value) instead of everMarked
-            let matchesMarked = true;
-            if (marked !== undefined) {
-              // Skip marked filter for "unused" pool when marked=true (already handled in matchesPool)
-              if (!(pool === "unused" && marked === true)) {
-                if (marked) {
-                  matchesMarked = status.isMarked; // Use latest value
-                } else {
-                  matchesMarked = !status.isMarked; // Use latest value
-                }
-              }
-            }
-            if (matchesMarked) markedMatchCount++;
-
-            // Question must match both pool and marked criteria
-            if (matchesPool && matchesMarked) {
-              filteredQuestionIds.add(question.id);
-              bothMatchCount++;
-            }
-          }
-        } else if (pool === "unused") {
-          // User has no tests, so all questions are unused
-            // But if marked filter is enabled and true, unused questions can't be marked, so return empty
-            if (marked === true) {
-              filteredQuestionIds = new Set<string>();
-            } else {
-          filteredQuestionIds = new Set(allQuestions.map((q) => q.id));
-            }
-        } else {
-          // User has no tests but wants marked/correct/incorrect/omitted - no questions match
-          filteredQuestionIds = new Set<string>();
-          }
-        }
+        const statuses = await loadQuestionStatuses(this.prisma, userId);
+        filteredQuestionIds = new Set(
+          allQuestions
+            .filter(({ id }) => {
+              const status = statuses.get(id);
+              return pool === "marked"
+                ? matchesPoolAndMark(status, undefined, true) && marked !== false
+                : matchesPoolAndMark(status, pool, marked);
+            })
+            .map((q) => q.id)
+        );
       }
 
       // Helper function to check if a question matches a system
@@ -1759,7 +1616,7 @@ export class QuestionsService {
         select: { id: true, createdAt: true, systemId: true, topicId: true, subtopicId: true },
       });
 
-      if (userId && (pool || marked !== undefined)) {
+      if (userId) {
         const statuses = await loadQuestionStatuses(this.prisma, userId);
         matching = matching.filter((q) => matchesPoolAndMark(statuses.get(q.id), pool, marked));
       }

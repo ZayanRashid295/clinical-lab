@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
+import { isOpenExam } from "./test-rules.util";
 
 export type QuestionPool = "unused" | "incorrect" | "correct" | "omitted";
 
@@ -71,6 +72,8 @@ export interface QuestionStatus {
   everOmitted: boolean;
   /** From the most recent test the question appeared in. */
   isMarked: boolean;
+  /** Part of an exam the student is still taking. */
+  inOpenExam: boolean;
 }
 
 /** How this student has done on every question they have been given in any test. */
@@ -80,7 +83,15 @@ export async function loadQuestionStatuses(
 ): Promise<Map<string, QuestionStatus>> {
   const answers = await prisma.questionPaperQuestion.findMany({
     where: { questionPaper: { userId } },
-    select: { questionId: true, userAnswer: true, isCorrect: true, markedForReview: true },
+    select: {
+      questionId: true,
+      userAnswer: true,
+      isCorrect: true,
+      markedForReview: true,
+      questionPaper: {
+        select: { type: true, completedAt: true, isActive: true, timeLimit: true, createdAt: true },
+      },
+    },
     orderBy: { updatedAt: "desc" },
   });
 
@@ -92,17 +103,24 @@ export async function loadQuestionStatuses(
       everIncorrect: previous?.everIncorrect || answer.isCorrect === false,
       everOmitted: previous?.everOmitted || answer.userAnswer === null,
       isMarked: previous ? previous.isMarked : answer.markedForReview === true,
+      inOpenExam: previous?.inOpenExam || isOpenExam(answer.questionPaper),
     });
   }
   return statuses;
 }
 
-/** Same definitions as the question pool counts. An unseen question has no status. */
+/**
+ * Whether a question is counted, and can be picked, for a pool. An unseen question has no status.
+ *
+ * Questions of an open exam are in no pool until it ends: the counts would show which
+ * answers are right, and a tutor mode test made from them would show the explanations.
+ */
 export function matchesPoolAndMark(
   status: QuestionStatus | undefined,
   pool?: QuestionPool,
   marked?: boolean,
 ): boolean {
+  if (status?.inOpenExam) return false;
   if (marked !== undefined && (status?.isMarked ?? false) !== marked) return false;
   switch (pool) {
     case "unused":
