@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useQuestionTimer } from "@/hooks/useQuestionTimer";
-import { savedAnswerIndex } from "@/app/utils/saved-answer";
+import { answerToSave, savedAnswerIndex } from "@/app/utils/saved-answer";
 import { needsTestPage, openTestUrl } from "@/app/utils/test-completion";
 import {
   AlertDialog,
@@ -336,7 +336,7 @@ export default function TestSessionPage() {
       if (qpqId) {
         questionPaperQuestionsService
           .updateQuestionPaperQuestion(qpqId, {
-            userAnswer: answer,
+            userAnswer: answerToSave(answer, questions[currentQuestionIndex].options),
             isCorrect,
             timeSpent: questionTimer.seconds(qpqId),
           })
@@ -424,7 +424,7 @@ export default function TestSessionPage() {
         if (!qpqId || userAnswer === undefined) return null;
         return {
           questionPaperQuestionId: qpqId,
-          userAnswer,
+          userAnswer: answerToSave(userAnswer, questions[idx].options),
           timeSpent: questionTimer.seconds(qpqId),
           markedForReview: markedQuestions.has(idx),
         };

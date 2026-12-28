@@ -10,8 +10,8 @@ import rehypeParse from "rehype-parse"
 import rehypeStringify from "rehype-stringify"
 import remarkParse from "remark-parse"
 import remarkRehype from "remark-rehype"
-import { ExternalLink } from "lucide-react"
-import { Dialog, DialogContent } from "@/shared/ui/dialog"
+import { ExternalLink, X } from "lucide-react"
+import { Dialog, DialogClose, DialogContent } from "@/shared/ui/dialog"
 import { normalizeStemToParagraphs } from "./stem-blocks-utils"
 import { sanitizeRichHtml } from "@/shared/lib/sanitize-html"
 
@@ -42,14 +42,21 @@ function PreviewImageLightbox({
   return (
     <Dialog open={!!url} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="max-w-[min(95vw,1200px)] w-auto max-h-[95vh] overflow-hidden p-2 sm:max-w-[min(95vw,1200px)]"
-        showCloseButton
+        className="max-w-[min(95vw,1200px)] w-max max-h-[95vh] gap-2 overflow-hidden p-2 sm:max-w-[min(95vw,1200px)]"
+        showCloseButton={false}
       >
+        {/* Above the picture, not on it: on a dark picture the cross can't be seen. */}
+        <DialogClose
+          aria-label="Close picture"
+          className="flex h-9 w-9 items-center justify-center justify-self-end rounded-full border border-border bg-muted text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="h-5 w-5" aria-hidden />
+        </DialogClose>
         {url ? (
           <img
             src={url}
             alt="Image preview"
-            className="mx-auto max-h-[85vh] max-w-full rounded-md object-contain"
+            className="mx-auto max-h-[82vh] max-w-full rounded-md object-contain"
           />
         ) : null}
       </DialogContent>
