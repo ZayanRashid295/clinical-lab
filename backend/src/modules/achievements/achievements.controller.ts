@@ -15,7 +15,6 @@ import { AchievementsService } from "./achievements.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import {
   CreateAchievementDto,
-  RecordActivityDto,
   UpdateAchievementDto,
 } from "./dto/achievement.dto";
 import { RolesGuard } from "../auth/guards/roles.guard";
@@ -44,16 +43,6 @@ export class AchievementsController {
   @ApiOperation({ summary: "Top points earners" })
   leaderboard(@Query("limit") limit?: string) {
     return this.service.getLeaderboard(limit ? Number(limit) : 10);
-  }
-
-  @Post("record")
-  @ApiOperation({ summary: "Record an activity event for the current user" })
-  record(@Request() req, @Body() dto: RecordActivityDto) {
-    return this.service.recordActivity(
-      req.user?.userId,
-      dto.metric as any,
-      dto.amount ?? 1
-    );
   }
 
   // ----- admin catalog -----

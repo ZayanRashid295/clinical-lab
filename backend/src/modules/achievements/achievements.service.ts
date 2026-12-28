@@ -193,9 +193,9 @@ export class AchievementsService {
 
   /**
    * If a user already did things (answered questions etc.) before some flows were
-   * wired to call `recordActivity`, their `user_streaks` row may still be empty.
-   * We derive "latest activity" from real data and ensure today's streak is
-   * counted when there was activity today.
+   * wired to call `recordActivity`, their `user_streaks` row may still be empty:
+   * start it from their latest activity. After that only `recordActivity` extends it,
+   * because these dates also change without studying (e.g. marking an old question).
    */
   private async reconcileStreakFromActivity(userId: string) {
     const existing = await this.prisma.userStreak.upsert({
@@ -204,42 +204,22 @@ export class AchievementsService {
       update: {},
     });
 
+    if (existing.lastActiveDate || existing.currentStreak > 0) return;
+
     const latest = await this.getLatestActivityDate(userId);
     if (!latest) return;
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const latestDay = new Date(latest);
     latestDay.setHours(0, 0, 0, 0);
-
-    // If the user was active today, ensure streak is touched today (idempotent).
-    if (latestDay.getTime() === today.getTime()) {
-      const last = existing.lastActiveDate ? new Date(existing.lastActiveDate) : null;
-      if (last) last.setHours(0, 0, 0, 0);
-      if (!last || last.getTime() !== today.getTime()) {
-        await this.touchStreak(userId);
-      }
-      return;
-    }
-
-    // If we have historical activity but an empty streak row, seed a baseline.
-    if (!existing.lastActiveDate && existing.currentStreak === 0) {
-      await this.prisma.userStreak.update({
-        where: { userId },
-        data: {
-          currentStreak: 1,
-          longestStreak: 1,
-          lastActiveDate: latestDay,
-        },
-      });
-      await this.refreshStreakAchievements(userId);
-    }
+    await this.prisma.userStreak.updateMany({
+      where: { userId, lastActiveDate: null },
+      data: { currentStreak: 1, longestStreak: 1, lastActiveDate: latestDay },
+    });
+    await this.refreshStreakAchievements(userId);
   }
 
   private async getLatestActivityDate(userId: string): Promise<Date | null> {
     const [
       qpq,
-      mockAttempt,
       discussion,
       reply,
       aiMsg,
@@ -250,14 +230,9 @@ export class AchievementsService {
       feedback,
     ] = await Promise.all([
       this.prisma.questionPaperQuestion.findFirst({
-        where: { questionPaper: { userId }, userAnswer: { not: null } },
+        where: { questionPaper: { userId }, userAnswer: { gt: "" } },
         orderBy: { updatedAt: "desc" },
         select: { updatedAt: true },
-      }),
-      this.prisma.mockExamAttempt.findFirst({
-        where: { userId, status: "COMPLETED" },
-        orderBy: { completedAt: "desc" },
-        select: { completedAt: true },
       }),
       this.prisma.discussion.findFirst({
         where: { authorId: userId },
@@ -303,7 +278,6 @@ export class AchievementsService {
 
     const dates = [
       qpq?.updatedAt ?? null,
-      mockAttempt?.completedAt ?? null,
       discussion?.createdAt ?? null,
       reply?.createdAt ?? null,
       aiMsg?.createdAt ?? null,
@@ -333,6 +307,17 @@ export class AchievementsService {
     } catch (e) {
       console.error("recordActivity failed:", (e as Error)?.message);
       return { unlocked: [], pointsAwarded: 0 };
+    }
+  }
+
+  /** Updates badges without extending the streak, e.g. when a test ends by itself. */
+  async refreshProgress(userId: string, metrics: AchievementMetric[]) {
+    for (const metric of metrics) {
+      try {
+        await this.progressAchievements(userId, metric);
+      } catch (e) {
+        console.error("refreshProgress failed:", (e as Error)?.message);
+      }
     }
   }
 
@@ -439,7 +424,7 @@ export class AchievementsService {
       case "QUESTIONS_ANSWERED":
         return this.prisma.questionPaperQuestion.count({
           where: {
-            userAnswer: { not: null },
+            userAnswer: { gt: "" },
             questionPaper: { userId },
           },
         });

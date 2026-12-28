@@ -54,15 +54,3 @@ export class CreateAchievementDto {
 }
 
 export class UpdateAchievementDto extends PartialType(CreateAchievementDto) {}
-
-export class RecordActivityDto {
-  @ApiProperty({ enum: AchievementMetric })
-  @IsEnum(AchievementMetric)
-  metric!: AchievementMetric;
-
-  @ApiProperty({ required: false, default: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  amount?: number;
-}

@@ -20,6 +20,8 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
 import { canSwitchTutorMode, endsOnlyWhenFinished, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
+const isAnswered = (answer?: string | null) => !!answer?.trim();
+
 @Injectable()
 export class AssessmentsService {
   constructor(
@@ -496,6 +498,7 @@ export class AssessmentsService {
     const deadline = testDeadline(questionPaper);
     const closed = !!questionPaper.completedAt || isPastDeadline(deadline);
     const answers = closed ? [] : submitAssessmentDto.answers;
+    let savedAnswer = false;
     for (const answer of answers) {
       const questionPaperQuestion =
         await this.prisma.questionPaperQuestion.findUnique({
@@ -528,6 +531,7 @@ export class AssessmentsService {
             markedForReview: answer.markedForReview ?? false,
           },
         });
+        savedAnswer ||= isAnswered(answer.userAnswer);
       }
     }
 
@@ -562,22 +566,7 @@ export class AssessmentsService {
     }
 
     if (userId) {
-      const tasks: Promise<unknown>[] = [];
-      tasks.push(
-        this.achievements
-          .recordActivity(userId, "QUESTIONS_ANSWERED", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(userId, "CORRECT_ANSWERS", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(userId, "TESTS_COMPLETED", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(userId, "STUDY_MINUTES", 0)
-          .catch(() => undefined)
-      );
-      await Promise.all(tasks);
+      await this.recordAnswers(userId, savedAnswer);
     }
 
     return {
@@ -621,9 +610,18 @@ export class AssessmentsService {
       message: `You scored ${result.scorePercent}% (${result.correctAnswers}/${result.totalQuestions}).`,
       data: { questionPaperId: paper.id },
     });
-    void this.achievements
-      .recordActivity(paper.userId, "MOCK_EXAMS_COMPLETED" as any, 0)
-      .catch(() => undefined);
+    void this.achievements.refreshProgress(paper.userId, ["MOCK_EXAMS_COMPLETED"]);
+  }
+
+  /** Updates the badges for tests. Only a new answer extends the streak, not an empty or ended test. */
+  private async recordAnswers(userId: string, answered: boolean) {
+    if (answered) await this.achievements.recordActivity(userId, "QUESTIONS_ANSWERED", 0);
+    else await this.achievements.refreshProgress(userId, ["QUESTIONS_ANSWERED"]);
+    await this.achievements.refreshProgress(userId, [
+      "CORRECT_ANSWERS",
+      "TESTS_COMPLETED",
+      "STUDY_MINUTES",
+    ]);
   }
 
   /** Finishes the user's timed tests whose time ran out while they were away. */
@@ -1186,23 +1184,9 @@ export class AssessmentsService {
     const ownerId = questionPaperQuestion.questionPaper.userId;
     if (
       ownerId &&
-      // Time alone is not an answer: looking at a question must not extend the streak.
       (updateData.userAnswer !== undefined || updateData.isCorrect !== undefined)
     ) {
-      void Promise.all([
-        this.achievements
-          .recordActivity(ownerId, "QUESTIONS_ANSWERED", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(ownerId, "CORRECT_ANSWERS", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(ownerId, "TESTS_COMPLETED", 0)
-          .catch(() => undefined),
-        this.achievements
-          .recordActivity(ownerId, "STUDY_MINUTES", 0)
-          .catch(() => undefined),
-      ]);
+      void this.recordAnswers(ownerId, isAnswered(updateData.userAnswer));
     }
 
     return updated;
