@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { endsOnlyWhenFinished } from "../../common/utils/test-rules.util";
+import { summarizeTests } from "./student-tests.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { StudyTaskStatus } from "@prisma/client";
 
@@ -9,82 +9,44 @@ export class StudentStatsService {
 
   /** Aggregated student dashboard stats. Always returns numbers (never null). */
   async getDashboard(userId: string) {
-    const [
-      totalQuestions,
-      papers,
-      answeredAggregate,
-      bookmarks,
-      activePlan,
-    ] = await Promise.all([
+    const [totalQuestions, papers, seenQuestions, bookmarks, activePlan] = await Promise.all([
       this.prisma.question.count({ where: { isActive: true } }),
       this.prisma.questionPaper.findMany({
-        // Deleted tests are only marked inactive; their answers still count below.
+        // Deleted tests are only marked inactive.
         where: { userId, isActive: true },
-        orderBy: { updatedAt: "desc" },
+        orderBy: { createdAt: "desc" },
         select: {
           id: true,
           name: true,
           type: true,
+          timeLimit: true,
           totalQuestions: true,
           completedAt: true,
           updatedAt: true,
           createdAt: true,
           questionPaperQuestions: {
-            select: { userAnswer: true, isCorrect: true },
+            select: { userAnswer: true, isCorrect: true, updatedAt: true },
           },
         },
       }),
-      this.prisma.questionPaperQuestion.aggregate({
+      // Each question counts once, however many tests it was answered in.
+      this.prisma.questionPaperQuestion.groupBy({
+        by: ["questionId"],
         where: {
           questionPaper: { userId },
-          userAnswer: { not: null },
+          userAnswer: { gt: "" },
+          question: { isActive: true },
         },
-        _count: { _all: true },
       }),
       this.prisma.bookmark.count({ where: { userId } }),
+      // Same choice as the Study Planner: the active plan, else the latest one.
       this.prisma.studyPlan.findFirst({
-        where: { userId, isActive: true },
-        orderBy: { createdAt: "desc" },
+        where: { userId },
+        orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
       }),
     ]);
 
-    const totalAttempted = answeredAggregate._count._all;
-    const correctAggregate = await this.prisma.questionPaperQuestion.count({
-      where: {
-        questionPaper: { userId },
-        userAnswer: { not: null },
-        isCorrect: true,
-      },
-    });
-
-    const annotatedPapers = papers.map((p) => {
-      const total = p.questionPaperQuestions.length;
-      const answered = p.questionPaperQuestions.filter(
-        (q) => q.userAnswer !== null && q.userAnswer !== undefined
-      ).length;
-      const correct = p.questionPaperQuestions.filter(
-        (q) => q.isCorrect === true
-      ).length;
-      const isCompleted =
-        total > 0 &&
-        (p.completedAt !== null || (!endsOnlyWhenFinished(p.type) && answered === total));
-      const isInProgress = !isCompleted && answered > 0;
-      return {
-        id: p.id,
-        name: p.name,
-        type: p.type,
-        totalQuestions: total || p.totalQuestions,
-        answered,
-        correct,
-        isCompleted,
-        isInProgress,
-        updatedAt: p.updatedAt,
-        createdAt: p.createdAt,
-      };
-    });
-    const completedPapers = annotatedPapers.filter((p) => p.isCompleted).length;
-    const inProgressPaper = annotatedPapers.find((p) => p.isInProgress) ?? null;
-    const lastTest = annotatedPapers[0] ?? null;
+    const tests = summarizeTests(papers);
 
     let planProgress = {
       total: 0,
@@ -130,36 +92,27 @@ export class StudentStatsService {
       };
     }
 
-    const accuracyPercent =
-      totalAttempted === 0
-        ? 0
-        : Math.round((correctAggregate / totalAttempted) * 10000) / 100;
-    const qbankUsagePercent =
-      totalQuestions === 0
-        ? 0
-        : Math.round((totalAttempted / totalQuestions) * 10000) / 100;
-    const testCompletionPercent =
-      annotatedPapers.length === 0
-        ? 0
-        : Math.round((completedPapers / annotatedPapers.length) * 10000) / 100;
+    const percentOf = (part: number, whole: number) =>
+      whole === 0 ? 0 : Math.round((part / whole) * 10000) / 100;
 
     return {
+      // Skipped questions of a finished test count as wrong, as on the Performance page.
       questionScore: {
-        correct: correctAggregate,
-        attempted: totalAttempted,
-        percent: accuracyPercent,
+        correct: tests.correct,
+        attempted: tests.questions,
+        percent: percentOf(tests.correct, tests.questions),
       },
       qbankUsage: {
-        used: totalAttempted,
+        used: seenQuestions.length,
         total: totalQuestions,
-        percent: qbankUsagePercent,
+        percent: percentOf(seenQuestions.length, totalQuestions),
       },
       tests: {
-        total: annotatedPapers.length,
-        completed: completedPapers,
-        percent: testCompletionPercent,
-        lastTest,
-        inProgress: inProgressPaper,
+        total: tests.total,
+        completed: tests.completed,
+        percent: percentOf(tests.completed, tests.total),
+        lastTest: tests.lastTest,
+        inProgress: tests.inProgress,
       },
       bookmarks,
       plan: { active: activePlan, progress: planProgress },

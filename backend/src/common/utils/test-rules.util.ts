@@ -43,3 +43,8 @@ export function testDeadline(paper: {
 export function isPastDeadline(deadline: Date | null): boolean {
   return !!deadline && Date.now() > deadline.getTime() + LATE_ANSWER_GRACE_MS;
 }
+
+/** An open exam must not give away how many answers are right so far. */
+export function hidesScore(paper: { type: string; completedAt: Date | null }): boolean {
+  return endsOnlyWhenFinished(paper.type) && !paper.completedAt;
+}

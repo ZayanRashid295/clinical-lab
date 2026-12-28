@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AchievementMetric, Prisma } from "@prisma/client";
-import { endsOnlyWhenFinished } from "../../common/utils/test-rules.util";
+import { TIMED_TEST_TYPES, endsOnlyWhenFinished } from "../../common/utils/test-rules.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
+import { streakToday } from "./streak.util";
 import {
   CreateAchievementDto,
   UpdateAchievementDto,
@@ -90,6 +91,7 @@ export class AchievementsService {
     );
     const nextLevelTotalPoints = level * POINTS_PER_LEVEL;
 
+    const currentStreak = streakToday(streak);
     const unlockedMap = new Map(
       unlockedRows.map((u) => [u.achievementId, u])
     );
@@ -101,7 +103,7 @@ export class AchievementsService {
         ...a,
         unlocked: done,
         unlockedAt: done ? u?.unlockedAt ?? null : null,
-        progress: u?.progress ?? 0,
+        progress: !done && a.metric === "STREAK_DAYS" ? currentStreak : u?.progress ?? 0,
       };
     });
 
@@ -132,7 +134,7 @@ export class AchievementsService {
         nextLevelTotalPoints,
       },
       streak: {
-        current: streak.currentStreak,
+        current: currentStreak,
         longest: streak.longestStreak,
         lastActiveDate: streak.lastActiveDate,
       },
@@ -140,6 +142,7 @@ export class AchievementsService {
         unlocked: unlockedCount,
         total: achievements.length,
       },
+      rank: await this.getRank(pointsRow),
       items,
       recent,
     };
@@ -425,7 +428,17 @@ export class AchievementsService {
         });
       case "CORRECT_ANSWERS":
         return this.prisma.questionPaperQuestion.count({
-          where: { isCorrect: true, questionPaper: { userId } },
+          where: {
+            isCorrect: true,
+            questionPaper: {
+              userId,
+              // An open exam must not give away how many answers are right so far.
+              OR: [
+                { completedAt: { not: null } },
+                { type: { notIn: TIMED_TEST_TYPES.filter(endsOnlyWhenFinished) } },
+              ],
+            },
+          },
         });
       case "TESTS_COMPLETED":
         return this.countFullyAnsweredQuestionPapers(userId);
@@ -629,9 +642,24 @@ export class AchievementsService {
     });
   }
 
+  /** Place on the leaderboard, in the same order as getLeaderboard. */
+  private async getRank(row: { id: string; total: number; createdAt: Date }) {
+    const { id, total, createdAt } = row;
+    const ahead = await this.prisma.userPoints.count({
+      where: {
+        OR: [
+          { total: { gt: total } },
+          { total, createdAt: { lt: createdAt } },
+          { total, createdAt, id: { lt: id } },
+        ],
+      },
+    });
+    return ahead + 1;
+  }
+
   async getLeaderboard(limit = 10) {
     return this.prisma.userPoints.findMany({
-      orderBy: { total: "desc" },
+      orderBy: [{ total: "desc" }, { createdAt: "asc" }, { id: "asc" }],
       take: limit,
       include: {
         user: {
