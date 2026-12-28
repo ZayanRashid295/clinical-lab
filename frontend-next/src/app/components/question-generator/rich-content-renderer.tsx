@@ -42,7 +42,9 @@ function PreviewImageLightbox({
   return (
     <Dialog open={!!url} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="max-w-[min(95vw,1200px)] w-max max-h-[95vh] gap-2 overflow-hidden p-2 sm:max-w-[min(95vw,1200px)]"
+        // Above the menu of the public pages, which is on layer 220.
+        overlayClassName="z-[300]"
+        className="z-[301] max-w-[min(95vw,1200px)] w-max max-h-[95vh] gap-2 overflow-hidden p-2 sm:max-w-[min(95vw,1200px)]"
         showCloseButton={false}
       >
         {/* Above the picture, not on it: on a dark picture the cross can't be seen. */}
