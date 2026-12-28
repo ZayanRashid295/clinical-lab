@@ -7,6 +7,8 @@ interface AccessInfo {
   permissions: string[];
   features: string[];
   hasActiveSubscription: boolean;
+  /** False when the subscription could not be loaded, so nothing should be said about it. */
+  subscriptionKnown: boolean;
   subscription: any | null;
 }
 
@@ -23,6 +25,7 @@ export function useAccessControl() {
     permissions: [],
     features: [],
     hasActiveSubscription: false,
+    subscriptionKnown: false,
     subscription: null,
   });
   const [loading, setLoading] = useState(true);
@@ -34,6 +37,7 @@ export function useAccessControl() {
         permissions: [],
         features: [],
         hasActiveSubscription: false,
+        subscriptionKnown: false,
         subscription: null,
       });
       setLoading(false);
@@ -51,6 +55,7 @@ export function useAccessControl() {
       ).filter(Boolean) || [];
 
       let hasActiveSubscription = false;
+      let subscriptionKnown = false;
       let subscription = null;
       const features: string[] = [];
 
@@ -59,9 +64,10 @@ export function useAccessControl() {
           const billing = await billingService.getMyBilling();
           subscription = billing.subscription;
           hasActiveSubscription = !!subscription;
+          subscriptionKnown = true;
           features.push(...(await billingService.getMyFeatures()));
         } catch {
-          hasActiveSubscription = false;
+          /* keep whatever was loaded */
         }
       }
 
@@ -70,6 +76,7 @@ export function useAccessControl() {
         permissions,
         features,
         hasActiveSubscription,
+        subscriptionKnown,
         subscription,
       });
     } catch {
@@ -78,6 +85,7 @@ export function useAccessControl() {
         permissions: [],
         features: [],
         hasActiveSubscription: false,
+        subscriptionKnown: false,
         subscription: null,
       });
     } finally {

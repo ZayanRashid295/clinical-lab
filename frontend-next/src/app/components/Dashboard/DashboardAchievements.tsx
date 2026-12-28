@@ -129,8 +129,7 @@ export function useDashboardAchievements() {
       setOverview(o ? hideDisabledModuleAchievements(o) : o);
       setLeaderboard(Array.isArray(l) ? (l as LeaderboardEntry[]) : []);
     } catch {
-      setOverview(null);
-      setLeaderboard([]);
+      /* keep what was already loaded; pages say so when there is nothing */
     } finally {
       setLoading(false);
     }
@@ -167,6 +166,27 @@ export function useDashboardAchievements() {
   }, []);
 
   return { overview, leaderboard, loading, live, reload: load };
+}
+
+/** The leaderboard with places; the student is added at the end when ranked below the first rows. */
+export function rankedRows(
+  leaderboard: LeaderboardEntry[],
+  overview: AchievementsOverview | null,
+  meId: string | undefined,
+  first = leaderboard.length
+): { rank: number; entry: LeaderboardEntry }[] {
+  const all = leaderboard.map((entry, i) => ({ rank: i + 1, entry }));
+  const rows = all.slice(0, first);
+  if (!meId || rows.some((r) => r.entry.userId === meId)) return rows;
+  const mine = all.find((r) => r.entry.userId === meId);
+  if (mine) return [...rows, mine];
+  if (!overview?.rank || rows.length === 0) return rows;
+  const user = authService.getCurrentUser() as LeaderboardEntry["user"] | null;
+  const { total, level } = overview.points;
+  return [
+    ...rows,
+    { rank: overview.rank, entry: { userId: meId, total, level, user: user ?? undefined } },
+  ];
 }
 
 export function AchievementsProgressSummary({
@@ -454,7 +474,7 @@ export function AchievementsCatalogSection({
                 No rankings yet—be the first on the board.
               </p>
             ) : (
-              leaderboard.map((row, idx) => {
+              rankedRows(leaderboard, overview, meId).map(({ rank, entry: row }) => {
                 const isMe = !!meId && row.userId === meId;
                 return (
                   <div
@@ -464,7 +484,7 @@ export function AchievementsCatalogSection({
                       isMe && "bg-primary-50/90 dark:bg-primary-900/25"
                     )}
                   >
-                    <RankBadge rank={idx + 1} />
+                    <RankBadge rank={rank} />
                     <div className="min-w-0 flex-1">
                       <UserIdentity
                         user={row.user}

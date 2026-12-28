@@ -11,7 +11,7 @@ import { CreditCard, Lock } from "lucide-react";
 function DashboardContent() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
-  const { hasActiveSubscription, loading: accessLoading } = useAccessControl();
+  const { hasActiveSubscription, subscriptionKnown, loading: accessLoading } = useAccessControl();
 
   useEffect(() => {
     if (!authService.isAuthenticated()) {
@@ -39,7 +39,7 @@ function DashboardContent() {
         <meta name="description" content="Main dashboard with key metrics and insights" />
       </Head>
 
-      {!hasActiveSubscription && (
+      {subscriptionKnown && !hasActiveSubscription && (
         <div className="sticky top-0 z-40 w-full border-b border-primary-200/90 dark:border-primary-800/60">
           <Alert className="border-primary-300/80 bg-primary-50/95 dark:bg-primary-900/20 dark:border-primary-800/50 rounded-none m-0">
             <Lock className="h-4 w-4 text-primary-600 dark:text-primary-400" />

@@ -71,6 +71,8 @@ export interface AchievementsOverview {
     lastActiveDate: string | null;
   };
   counts: { unlocked: number; total: number };
+  /** Place on the leaderboard, also when it is below the rows shown. */
+  rank?: number;
   items: AchievementWithProgress[];
   recent: Array<{
     id: string;

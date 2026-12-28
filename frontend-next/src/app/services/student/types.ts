@@ -97,7 +97,8 @@ export interface StudentDashboardStats {
       type: string;
       totalQuestions: number;
       answered: number;
-      correct: number;
+      /** Null while an exam is open. */
+      correct: number | null;
       isCompleted: boolean;
       isInProgress: boolean;
     } | null;

@@ -38,10 +38,7 @@ import {
   type StudentDashboardStats,
   type StudyTask,
 } from "@/app/services/student";
-import {
-  getApiErrorMessage,
-  isSubscriptionUpgradeRequiredError,
-} from "@/app/services/base/api-http-error";
+import { isSubscriptionUpgradeRequiredError } from "@/app/services/base/api-http-error";
 import { authService } from "@/shared/services/auth.service";
 import useBillingFeatures from "@/hooks/useBillingFeatures";
 import {
@@ -57,6 +54,7 @@ import { getClinicalUserId } from "@/lib/fyp/medprep-user";
 import { cn } from "@/shared/utils/cn";
 import { DashboardInstitutionPanel } from "@/app/components/Dashboard/DashboardInstitutionPanel";
 import {
+  rankedRows,
   useDashboardAchievements,
 } from "@/app/components/Dashboard/DashboardAchievements";
 
@@ -137,16 +135,17 @@ function classifyTask(t: StudyTask): "upcoming" | "overdue" | "completed" {
   if (t.status === "COMPLETED") return "completed";
   const now = Date.now();
   const due = new Date(t.scheduledFor).getTime();
-  if (due < now - 5 * 60 * 1000) return "overdue";
+  // Same as on the Study Planner.
+  if (due < now - 60_000) return "overdue";
   return "upcoming";
 }
 
 export default function StudentDashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState<StudentDashboardStats | null>(null);
-  const [tasks, setTasks] = useState<StudyTask[]>([]);
+  const [tasks, setTasks] = useState<StudyTask[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [tutorDraft, setTutorDraft] = useState("");
   const [studyPlannerBlocked, setStudyPlannerBlocked] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
@@ -155,12 +154,15 @@ export default function StudentDashboardPage() {
   const [caseLimits, setCaseLimits] = useState<CaseLimitsPayload | null>(null);
 
   const { entitlements } = useBillingFeatures();
-  const { summary: billingSummary } = useBilling();
+  const {
+    summary: billingSummary,
+    loading: billingLoading,
+    refresh: refreshBilling,
+  } = useBilling();
   const {
     overview: achievementsOverview,
     leaderboard,
     loading: achievementsLoading,
-    live: leaderboardLive,
     reload: reloadAchievements,
   } = useDashboardAchievements();
 
@@ -251,40 +253,22 @@ export default function StudentDashboardPage() {
 
   const loadAll = async () => {
     setLoading(true);
-    setError(null);
-    setStudyPlannerBlocked(false);
     try {
       const [dashResult, tasksResult] = await Promise.allSettled([
         studentStatsService.dashboard(),
         studyPlansService.listTasks({}),
       ]);
 
-      let combined: string | null = null;
-
-      if (dashResult.status === "fulfilled") {
-        setStats(dashResult.value);
-      } else {
-        combined = getApiErrorMessage(
-          dashResult.reason,
-          "Could not load dashboard metrics."
-        );
-      }
-
-      if (tasksResult.status === "fulfilled") {
-        setTasks(tasksResult.value ?? []);
-      } else {
-        const err = tasksResult.reason;
-        if (isSubscriptionUpgradeRequiredError(err)) {
-          setTasks([]);
-          setStudyPlannerBlocked(true);
-        } else {
-          const msg = getApiErrorMessage(err, "Could not load study tasks.");
-          combined = combined ? `${combined} ${msg}` : msg;
-          setTasks([]);
-        }
-      }
-
-      setError(combined);
+      const blocked =
+        tasksResult.status === "rejected" &&
+        isSubscriptionUpgradeRequiredError(tasksResult.reason);
+      setStudyPlannerBlocked(blocked);
+      // What was loaded before stays on the page when a refresh fails.
+      if (dashResult.status === "fulfilled") setStats(dashResult.value);
+      if (tasksResult.status === "fulfilled") setTasks(tasksResult.value ?? []);
+      setLoadFailed(
+        dashResult.status === "rejected" || (tasksResult.status === "rejected" && !blocked)
+      );
     } finally {
       setLoading(false);
     }
@@ -294,21 +278,31 @@ export default function StudentDashboardPage() {
     void loadAll();
   }, []);
 
-  const upcomingPreview = useMemo(() => {
-    return tasks
-      .filter((t) => classifyTask(t) === "upcoming")
-      .sort(
-        (a, b) =>
-          new Date(a.scheduledFor).getTime() -
-          new Date(b.scheduledFor).getTime()
-      )
-      .slice(0, 3);
-  }, [tasks]);
+  const refreshAll = () => {
+    void loadAll();
+    void refreshMedprepSessions();
+    void reloadAchievements();
+    void refreshBilling();
+  };
 
-  const overdueCount = useMemo(
-    () => tasks.filter((t) => classifyTask(t) === "overdue").length,
-    [tasks]
-  );
+  const plan = stats?.plan.active ?? null;
+  const planId = plan?.id;
+
+  /** Tasks of the current plan; those of earlier plans stay on the Study Planner. */
+  const planTasks = useMemo(() => {
+    const mine = (tasks ?? []).filter((t) => t.studyPlanId === planId);
+    const count = (state: ReturnType<typeof classifyTask>) =>
+      mine.filter((t) => classifyTask(t) === state).length;
+    return {
+      total: mine.length,
+      completed: count("completed"),
+      overdue: count("overdue"),
+      upcoming: mine
+        .filter((t) => classifyTask(t) === "upcoming")
+        .sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime())
+        .slice(0, 3),
+    };
+  }, [tasks, planId]);
 
   const goPlannerOrUpsell = (href: string) => {
     if (studyPlannerBlocked) {
@@ -335,8 +329,7 @@ export default function StudentDashboardPage() {
   }, [achievementsOverview]);
 
   const meId = (authService.getCurrentUser() as { id?: string } | null)?.id;
-  const myRank = leaderboard.findIndex((e) => e.userId === meId);
-  const topFive = leaderboard.slice(0, 5);
+  const rankRows = rankedRows(leaderboard, achievementsOverview, meId, 5);
 
   const sub = billingSummary?.subscription;
 
@@ -370,15 +363,19 @@ export default function StudentDashboardPage() {
               {displayName ? `, ${displayName}` : ""}
             </h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <Chip icon={Flame}>
-                {streak}-day streak
-              </Chip>
-              <Chip icon={Award}>
-                Level {points?.level ?? 1} · {points?.total ?? 0} pts
-              </Chip>
-              <Chip icon={Trophy}>
-                {badgeCounts?.unlocked ?? 0} of {badgeCounts?.total ?? 0} badges
-              </Chip>
+              {achievementsOverview ? (
+                <>
+                  <Chip icon={Flame}>{streak}-day streak</Chip>
+                  <Chip icon={Award}>
+                    Level {points?.level ?? 1} · {points?.total ?? 0} pts
+                  </Chip>
+                  <Chip icon={Trophy}>
+                    {badgeCounts?.unlocked ?? 0} of {badgeCounts?.total ?? 0} badges
+                  </Chip>
+                </>
+              ) : achievementsLoading ? (
+                <Skeleton className="h-[26px] w-72 max-w-full rounded-full" />
+              ) : null}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -388,11 +385,7 @@ export default function StudentDashboardPage() {
               size="icon"
               aria-label="Refresh dashboard"
               title="Refresh"
-              onClick={() => {
-                void loadAll();
-                void refreshMedprepSessions();
-                void reloadAchievements();
-              }}
+              onClick={refreshAll}
               data-testid="button-refresh-dashboard"
             >
               {loading ? (
@@ -410,12 +403,19 @@ export default function StudentDashboardPage() {
           </div>
         </header>
 
-        {error && (
+        {loadFailed && !loading && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100 flex flex-wrap items-center justify-between gap-3"
           >
-            {error}
+            <span>
+              {stats && tasks
+                ? "Your dashboard could not be updated. Check your connection and try again."
+                : "Part of your dashboard could not be loaded. Check your connection and try again."}
+            </span>
+            <Button type="button" variant="outline" size="sm" onClick={refreshAll}>
+              Try again
+            </Button>
           </div>
         )}
 
@@ -432,7 +432,17 @@ export default function StudentDashboardPage() {
                 inProgress && "border-[rgba(var(--color-primary-500-rgb),0.45)]"
               )}
             >
-              {inProgress ? (
+              {!stats ? (
+                loading ? (
+                  <div className="min-w-0 flex-1" role="status" aria-label="Loading your tests">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="mt-2 h-5 w-64 max-w-full" />
+                    <Skeleton className="mt-2 h-4 w-32" />
+                  </div>
+                ) : (
+                  <p className={cn("text-sm", MUTED)}>Your tests could not be loaded.</p>
+                )
+              ) : inProgress ? (
                 <>
                   <div className="min-w-0 flex-1">
                     <p className={cn("text-xs font-medium", MUTED)}>Continue where you left off</p>
@@ -476,14 +486,20 @@ export default function StudentDashboardPage() {
                 <>
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-semibold">
-                      {loading ? "Loading your tests…" : "Start your first test"}
+                      {stats.tests.total > 0 ? "No finished tests yet" : "Start your first test"}
                     </p>
                     <p className={cn("mt-0.5 text-sm", MUTED)}>
-                      Pick systems and topics, then practise in tutor or timed mode.
+                      {stats.tests.total > 0
+                        ? "Open one of your tests to start answering."
+                        : "Pick systems and topics, then practise in tutor or timed mode."}
                     </p>
                   </div>
                   <Button variant="outline" asChild>
-                    <Link href="/test-creation/study-create">Build a test</Link>
+                    {stats.tests.total > 0 ? (
+                      <Link href="/previous-tests">See my tests</Link>
+                    ) : (
+                      <Link href="/test-creation/study-create">Build a test</Link>
+                    )}
                   </Button>
                 </>
               )}
@@ -617,8 +633,12 @@ export default function StudentDashboardPage() {
               {[
                 {
                   label: "Accuracy",
-                  value: `${Math.round(stats?.questionScore.percent ?? 0)}%`,
-                  hint: `${stats?.questionScore.correct ?? 0} of ${stats?.questionScore.attempted ?? 0} correct`,
+                  value: stats?.questionScore.attempted
+                    ? `${Math.round(stats.questionScore.percent)}%`
+                    : "–",
+                  hint: stats?.questionScore.attempted
+                    ? `${stats.questionScore.correct} of ${stats.questionScore.attempted} in finished tests`
+                    : "No finished tests yet",
                 },
                 {
                   label: "QBank seen",
@@ -642,8 +662,19 @@ export default function StudentDashboardPage() {
                   data-testid={`card-stat-${m.label.toLowerCase().replace(/\s+/g, "-")}`}
                 >
                   <p className={cn("text-xs font-medium", MUTED)}>{m.label}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{m.value}</p>
-                  <p className={cn("mt-0.5 truncate text-xs", MUTED)}>{m.hint}</p>
+                  {stats || !loading ? (
+                    <>
+                      <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                        {stats ? m.value : "–"}
+                      </p>
+                      <p className={cn("mt-0.5 text-xs", MUTED)}>{stats ? m.hint : "Not loaded"}</p>
+                    </>
+                  ) : (
+                    <>
+                      <Skeleton className="mt-2 h-6 w-14" />
+                      <Skeleton className="mt-2 h-3 w-24 max-w-full" />
+                    </>
+                  )}
                 </div>
               ))}
             </section>
@@ -698,8 +729,12 @@ export default function StudentDashboardPage() {
                   View all
                 </Link>
               </div>
-              {achievementsLoading && !achievementsOverview ? (
-                <div className="mt-4 h-12 animate-pulse rounded-lg bg-[color:var(--app-elevated)] dark:bg-white/5" />
+              {!achievementsOverview ? (
+                achievementsLoading ? (
+                  <Skeleton className="mt-4 h-12" />
+                ) : (
+                  <p className={cn("mt-2 text-sm", MUTED)}>Your achievements could not be loaded.</p>
+                )
               ) : (
                 <div className="mt-3 grid gap-5 md:grid-cols-2">
                   <div className="min-w-0">
@@ -765,24 +800,38 @@ export default function StudentDashboardPage() {
                 <p className={cn("mt-2 text-sm", MUTED)}>
                   The study planner is included on plans with planner access.
                 </p>
+              ) : !stats || !tasks ? (
+                loading ? (
+                  <Skeleton className="mt-3 h-12" />
+                ) : (
+                  <p className={cn("mt-2 text-sm", MUTED)}>Your study plan could not be loaded.</p>
+                )
+              ) : !plan ? (
+                <p className={cn("mt-2 text-sm", MUTED)}>
+                  No study plan yet. Open the planner to set one up.
+                </p>
               ) : (
                 <>
+                  <p className={cn("mt-1 truncate text-xs", MUTED)}>{plan.name}</p>
                   <div className="mt-2 flex items-baseline justify-between gap-2 text-sm">
                     <span>
-                      {stats?.plan.progress.completed ?? 0} of {stats?.plan.progress.total ?? 0} tasks done
+                      {planTasks.completed} of {planTasks.total} tasks done
                     </span>
-                    {overdueCount > 0 && (
+                    {planTasks.overdue > 0 && (
                       <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                        {overdueCount} overdue
+                        {planTasks.overdue} overdue
                       </span>
                     )}
                   </div>
-                  <Bar value={stats?.plan.progress.percent ?? 0} className="mt-2" />
-                  {upcomingPreview.length === 0 ? (
+                  <Bar
+                    value={planTasks.total ? (planTasks.completed / planTasks.total) * 100 : 0}
+                    className="mt-2"
+                  />
+                  {planTasks.upcoming.length === 0 ? (
                     <p className={cn("mt-3 text-sm", MUTED)}>No upcoming tasks.</p>
                   ) : (
                     <ul className="mt-3 divide-y divide-[color:var(--app-border)]">
-                      {upcomingPreview.map((t) => (
+                      {planTasks.upcoming.map((t) => (
                         <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                           <span className="truncate">{t.title}</span>
                           <span className={cn("shrink-0 text-xs", MUTED)}>
@@ -832,18 +881,24 @@ export default function StudentDashboardPage() {
                   Full ranking
                 </Link>
               </div>
-              {topFive.length === 0 ? (
+              {rankRows.length === 0 ? (
                 <p className={cn("mt-2 text-sm", MUTED)}>
-                  {achievementsLoading ? "Loading…" : "No rankings yet."}
+                  {achievementsLoading
+                    ? "Loading…"
+                    : achievementsOverview
+                      ? "No rankings yet."
+                      : "The leaderboard could not be loaded."}
                 </p>
               ) : (
                 <ol className="mt-2 divide-y divide-[color:var(--app-border)]">
-                  {topFive.map((e, i) => (
-                    <LeaderRow key={e.userId} rank={i + 1} entry={e} isMe={e.userId === meId} />
+                  {rankRows.map(({ rank, entry }) => (
+                    <LeaderRow
+                      key={entry.userId}
+                      rank={rank}
+                      entry={entry}
+                      isMe={entry.userId === meId}
+                    />
                   ))}
-                  {myRank >= 5 && (
-                    <LeaderRow rank={myRank + 1} entry={leaderboard[myRank]} isMe />
-                  )}
                 </ol>
               )}
             </section>
@@ -852,15 +907,27 @@ export default function StudentDashboardPage() {
             <section className={cn(SURFACE, "flex items-center justify-between gap-3 px-5 py-4")}>
               <div className="min-w-0">
                 <p className={cn("text-xs font-medium", MUTED)}>Your plan</p>
-                <p className="mt-0.5 truncate text-sm font-semibold">
-                  {sub?.plan?.name ?? "Free"}
-                  <span className={cn("ml-2 text-xs font-normal", MUTED)}>
-                    {(sub?.status ?? "FREE").replace(/_/g, " ").toLowerCase()}
-                  </span>
-                </p>
+                {billingSummary ? (
+                  <p className="mt-0.5 truncate text-sm font-semibold">
+                    {sub?.plan?.name ?? "Free"}
+                    {sub?.status && (
+                      <span className={cn("ml-2 text-xs font-normal", MUTED)}>
+                        {sub.status.replace(/_/g, " ").toLowerCase()}
+                      </span>
+                    )}
+                  </p>
+                ) : billingLoading ? (
+                  <Skeleton className="mt-1.5 h-4 w-28" />
+                ) : (
+                  <p className={cn("mt-0.5 text-sm", MUTED)}>Could not be loaded</p>
+                )}
               </div>
               <Button variant="outline" size="sm" asChild>
-                <Link href={sub ? "/billing" : "/pricing"}>{sub ? "Manage" : "Upgrade"}</Link>
+                {billingSummary && !sub ? (
+                  <Link href="/pricing">Upgrade</Link>
+                ) : (
+                  <Link href="/billing">Manage</Link>
+                )}
               </Button>
             </section>
           </aside>
@@ -875,6 +942,14 @@ const SURFACE =
 const MUTED = "text-[color:var(--app-muted)]";
 const ICON_BOX =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]";
+
+function Skeleton({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn("animate-pulse rounded-lg bg-[color:var(--app-elevated)] dark:bg-white/10", className)}
+    />
+  );
+}
 
 function Chip({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
