@@ -91,6 +91,15 @@ export class FilteredQuestionsDto {
   marked?: boolean;
 
   @ApiProperty({
+    description: "Leave out the right answers and explanations, for a new exam",
+    example: true,
+    required: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  hideAnswers?: boolean;
+
+  @ApiProperty({
     description: "Maximum number of questions to return",
     example: 100,
     minimum: 1,

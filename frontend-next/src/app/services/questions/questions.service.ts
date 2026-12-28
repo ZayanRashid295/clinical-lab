@@ -30,8 +30,8 @@ export class QuestionsService extends BaseDataService<
   /**
    * Get a specific question by ID
    */
-  async getQuestion(id: string): Promise<Question> {
-    return this.getById(id);
+  async getQuestion(id: string, questionPaperId?: string): Promise<Question> {
+    return this.get(`${this.endpoint}/${id}`, questionPaperId ? { questionPaperId } : undefined);
   }
 
   /**
@@ -165,6 +165,8 @@ export class QuestionsService extends BaseDataService<
     pool?: "unused" | "incorrect" | "correct" | "omitted";
     marked?: boolean;
     limit?: number;
+    /** For a new exam: leaves out the right answers and explanations. */
+    hideAnswers?: boolean;
   }): Promise<Question[]> {
     const queryParams: Record<string, any> = {};
     
@@ -185,6 +187,10 @@ export class QuestionsService extends BaseDataService<
     }
     if (params.limit) {
       queryParams.limit = params.limit;
+    }
+
+    if (params.hideAnswers) {
+      queryParams.hideAnswers = "true";
     }
 
     return this.get(`${this.endpoint}/filtered`, queryParams);

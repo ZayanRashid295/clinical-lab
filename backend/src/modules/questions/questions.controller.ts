@@ -76,8 +76,9 @@ export class QuestionsController {
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Qbank Access feature required" })
-  async findAll(@Query() query: QueryQuestionDto) {
-    return this.questionsService.findAll(query);
+  async findAll(@Request() req, @Query() query: QueryQuestionDto) {
+    const page = await this.questionsService.findAll(query);
+    return { ...page, data: await this.questionsService.forViewer(req.user, page.data) };
   }
 
   @Get("stats")
@@ -295,6 +296,7 @@ export class QuestionsController {
       pool: query.pool,
       marked: query.marked,
       limit: query.limit,
+      hideAnswers: query.hideAnswers,
       userId: req.user?.userId,
       userRoles: req.user?.roles || [], // Pass user roles to bypass subscription checks for ADMIN/SUPERADMIN
     });
@@ -310,8 +312,10 @@ export class QuestionsController {
   @ApiResponse({ status: 404, description: "Question not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Qbank Access feature required" })
-  async findOne(@Param("id") id: string) {
-    return this.questionsService.findOne(id);
+  @ApiQuery({ name: "questionPaperId", required: false, description: "The test the question is opened for" })
+  async findOne(@Request() req, @Param("id") id: string, @Query("questionPaperId") questionPaperId?: string) {
+    const question = await this.questionsService.findOne(id);
+    return (await this.questionsService.forViewer(req.user, [question], questionPaperId))[0];
   }
 
   @Post()

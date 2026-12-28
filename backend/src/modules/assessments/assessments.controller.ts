@@ -53,6 +53,11 @@ export class AssessmentsController {
     return roles.includes("ADMIN") || roles.includes("SUPERADMIN");
   }
 
+  /** Students get no answers from an exam that is still open. */
+  private async forViewer<T extends { questionPaperId: string }>(req: any, rows: T[]): Promise<T[]> {
+    return AssessmentsController.isStaff(req) ? rows : this.assessmentsService.hideOpenExamAnswers(rows);
+  }
+
   /** Totals over every student's tests. */
   private static assertStaff(req: any) {
     if (!AssessmentsController.isStaff(req)) {
@@ -162,10 +167,11 @@ export class AssessmentsController {
     @Request() req,
     @Query() query: QueryQuestionPaperQuestionDto
   ) {
-    return this.assessmentsService.findAllQuestionPaperQuestions(
+    const page = await this.assessmentsService.findAllQuestionPaperQuestions(
       query,
       AssessmentsController.isStaff(req) ? undefined : req.user?.userId
     );
+    return { ...page, data: await this.forViewer(req, page.data) };
   }
 
   @Get("questions/stats")
@@ -251,7 +257,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async findOneQuestionPaperQuestion(@Request() req, @Param("id") id: string) {
     await this.assertPaperQuestionOwner(req, id);
-    return this.assessmentsService.findOneQuestionPaperQuestion(id);
+    return (await this.forViewer(req, [await this.assessmentsService.findOneQuestionPaperQuestion(id)]))[0];
   }
 
   @Get(":id")
@@ -266,7 +272,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async findOne(@Request() req, @Param("id") id: string) {
     await this.assertPaperOwner(req, id);
-    return this.assessmentsService.findOne(id);
+    const paper = await this.assessmentsService.findOne(id);
+    return { ...paper, questionPaperQuestions: await this.forViewer(req, paper.questionPaperQuestions) };
   }
 
   @Get(":id/questions")
@@ -281,7 +288,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async getQuestionPaperQuestions(@Request() req, @Param("id") id: string) {
     await this.assertPaperOwner(req, id);
-    return this.assessmentsService.getQuestionPaperQuestions(id);
+    return this.forViewer(req, await this.assessmentsService.getQuestionPaperQuestions(id));
   }
 
   @Post()
@@ -499,9 +506,10 @@ export class AssessmentsController {
   ) {
     await this.billingService.assertCanUseQbank(req.user?.userId, req.user?.roles);
     await this.assertPaperOwner(req, createQuestionPaperQuestionDto.questionPaperId);
-    return this.assessmentsService.createQuestionPaperQuestion(
+    const created = await this.assessmentsService.createQuestionPaperQuestion(
       createQuestionPaperQuestionDto
     );
+    return (await this.forViewer(req, [created]))[0];
   }
 
   @Post(":questionPaperId/questions")
@@ -523,10 +531,11 @@ export class AssessmentsController {
   ) {
     await this.billingService.assertCanUseQbank(req.user?.userId, req.user?.roles);
     await this.assertPaperOwner(req, questionPaperId);
-    return this.assessmentsService.addQuestionToPaper(
+    const created = await this.assessmentsService.addQuestionToPaper(
       questionPaperId,
       createQuestionPaperQuestionDto
     );
+    return (await this.forViewer(req, [created]))[0];
   }
 
   @Patch("questions/:id")
@@ -545,10 +554,11 @@ export class AssessmentsController {
     @Body() updateQuestionPaperQuestionDto: UpdateQuestionPaperQuestionDto
   ) {
     await this.assertPaperQuestionOwner(req, id);
-    return this.assessmentsService.updateQuestionPaperQuestion(
+    const updated = await this.assessmentsService.updateQuestionPaperQuestion(
       id,
       updateQuestionPaperQuestionDto
     );
+    return (await this.forViewer(req, [updated]))[0];
   }
 
   @Delete("questions/:id")

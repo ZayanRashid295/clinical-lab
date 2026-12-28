@@ -1,3 +1,4 @@
+import { hideOpenExamQuestions, withoutAnswer } from "../../common/utils/hide-answers.util";
 import { randomBytes } from "crypto";
 import { ConflictException, HttpException, Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -1568,6 +1569,16 @@ export class QuestionsService {
   /**
    * Get filtered questions for test taking based on tags, systems, subjects, and topics
    */
+  /** Students get no answers to questions in an exam they still have open. */
+  async forViewer<T extends { id: string }>(
+    user: { userId: string; roles?: string[] },
+    questions: T[],
+    questionPaperId?: string
+  ): Promise<T[]> {
+    if (user.roles?.some((role) => role === "ADMIN" || role === "SUPERADMIN")) return questions;
+    return hideOpenExamQuestions(this.prisma, user.userId, questions, questionPaperId);
+  }
+
   async getFilteredQuestions(filters: {
     systemIds?: string[];
     subjectIds?: string[];
@@ -1576,6 +1587,8 @@ export class QuestionsService {
     pool?: "unused" | "incorrect" | "correct" | "omitted";
     marked?: boolean;
     limit?: number;
+    /** For a new exam: nothing is revealed until it is finished. */
+    hideAnswers?: boolean;
     userId?: string;
     userRoles?: string[]; // User roles to check for ADMIN/SUPERADMIN bypass
   }) {
@@ -1666,7 +1679,8 @@ export class QuestionsService {
         },
       });
       const position = new Map(selectedIds.map((id, index) => [id, index]));
-      return questions.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+      questions.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+      return filters.hideAnswers ? questions.map(withoutAnswer) : questions;
     } catch (error) {
       console.error("Error fetching filtered questions:", error);
       throw error;

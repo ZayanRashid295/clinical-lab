@@ -19,6 +19,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
+import { hideOpenExamRows } from "../../common/utils/hide-answers.util";
 import { canSwitchTutorMode, endsOnlyWhenFinished, hidesScore, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
 const isAnswered = (answer?: string | null) => !!answer?.trim();
@@ -839,6 +840,13 @@ export class AssessmentsService {
       // Correctness filter
       if (isCorrect !== undefined) {
         where.isCorrect = isCorrect;
+        // The filter alone would tell which answers in an open exam are right.
+        if (ownerUserId) {
+          where.questionPaper = {
+            ...where.questionPaper,
+            OR: [{ completedAt: { not: null } }, { type: { notIn: ["exam", "mock"] } }],
+          };
+        }
       }
 
       // Date range filter
@@ -1000,6 +1008,11 @@ export class AssessmentsService {
     }
 
     return questionPaperQuestion;
+  }
+
+  /** For students: rows of an exam that is still open come without answers and results. */
+  hideOpenExamAnswers<T extends { questionPaperId: string }>(rows: T[]): Promise<T[]> {
+    return hideOpenExamRows(this.prisma, rows);
   }
 
   /** The questions of a finished test are part of its score. */

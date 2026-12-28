@@ -556,12 +556,12 @@ export default function StudentQuestionView() {
         // Fetch full question details — probe first to avoid dozens of parallel 403s
         if (questionIds.length > 0) {
           try {
-            const first = await questionsService.getQuestion(questionIds[0])
+            const first = await questionsService.getQuestion(questionIds[0], questionPaperIdParam)
             if (questionIds.length === 1) {
               allQuestions = [first]
             } else {
               const rest = await Promise.all(
-                questionIds.slice(1).map((id: string) => questionsService.getQuestion(id))
+                questionIds.slice(1).map((id: string) => questionsService.getQuestion(id, questionPaperIdParam))
               )
               allQuestions = [first, ...rest]
             }
@@ -619,6 +619,7 @@ export default function StudentQuestionView() {
         if (markedParam === "true") {
           filters.marked = true
         }
+        filters.hideAnswers = hidesAnswers(getNewTestSettings(0).type)
 
 
         allQuestions = await questionsService.getFilteredQuestions(filters)
@@ -1109,12 +1110,9 @@ export default function StudentQuestionView() {
       const question = questions.find((q) => q.id === questionId)
       if (!question) return
 
-      const correctOption = question.options.find((o: any) => o.correct)
-      const isCorrect = answer === correctOption?.value ? true : false
 
       await questionPaperQuestionsService.updateQuestionPaperQuestion(qpqId, {
         userAnswer: answer,
-        isCorrect: isCorrect,
         timeSpent: questionTimer.seconds(questionId),
         markedForReview: markedQuestions.has(questionId),
       })
@@ -1172,20 +1170,15 @@ export default function StudentQuestionView() {
       // Update existing question paper question
       const question = questions.find((q) => q.id === questionId)
       const userAnswer = answers[questionId] || null
-      const correctOption = question?.options.find((o: any) => o.correct)
-      const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
 
       // Explicitly include markedForReview even if false to ensure it's sent to the backend
       const updatePayload: any = {
         markedForReview: marked, // Always include, even if false
       }
       
-      // Only include userAnswer and isCorrect if they have values
+      // Only include userAnswer if it has a value
       if (userAnswer) {
         updatePayload.userAnswer = userAnswer
-      }
-      if (isCorrect !== null && isCorrect !== undefined) {
-        updatePayload.isCorrect = isCorrect
       }
       
       const updated = await questionPaperQuestionsService.updateQuestionPaperQuestion(qpqId, updatePayload)
@@ -1369,8 +1362,6 @@ export default function StudentQuestionView() {
             if (existingQPQ) {
               // Update existing question paper question
               const userAnswer = answers[question.id] || null
-              const correctOption = question.options.find((o: any) => o.correct)
-              const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
 
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
@@ -1379,7 +1370,6 @@ export default function StudentQuestionView() {
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQ.id, {
                 userAnswer: userAnswer || undefined,
-                isCorrect: isCorrect ?? undefined,
                 timeSpent: timeSpent,
                 order: index,
                 markedForReview: isMarked, // Explicitly true or false
@@ -1403,14 +1393,11 @@ export default function StudentQuestionView() {
                 if (existingQPQFromCheck && existingQPQFromCheck.id) {
                   // It actually exists, update it instead
                   const userAnswer = answers[question.id] || null
-                  const correctOption = question.options.find((o: any) => o.correct)
-                  const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
                   const isMarked = markedQuestions.has(question.id)
                   const timeSpent = questionTimer.seconds(question.id)
                   
                   await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQFromCheck.id, {
                     userAnswer: userAnswer || undefined,
-                    isCorrect: isCorrect ?? undefined,
                     timeSpent: timeSpent,
                     order: index,
                     markedForReview: isMarked,
@@ -1431,8 +1418,6 @@ export default function StudentQuestionView() {
                 const id = (created as any)?.id || (created as any)?.data?.id || created?.id
                 
                 const userAnswer = answers[question.id] || null
-                const correctOption = question.options.find((o: any) => o.correct)
-                const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
 
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
@@ -1441,7 +1426,6 @@ export default function StudentQuestionView() {
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(id, {
                 userAnswer: userAnswer || undefined,
-                isCorrect: isCorrect ?? undefined,
                 timeSpent: timeSpent,
                 markedForReview: isMarked, // Explicitly true or false
               })
@@ -1466,14 +1450,11 @@ export default function StudentQuestionView() {
                     if (existingQPQ && existingQPQ.id) {
                       // Update the existing question paper question
                       const userAnswer = answers[question.id] || null
-                      const correctOption = question.options.find((o: any) => o.correct)
-                      const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
                       const isMarked = markedQuestions.has(question.id)
                       const timeSpent = questionTimer.seconds(question.id)
                       
                       await questionPaperQuestionsService.updateQuestionPaperQuestion(existingQPQ.id, {
                         userAnswer: userAnswer || undefined,
-                        isCorrect: isCorrect ?? undefined,
                         timeSpent: timeSpent,
                         order: index,
                         markedForReview: isMarked,
@@ -1563,15 +1544,12 @@ export default function StudentQuestionView() {
             .filter((item) => item.success && item.id)
             .map(async ({ id, question }) => {
               const userAnswer = answers[question.id] || null
-              const correctOption = question.options.find((o: any) => o.correct)
-              const isCorrect = userAnswer === correctOption?.value ? true : userAnswer ? false : null
 
               // Get time spent for this question
               const timeSpent = questionTimer.seconds(question.id)
               
               await questionPaperQuestionsService.updateQuestionPaperQuestion(id, {
                 userAnswer: userAnswer || undefined,
-                isCorrect: isCorrect ?? undefined,
                 timeSpent: timeSpent,
                 markedForReview: markedQuestions.has(question.id),
               })
