@@ -12,6 +12,16 @@ import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { Progress } from "@/shared/ui/progress";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
+import {
   ClipboardList,
   Timer,
   Play,
@@ -45,6 +55,18 @@ const DIFF_COLORS: Record<string, string> = {
 const DIFF_FALLBACK = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
 const titleCase = (v?: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : "");
 
+/** "45 min", "2h", "2h 59m" */
+function formatMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)}h${rest ? ` ${rest}m` : ""}`;
+}
+
+const questionCount = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+
+/** Time ran out before the student answered anything. */
+const isUnanswered = (a: MockExamAttempt) => a.status === "COMPLETED" && a.answeredQuestions === 0;
+
 export default function MockExamsPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -58,6 +80,8 @@ export default function MockExamsPage() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
+  const [toStart, setToStart] = useState<MockExam | null>(null);
+  const openAttempt = attempts.find((a) => a.status === "IN_PROGRESS" && a.questionPaperId);
 
   const load = async () => {
     setLoading(true);
@@ -82,9 +106,14 @@ export default function MockExamsPage() {
     load();
   }, []);
 
-  const onStart = async (exam: MockExam) => {
-    if (!ensureAccess({ requireSubscription: true })) return;
+  const resume = (attempt: MockExamAttempt) =>
+    void router.push(openTestUrl(attempt.questionPaperId!, "mock"));
 
+  const askToStart = (exam: MockExam) => {
+    if (ensureAccess({ requireSubscription: true })) setToStart(exam);
+  };
+
+  const onStart = async (exam: MockExam) => {
     setStarting(exam.id);
     try {
       const { questionPaperId } = await mockExamsService.start(exam.id);
@@ -92,6 +121,8 @@ export default function MockExamsPage() {
     } catch (e) {
       if (handleSubscriptionError(e, "Mock Exams")) return;
       toastApiError(toast, e, "Couldn’t start exam");
+      // Another tab may have started an exam: show what is open now.
+      void load();
     } finally {
       setStarting(null);
     }
@@ -151,6 +182,28 @@ export default function MockExamsPage() {
         </Card>
       ) : tab === "available" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {openAttempt && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(var(--color-primary-500-rgb),0.45)] bg-[rgba(var(--color-primary-500-rgb),0.08)] px-4 py-3 md:col-span-2 lg:col-span-3"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[color:var(--app-text)]">
+                  You have an exam in progress: {openAttempt.mockExam?.title ?? "Mock exam"}
+                </p>
+                <p className="mt-0.5 text-sm text-[color:var(--app-muted)]">
+                  {openAttempt.endsAt
+                    ? `The clock is running until ${new Date(openAttempt.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. `
+                    : ""}
+                  Finish it before you start another one.
+                </p>
+              </div>
+              <Button size="sm" className="gap-2" onClick={() => resume(openAttempt)}>
+                <Play className="h-4 w-4" aria-hidden />
+                Resume exam
+              </Button>
+            </div>
+          )}
           {exams.length === 0 ? (
             <Card className={cn(APP_GLASS_CARD, "md:col-span-2 lg:col-span-3")}>
               <CardContent className="p-12 text-center text-muted-foreground">
@@ -194,16 +247,20 @@ export default function MockExamsPage() {
                   <div className="flex items-center gap-4 text-sm text-[color:var(--app-muted)]">
                     <span className="inline-flex items-center gap-1.5">
                       <ListChecks className="h-4 w-4" aria-hidden />
-                      {e.totalQuestions} questions
+                      {questionCount(e.totalQuestions)}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Timer className="h-4 w-4" aria-hidden />
-                      {e.durationMinutes} min
+                      {formatMinutes(e.durationMinutes)}
                     </span>
                   </div>
                   <Button
-                    onClick={() => onStart(e)}
-                    disabled={starting === e.id}
+                    onClick={() =>
+                      openAttempt?.mockExamId === e.id ? resume(openAttempt) : askToStart(e)
+                    }
+                    disabled={
+                      starting !== null || (!!openAttempt && openAttempt.mockExamId !== e.id)
+                    }
                     variant="outline"
                     className="w-full gap-2"
                   >
@@ -212,7 +269,7 @@ export default function MockExamsPage() {
                     ) : (
                       <Play className="h-4 w-4" />
                     )}
-                    Start exam
+                    {openAttempt?.mockExamId === e.id ? "Resume exam" : "Start exam"}
                   </Button>
                 </CardContent>
               </Card>
@@ -233,8 +290,8 @@ export default function MockExamsPage() {
             attempts.map((a) => (
               <Card key={a.id} className={cn(APP_GLASS_CARD)}>
                 <CardContent className="p-4 flex items-center gap-4 flex-wrap">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold truncate">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
+                    <p className="font-semibold break-words">
                       {a.mockExam?.title ?? "Mock exam"}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -265,20 +322,20 @@ export default function MockExamsPage() {
                         <Clock className="h-4 w-4 text-rose-600" />
                         {a.timeSpentSeconds < 60
                           ? `${a.timeSpentSeconds}s`
-                          : `${Math.floor(a.timeSpentSeconds / 60)}m`}
+                          : formatMinutes(Math.floor(a.timeSpentSeconds / 60))}
                       </p>
                     </div>
                     </>)}
                     <Badge
                       className={
-                        a.status === "COMPLETED"
+                        a.status === "COMPLETED" && !isUnanswered(a)
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/35 dark:text-emerald-200"
                           : a.status === "IN_PROGRESS"
                             ? "bg-amber-100 text-amber-800 dark:bg-amber-900/35 dark:text-amber-200"
                             : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
                       }
                     >
-                      {titleCase(a.status.replace("_", " "))}
+                      {isUnanswered(a) ? "Not answered" : titleCase(a.status.replace("_", " "))}
                     </Badge>
                     {a.questionPaperId && (
                       <Button
@@ -302,6 +359,23 @@ export default function MockExamsPage() {
           )}
         </div>
       )}
+      <AlertDialog open={toStart !== null} onOpenChange={(open) => !open && setToStart(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Start {toStart?.title}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {toStart &&
+                `${questionCount(toStart.totalQuestions)} in ${formatMinutes(toStart.durationMinutes)}. The clock starts right away and can't be paused.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not now</AlertDialogCancel>
+            <AlertDialogAction onClick={() => toStart && void onStart(toStart)}>
+              Start exam
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {UpgradeModal}
     </div>
   );

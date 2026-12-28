@@ -208,6 +208,10 @@ export interface MockExamAttempt {
   correctAnswers: number;
   scorePercent: number;
   timeSpentSeconds: number;
+  /** Null when the attempt has no saved test. */
+  answeredQuestions?: number | null;
+  /** When the time of an open exam runs out. */
+  endsAt?: string | null;
   mockExam?: MockExam;
 }
 
