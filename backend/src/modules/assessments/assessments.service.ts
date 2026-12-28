@@ -1185,9 +1185,8 @@ export class AssessmentsService {
     const ownerId = questionPaperQuestion.questionPaper.userId;
     if (
       ownerId &&
-      (updateData.userAnswer !== undefined ||
-        updateData.isCorrect !== undefined ||
-        updateData.timeSpent !== undefined)
+      // Time alone is not an answer: looking at a question must not extend the streak.
+      (updateData.userAnswer !== undefined || updateData.isCorrect !== undefined)
     ) {
       void Promise.all([
         this.achievements

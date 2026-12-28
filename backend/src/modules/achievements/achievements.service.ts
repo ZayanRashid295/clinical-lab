@@ -5,12 +5,11 @@ import { PrismaService } from "../../common/prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
 import { streakToday } from "./streak.util";
+import { levelFor, onLeaderboard, POINTS_PER_LEVEL } from "./leaderboard.util";
 import {
   CreateAchievementDto,
   UpdateAchievementDto,
 } from "./dto/achievement.dto";
-
-const POINTS_PER_LEVEL = 200;
 
 @Injectable()
 export class AchievementsService {
@@ -51,10 +50,10 @@ export class AchievementsService {
      * POST …/submit — so `recordActivity` may never run. Reconcile progress from
      * live DB totals before returning the catalog so badges/points catch up.
      */
-    await this.reconcileAchievementsFromMetricTotals(userId);
+    const metricTotals = await this.reconcileAchievementsFromMetricTotals(userId);
     await this.reconcileStreakFromActivity(userId);
 
-    const [pointsRow, streak, achievements, unlockedRows] = await Promise.all([
+    const [pointsRow, streak, achievements, progressRows, awards] = await Promise.all([
       this.prisma.userPoints.upsert({
         where: { userId },
         create: { userId },
@@ -66,16 +65,25 @@ export class AchievementsService {
         update: {},
       }),
       this.prisma.achievement.findMany({ where: { isActive: true } }),
-      this.prisma.userAchievement.findMany({
-        where: { userId },
-        orderBy: { unlockedAt: "desc" },
+      this.prisma.userAchievement.findMany({ where: { userId } }),
+      this.prisma.pointsLedger.findMany({
+        where: { userId, source: "ACHIEVEMENT" },
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true, meta: true },
       }),
     ]);
 
-    const derivedLevel = Math.max(
-      1,
-      Math.floor(pointsRow.total / POINTS_PER_LEVEL) + 1
-    );
+    // Older rows keep the day progress started, so the first award gives the unlock date.
+    const awardedAt = new Map<string, Date>();
+    for (const award of awards) {
+      const id = (award.meta as { achievementId?: string } | null)?.achievementId;
+      if (id && !awardedAt.has(id)) awardedAt.set(id, award.createdAt);
+    }
+    const unlockedRows = progressRows
+      .map((u) => ({ ...u, unlockedAt: awardedAt.get(u.achievementId) ?? u.unlockedAt }))
+      .sort((a, b) => b.unlockedAt.getTime() - a.unlockedAt.getTime());
+
+    const derivedLevel = levelFor(pointsRow.total);
     if (derivedLevel !== pointsRow.level) {
       await this.prisma.userPoints.update({
         where: { userId },
@@ -103,7 +111,15 @@ export class AchievementsService {
         ...a,
         unlocked: done,
         unlockedAt: done ? u?.unlockedAt ?? null : null,
-        progress: !done && a.metric === "STREAK_DAYS" ? currentStreak : u?.progress ?? 0,
+        // Locked badges show today's total, which can be lower than the best one so far.
+        progress: done
+          ? a.threshold
+          : Math.min(
+              a.threshold,
+              a.metric === "STREAK_DAYS"
+                ? currentStreak
+                : metricTotals.get(a.metric) ?? u?.progress ?? 0
+            ),
       };
     });
 
@@ -156,13 +172,15 @@ export class AchievementsService {
    */
   /** Backfill `user_achievements` + awards from current metric totals (amount 0). */
   private async reconcileAchievementsFromMetricTotals(userId: string) {
+    const totals = new Map<AchievementMetric, number>();
     const grouped = await this.prisma.achievement.groupBy({
       by: ["metric"],
       where: { isActive: true },
     });
     for (const row of grouped) {
       try {
-        await this.progressAchievements(userId, row.metric, 0);
+        const { total } = await this.progressAchievements(userId, row.metric);
+        totals.set(row.metric, total);
       } catch (e) {
         console.error(
           `reconcile metric ${row.metric}:`,
@@ -170,6 +188,7 @@ export class AchievementsService {
         );
       }
     }
+    return totals;
   }
 
   /**
@@ -302,14 +321,15 @@ export class AchievementsService {
   async recordActivity(
     userId: string,
     metric: AchievementMetric,
-    amount = 1
+    _amount = 1
   ): Promise<{ unlocked: string[]; pointsAwarded: number }> {
     if (!userId) return { unlocked: [], pointsAwarded: 0 };
     try {
       if (metric !== "STREAK_DAYS") {
         await this.touchStreak(userId);
       }
-      return await this.progressAchievements(userId, metric, amount);
+      const { unlocked, pointsAwarded } = await this.progressAchievements(userId, metric);
+      return { unlocked, pointsAwarded };
     } catch (e) {
       console.error("recordActivity failed:", (e as Error)?.message);
       return { unlocked: [], pointsAwarded: 0 };
@@ -318,14 +338,13 @@ export class AchievementsService {
 
   private async progressAchievements(
     userId: string,
-    metric: AchievementMetric,
-    amount: number
-  ): Promise<{ unlocked: string[]; pointsAwarded: number }> {
+    metric: AchievementMetric
+  ): Promise<{ unlocked: string[]; pointsAwarded: number; total: number }> {
     const achievements = await this.prisma.achievement.findMany({
       where: { metric, isActive: true },
     });
     if (achievements.length === 0) {
-      return { unlocked: [], pointsAwarded: 0 };
+      return { unlocked: [], pointsAwarded: 0, total: 0 };
     }
 
     const existing = await this.prisma.userAchievement.findMany({
@@ -337,7 +356,7 @@ export class AchievementsService {
     const existingMap = new Map(existing.map((e) => [e.achievementId, e]));
 
     // Always derive totals from DB state so PATCH-only flows and submits never double-count.
-    const newTotal = await this.metricTotal(userId, metric);
+    const total = await this.metricTotal(userId, metric);
 
     const unlocked: string[] = [];
     let pointsAwarded = 0;
@@ -346,45 +365,43 @@ export class AchievementsService {
       const prev = existingMap.get(a.id);
       if (prev && prev.progress >= a.threshold) continue;
 
-      const nextProgress = Math.min(newTotal, a.threshold);
+      const progress = Math.min(total, a.threshold);
+      if (progress <= (prev?.progress ?? 0)) continue;
 
-      if (!prev) {
-        if (nextProgress >= a.threshold) {
-          await this.prisma.userAchievement.create({
-            data: {
-              userId,
-              achievementId: a.id,
-              progress: nextProgress,
-            },
-          });
-          pointsAwarded += await this.grantAchievementRewards(userId, a);
-          unlocked.push(a.id);
-        } else if (nextProgress > 0) {
-          await this.prisma.userAchievement
-            .create({
-              data: { userId, achievementId: a.id, progress: nextProgress },
-            })
-            .catch(() => undefined);
-        }
-        continue;
-      }
-
-      if (nextProgress >= a.threshold) {
-        await this.prisma.userAchievement.update({
-          where: { id: prev.id },
-          data: { progress: nextProgress },
-        });
+      const saved = await this.saveProgress(userId, a.id, progress, progress >= a.threshold);
+      if (saved && progress >= a.threshold) {
         pointsAwarded += await this.grantAchievementRewards(userId, a);
         unlocked.push(a.id);
-      } else if (nextProgress > prev.progress) {
-        await this.prisma.userAchievement.update({
-          where: { id: prev.id },
-          data: { progress: nextProgress },
-        });
       }
     }
 
-    return { unlocked, pointsAwarded };
+    return { unlocked, pointsAwarded, total };
+  }
+
+  /**
+   * Raises the stored progress. Several activities can be recorded at the same moment, so
+   * the database decides: only one of them gets `true` for the same step.
+   */
+  private async saveProgress(
+    userId: string,
+    achievementId: string,
+    progress: number,
+    unlocks: boolean
+  ): Promise<boolean> {
+    // Raw SQL: updateMany looks the row up first, so several callers would see it change.
+    const unlockedAt = unlocks ? new Date() : null;
+    const raise = () => this.prisma.$executeRaw`
+      UPDATE user_achievements
+      SET progress = ${progress}, unlockedAt = COALESCE(${unlockedAt}, unlockedAt)
+      WHERE userId = ${userId} AND achievementId = ${achievementId} AND progress < ${progress}`;
+    if ((await raise()) > 0) return true;
+    const created = await this.prisma.userAchievement.createMany({
+      data: [{ userId, achievementId, progress }],
+      skipDuplicates: true,
+    });
+    if (created.count > 0) return true;
+    // A row with less progress may have been created in between.
+    return (await raise()) > 0;
   }
 
   /** Points + notifications for a newly completed achievement row. */
@@ -544,14 +561,11 @@ export class AchievementsService {
       where: { userId },
     });
     if (!existing) {
-      await this.prisma.userStreak.create({
-        data: {
-          userId,
-          currentStreak: 1,
-          longestStreak: 1,
-          lastActiveDate: today,
-        },
+      const created = await this.prisma.userStreak.createMany({
+        data: [{ userId, currentStreak: 1, longestStreak: 1, lastActiveDate: today }],
+        skipDuplicates: true,
       });
+      if (created.count === 0) return;
       await this.refreshStreakAchievements(userId);
       return;
     }
@@ -570,14 +584,13 @@ export class AchievementsService {
     if (diffDays === 1) next = existing.currentStreak + 1;
     else next = 1;
 
-    await this.prisma.userStreak.update({
-      where: { userId },
-      data: {
-        currentStreak: next,
-        longestStreak: Math.max(existing.longestStreak, next),
-        lastActiveDate: today,
-      },
-    });
+    // Only the first activity of the day counts, also when several arrive together.
+    const touched = await this.prisma.$executeRaw`
+      UPDATE user_streaks
+      SET currentStreak = ${next}, longestStreak = GREATEST(longestStreak, ${next}),
+          lastActiveDate = ${today}, updatedAt = ${new Date()}
+      WHERE userId = ${userId} AND (lastActiveDate IS NULL OR lastActiveDate < ${today})`;
+    if (touched === 0) return;
 
     if (next % 7 === 0) {
       await this.notifications.emit({
@@ -593,7 +606,7 @@ export class AchievementsService {
   }
 
   private async refreshStreakAchievements(userId: string) {
-    await this.progressAchievements(userId, "STREAK_DAYS", 0);
+    await this.progressAchievements(userId, "STREAK_DAYS");
   }
 
   private async awardPoints(
@@ -604,16 +617,14 @@ export class AchievementsService {
     meta?: Record<string, any>
   ) {
     if (amount <= 0) return;
-    const updated = await this.prisma.userPoints.upsert({
+    // Not an upsert: two first awards at the same moment would make one of them fail.
+    await this.prisma.userPoints.createMany({ data: [{ userId }], skipDuplicates: true });
+    const updated = await this.prisma.userPoints.update({
       where: { userId },
-      update: { total: { increment: amount } },
-      create: { userId, total: amount },
+      data: { total: { increment: amount } },
     });
 
-    const newLevel = Math.max(
-      1,
-      Math.floor(updated.total / POINTS_PER_LEVEL) + 1
-    );
+    const newLevel = levelFor(updated.total);
     if (newLevel !== updated.level) {
       await this.prisma.userPoints.update({
         where: { userId },
@@ -634,7 +645,7 @@ export class AchievementsService {
     await this.publishLeaderboardSnapshot();
   }
 
-  async publishLeaderboardSnapshot(limit = 30) {
+  async publishLeaderboardSnapshot(limit = 25) {
     const rows = await this.getLeaderboard(limit);
     this.realtime.emitToLaunch("leaderboard:update", {
       entries: rows,
@@ -642,11 +653,14 @@ export class AchievementsService {
     });
   }
 
-  /** Place on the leaderboard, in the same order as getLeaderboard. */
+  /** Place on the leaderboard, in the same order as getLeaderboard; null when not ranked. */
   private async getRank(row: { id: string; total: number; createdAt: Date }) {
     const { id, total, createdAt } = row;
+    const ranked = await this.prisma.userPoints.count({ where: { id, ...onLeaderboard } });
+    if (ranked === 0) return null;
     const ahead = await this.prisma.userPoints.count({
       where: {
+        ...onLeaderboard,
         OR: [
           { total: { gt: total } },
           { total, createdAt: { lt: createdAt } },
@@ -658,7 +672,8 @@ export class AchievementsService {
   }
 
   async getLeaderboard(limit = 10) {
-    return this.prisma.userPoints.findMany({
+    const rows = await this.prisma.userPoints.findMany({
+      where: onLeaderboard,
       orderBy: [{ total: "desc" }, { createdAt: "asc" }, { id: "asc" }],
       take: limit,
       include: {
@@ -672,6 +687,7 @@ export class AchievementsService {
         },
       },
     });
+    return rows.map((row) => ({ ...row, level: levelFor(row.total) }));
   }
 
   async findUnlockedById(id: string) {
