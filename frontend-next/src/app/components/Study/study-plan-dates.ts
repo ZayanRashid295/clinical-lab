@@ -26,3 +26,30 @@ export function daysLeft(endDate: string, now = new Date()): number {
   const today = startOfDay(toDateInput(now));
   return Math.max(0, Math.round((last.getTime() - today.getTime()) / 86_400_000) + 1);
 }
+
+/** "Dec 28, 2026" */
+export const dateLabel = (value: string) => new Date(value).toLocaleDateString([], { dateStyle: "medium" });
+
+/** Whether a plan is still to come, running, or over. */
+export function planStage(plan: { startDate: string; endDate: string }, now = new Date()): "ahead" | "running" | "ended" {
+  if (startOfDay(toDateInput(new Date(plan.startDate))) > now) return "ahead";
+  return daysLeft(plan.endDate, now) === 0 ? "ended" : "running";
+}
+
+/** Days until a plan starts: 1 the day before. */
+export const daysUntilStart = (startDate: string, now = new Date()) => daysLeft(startDate, now) - 1;
+
+export type TaskState = "overdue" | "today" | "upcoming" | "completed";
+
+/** A task is overdue once its time is over, not as soon as it begins. */
+export function taskState(
+  task: { status: string; scheduledFor: string; durationMinutes?: number | null },
+  now = new Date()
+): TaskState {
+  if (task.status === "COMPLETED") return "completed";
+  const start = new Date(task.scheduledFor).getTime();
+  if (start + (task.durationMinutes ?? 30) * 60_000 < now.getTime()) return "overdue";
+  const tomorrow = startOfDay(toDateInput(now));
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return start < tomorrow.getTime() ? "today" : "upcoming";
+}

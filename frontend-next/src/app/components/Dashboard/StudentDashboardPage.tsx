@@ -52,6 +52,12 @@ import {
 } from "@/lib/fyp/medprep-session-service";
 import { getClinicalUserId } from "@/lib/fyp/medprep-user";
 import { cn } from "@/shared/utils/cn";
+import {
+  dateLabel,
+  planStage,
+  taskState,
+  type TaskState,
+} from "@/app/components/Study/study-plan-dates";
 import { DashboardInstitutionPanel } from "@/app/components/Dashboard/DashboardInstitutionPanel";
 import {
   rankedRows,
@@ -130,15 +136,6 @@ const MODE_VISUAL: Record<
     cardRing: "hover:border-cyan-300/80 dark:hover:border-cyan-800/60",
   },
 };
-
-function classifyTask(t: StudyTask): "upcoming" | "overdue" | "completed" {
-  if (t.status === "COMPLETED") return "completed";
-  const now = Date.now();
-  const due = new Date(t.scheduledFor).getTime();
-  // Same as on the Study Planner.
-  if (due < now - 60_000) return "overdue";
-  return "upcoming";
-}
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -291,14 +288,13 @@ export default function StudentDashboardPage() {
   /** Tasks of the current plan; those of earlier plans stay on the Study Planner. */
   const planTasks = useMemo(() => {
     const mine = (tasks ?? []).filter((t) => t.studyPlanId === planId);
-    const count = (state: ReturnType<typeof classifyTask>) =>
-      mine.filter((t) => classifyTask(t) === state).length;
+    const count = (state: TaskState) => mine.filter((t) => taskState(t) === state).length;
     return {
       total: mine.length,
       completed: count("completed"),
       overdue: count("overdue"),
       upcoming: mine
-        .filter((t) => classifyTask(t) === "upcoming")
+        .filter((t) => ["today", "upcoming"].includes(taskState(t)))
         .sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime())
         .slice(0, 3),
     };
@@ -813,6 +809,13 @@ export default function StudentDashboardPage() {
               ) : (
                 <>
                   <p className={cn("mt-1 truncate text-xs", MUTED)}>{plan.name}</p>
+                  {planStage(plan) !== "running" && (
+                    <p className={cn("mt-1 text-xs", MUTED)}>
+                      {planStage(plan) === "ahead"
+                        ? `Starts ${dateLabel(plan.startDate)}`
+                        : `Ended ${dateLabel(plan.endDate)}. Open the planner to extend it or start a new one.`}
+                    </p>
+                  )}
                   <div className="mt-2 flex items-baseline justify-between gap-2 text-sm">
                     <span>
                       {planTasks.completed} of {planTasks.total} tasks done

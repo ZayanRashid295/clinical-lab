@@ -13,8 +13,10 @@ export interface CreateStudyPlanPayload {
   goal?: string;
   startDate: string;
   endDate: string;
+  /** Take the unfinished tasks of the current plan along. */
+  moveOpenTasks?: boolean;
 }
-export type UpdateStudyPlanPayload = Partial<CreateStudyPlanPayload>;
+export type UpdateStudyPlanPayload = Partial<Omit<CreateStudyPlanPayload, "moveOpenTasks">>;
 
 export interface CreateStudyTaskPayload {
   title: string;
@@ -29,6 +31,8 @@ export interface CreateStudyTaskPayload {
 }
 export type UpdateStudyTaskPayload = Partial<CreateStudyTaskPayload> & {
   status?: StudyTaskStatus;
+  /** Move a task of an earlier plan to the current plan. */
+  moveToCurrentPlan?: boolean;
 };
 
 export interface QueryStudyTasksParams {

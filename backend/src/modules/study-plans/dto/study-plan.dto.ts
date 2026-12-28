@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { StudyTaskStatus, StudyTaskType } from "@prisma/client";
 import {
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -24,6 +25,11 @@ export class CreateStudyPlanDto {
   @ApiProperty({ example: "2026-06-25" })
   @IsDateString()
   endDate: string;
+
+  @ApiPropertyOptional({ description: "Take the unfinished tasks of the current plan along" })
+  @IsOptional()
+  @IsBoolean()
+  moveOpenTasks?: boolean;
 }
 
 export class UpdateStudyPlanDto {
@@ -75,6 +81,11 @@ export class UpdateStudyTaskDto {
   @IsOptional()
   @IsEnum(StudyTaskStatus)
   status?: StudyTaskStatus;
+
+  @ApiPropertyOptional({ description: "Move a task of an earlier plan to the current plan" })
+  @IsOptional()
+  @IsBoolean()
+  moveToCurrentPlan?: boolean;
 }
 
 export class QueryStudyTasksDto {

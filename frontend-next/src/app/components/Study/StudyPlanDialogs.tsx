@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import {
@@ -27,7 +28,7 @@ import type {
   CreateStudyTaskPayload,
 } from "@/app/services/student/study-plans.service";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
-import { endOfDay, startOfDay, toDateInput, toDateTimeInput } from "./study-plan-dates";
+import { dateLabel, endOfDay, startOfDay, toDateInput, toDateTimeInput } from "./study-plan-dates";
 
 const TYPES: StudyTaskType[] = ["READING", "PRACTICE", "REVIEW", "ASSESSMENT", "GENERAL"];
 
@@ -114,11 +115,14 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 
 export function TaskDialog({
   task,
+  plan,
   onClose,
   onSave,
 }: {
   /** The task to edit, or null for a new one. */
   task: StudyTask | null;
+  /** The plan the task belongs to, to point out a date outside of it. */
+  plan: StudyPlan | null;
   onClose: () => void;
   onSave: (payload: CreateStudyTaskPayload) => Promise<void>;
 }) {
@@ -133,6 +137,15 @@ export function TaskDialog({
     return toDateTimeInput(next);
   });
   const [minutes, setMinutes] = useState(String(task?.durationMinutes ?? 30));
+  const day = when.slice(0, 10);
+  const outside =
+    !plan || !day
+      ? null
+      : day > toDateInput(new Date(plan.endDate))
+        ? `This is after your plan ends (${dateLabel(plan.endDate)}).`
+        : day < toDateInput(new Date(plan.startDate))
+          ? `This is before your plan starts (${dateLabel(plan.startDate)}).`
+          : null;
 
   const submit = () => {
     if (!title.trim()) return "Give the task a title.";
@@ -179,6 +192,11 @@ export function TaskDialog({
       </Field>
       <Field id="task-when" label="Date and time">
         <Input id="task-when" type="datetime-local" className="dark:[color-scheme:dark]" value={when} onChange={(e) => setWhen(e.target.value)} />
+        {outside && (
+          <p className="text-xs text-amber-700 dark:text-amber-300" role="status">
+            {outside} You can still save it.
+          </p>
+        )}
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field id="task-type" label="Type">
@@ -213,6 +231,7 @@ export function TaskDialog({
 export function PlanDialog({
   plan,
   replaces,
+  openTasks,
   onClose,
   onSave,
 }: {
@@ -220,12 +239,15 @@ export function PlanDialog({
   plan: StudyPlan | null;
   /** The current plan, which a new one takes the place of. */
   replaces: StudyPlan | null;
+  /** How many tasks of the current plan are not done yet. */
+  openTasks: number;
   onClose: () => void;
   onSave: (payload: CreateStudyPlanPayload) => Promise<void>;
 }) {
   const [name, setName] = useState(plan?.name ?? "My Study Plan");
   const [description, setDescription] = useState(plan?.description ?? "");
   const [goal, setGoal] = useState(plan?.goal ?? "");
+  const [moveTasks, setMoveTasks] = useState(true);
   const [start, setStart] = useState(() => toDateInput(plan ? new Date(plan.startDate) : new Date()));
   const [end, setEnd] = useState(() => {
     if (plan) return toDateInput(new Date(plan.endDate));
@@ -244,6 +266,7 @@ export function PlanDialog({
       goal: goal.trim(),
       startDate: startOfDay(start).toISOString(),
       endDate: endOfDay(end).toISOString(),
+      ...(!plan && replaces && openTasks > 0 && moveTasks ? { moveOpenTasks: true } : {}),
     });
   };
 
@@ -257,10 +280,26 @@ export function PlanDialog({
       onSubmit={submit}
     >
       {!plan && replaces && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-          This replaces your current plan, &ldquo;{replaces.name}&rdquo;. Its tasks are kept under &ldquo;Tasks from
-          earlier plans&rdquo;. To change its name or dates, use Edit instead.
-        </p>
+        <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+          <p>
+            This replaces your current plan, &ldquo;{replaces.name}&rdquo;. Tasks that stay in it are kept under
+            &ldquo;Tasks from earlier plans&rdquo;. To change its name or dates, use Edit instead.
+          </p>
+          {openTasks > 0 && (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="plan-move-tasks"
+                className="mt-0.5"
+                checked={moveTasks}
+                onCheckedChange={(checked) => setMoveTasks(checked === true)}
+              />
+              <Label htmlFor="plan-move-tasks" className="font-normal leading-snug">
+                Move {openTasks === 1 ? "the 1 unfinished task" : `the ${openTasks} unfinished tasks`} to the new plan,
+                with the same dates
+              </Label>
+            </div>
+          )}
+        </div>
       )}
       <Field id="plan-name" label="Name">
         <Input id="plan-name" maxLength={190} value={name} onChange={(e) => setName(e.target.value)} />

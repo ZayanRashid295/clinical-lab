@@ -39,20 +39,34 @@ export class StudyPlansService {
   }
 
   async createPlan(userId: string, dto: CreateStudyPlanDto) {
-    await this.prisma.studyPlan.updateMany({
-      where: { userId, isActive: true },
-      data: { isActive: false },
-    });
-    return this.prisma.studyPlan.create({
-      data: {
-        userId,
-        name: dto.name,
-        description: dto.description,
-        goal: dto.goal,
-        startDate: new Date(dto.startDate),
-        endDate: new Date(dto.endDate),
-        isActive: true,
-      },
+    const previous = dto.moveOpenTasks ? await this.getActiveOrLatest(userId) : null;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.studyPlan.updateMany({
+        where: { userId, isActive: true },
+        data: { isActive: false },
+      });
+      const plan = await tx.studyPlan.create({
+        data: {
+          userId,
+          name: dto.name,
+          description: dto.description,
+          goal: dto.goal,
+          startDate: new Date(dto.startDate),
+          endDate: new Date(dto.endDate),
+          isActive: true,
+        },
+      });
+      if (previous) {
+        await tx.studyTask.updateMany({
+          where: {
+            userId,
+            studyPlanId: previous.id,
+            status: { not: StudyTaskStatus.COMPLETED },
+          },
+          data: { studyPlanId: plan.id },
+        });
+      }
+      return plan;
     });
   }
 
@@ -139,7 +153,9 @@ export class StudyPlansService {
       throw new NotFoundException("Study task not found");
     }
     const wasCompleted = task.status === StudyTaskStatus.COMPLETED;
+    const currentPlan = dto.moveToCurrentPlan ? await this.getActiveOrLatest(userId) : null;
     const data: any = {
+      studyPlanId: currentPlan?.id,
       title: dto.title,
       description: dto.description,
       type: dto.type,

@@ -43,21 +43,11 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { APP_GLASS_CARD, APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
 import { PlanDialog, TaskDialog, typeLabel } from "./StudyPlanDialogs";
-import { daysLeft, startOfDay, toDateInput } from "./study-plan-dates";
+import { dateTime } from "@/app/utils/test-labels";
+import { dateLabel, daysLeft, daysUntilStart, planStage, taskState, type TaskState } from "./study-plan-dates";
 
 /** Completed tasks shown before "Show all". */
 const COMPLETED_SHOWN = 20;
-
-type Tone = "overdue" | "today" | "upcoming" | "completed";
-
-function classify(t: StudyTask): Tone {
-  if (t.status === "COMPLETED") return "completed";
-  const time = new Date(t.scheduledFor).getTime();
-  if (time < Date.now() - 60_000) return "overdue";
-  const tomorrow = startOfDay(toDateInput(new Date()));
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return time < tomorrow.getTime() ? "today" : "upcoming";
-}
 
 type OpenDialog =
   | { kind: "task"; task: StudyTask | null }
@@ -114,16 +104,18 @@ export default function StudyPlannerPage() {
   }, [router.query, loaded, plan]);
 
   const { groups, earlier } = useMemo(() => {
-    const groups: Record<Tone, StudyTask[]> = { overdue: [], today: [], upcoming: [], completed: [] };
+    const groups: Record<TaskState, StudyTask[]> = { overdue: [], today: [], upcoming: [], completed: [] };
     const earlier: StudyTask[] = [];
     const byTime = [...tasks].sort(
       (a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime()
     );
     for (const t of byTime) {
-      if (plan && t.studyPlanId === plan.id) groups[classify(t)].push(t);
+      if (plan && t.studyPlanId === plan.id) groups[taskState(t)].push(t);
       else earlier.push(t);
     }
-    groups.completed.reverse();
+    // The last one done comes first.
+    const doneAt = (t: StudyTask) => new Date(t.completedAt ?? t.scheduledFor).getTime();
+    groups.completed.sort((a, b) => doneAt(b) - doneAt(a));
     earlier.reverse();
     return { groups, earlier };
   }, [tasks, plan]);
@@ -131,6 +123,8 @@ export default function StudyPlannerPage() {
   const completedCount = groups.completed.length;
   const totalCount =
     completedCount + groups.overdue.length + groups.today.length + groups.upcoming.length;
+  const openCount = totalCount - completedCount;
+  const stage = plan ? planStage(plan) : null;
   const percent = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
 
   /** Runs a change, closes the window and reloads. */
@@ -176,11 +170,21 @@ export default function StudyPlannerPage() {
   };
 
   const removePlan = async (p: StudyPlan) => {
+    let next: StudyPlan | undefined;
+    try {
+      // Newest first, the order in which the server picks the next current plan.
+      next = (await studyPlansService.listPlans()).find((other) => other.id !== p.id);
+    } catch (e: unknown) {
+      setError(getApiErrorMessage(e, "Could not delete the plan."));
+      return;
+    }
     const tasksNote =
       totalCount === 0 ? "" : totalCount === 1 ? " and its 1 task" : ` and its ${totalCount} tasks`;
     const ok = await confirm({
       title: "Delete this plan?",
-      message: `"${p.name}"${tasksNote} will be deleted. You can't undo this.`,
+      message: `"${p.name}"${tasksNote} will be deleted. You can't undo this.${
+        next ? ` Your earlier plan "${next.name}" then becomes your current plan again.` : ""
+      }`,
       confirmText: "Delete plan",
       variant: "danger",
     });
@@ -195,6 +199,11 @@ export default function StudyPlannerPage() {
     onEdit: (task: StudyTask) => setDialog({ kind: "task", task }),
     onDelete: removeTask,
   };
+  const moveToPlan = (t: StudyTask) =>
+    changeFromList(
+      () => studyPlansService.updateTask(t.id, { moveToCurrentPlan: true }),
+      "Could not move the task."
+    );
 
   return (
     <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")} data-testid="page-study-planner">
@@ -237,8 +246,8 @@ export default function StudyPlannerPage() {
 
       {!loaded && loading && (
         <div className="space-y-6" role="status" aria-label="Loading your study plan">
-          <Skeleton className="h-52 w-full bg-muted dark:bg-white/10" />
-          <Skeleton className="h-32 w-full bg-muted dark:bg-white/10" />
+          <Skeleton className="h-52 w-full bg-slate-200 dark:bg-white/10" />
+          <Skeleton className="h-32 w-full bg-slate-200 dark:bg-white/10" />
         </div>
       )}
 
@@ -258,7 +267,7 @@ export default function StudyPlannerPage() {
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">
                   <Calendar className="mr-1 inline h-4 w-4" />{" "}
-                  {new Date(plan.startDate).toLocaleDateString()} – {new Date(plan.endDate).toLocaleDateString()}
+                  {dateLabel(plan.startDate)} – {dateLabel(plan.endDate)}
                 </p>
               </div>
               <div className="flex items-center gap-1">
@@ -272,11 +281,31 @@ export default function StudyPlannerPage() {
             </div>
           </CardHeader>
           <CardContent>
+            {stage === "ended" && (
+              <div
+                role="status"
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+              >
+                <p>This plan ended on {dateLabel(plan.endDate)}. Give it a later end date, or start a new plan.</p>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "plan", plan })}>
+                    Change dates
+                  </Button>
+                  <Button size="sm" onClick={() => setDialog({ kind: "plan", plan: null })}>
+                    New plan
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               <Stat label="Total tasks" value={totalCount} />
               <Stat label="Completed" value={completedCount} color="text-emerald-600 dark:text-emerald-400" />
               <Stat label="Overdue" value={groups.overdue.length} color="text-red-600 dark:text-red-400" />
-              <Stat label="Days left" value={daysLeft(plan.endDate)} color="text-blue-600 dark:text-blue-400" />
+              <Stat
+                label={stage === "ahead" ? "Days until start" : "Days left"}
+                value={stage === "ahead" ? daysUntilStart(plan.startDate) : daysLeft(plan.endDate)}
+                color="text-blue-600 dark:text-blue-400"
+              />
               <Stat
                 label="Progress"
                 value={`${percent}%`}
@@ -332,7 +361,7 @@ export default function StudyPlannerPage() {
             Tasks from earlier plans ({earlier.length})
           </summary>
           <div className="mt-3">
-            <TaskGroup title="Earlier plans" tasks={earlier} {...taskActions} />
+            <TaskGroup title="Earlier plans" tasks={earlier} {...taskActions} onMove={plan ? moveToPlan : undefined} />
           </div>
         </details>
       )}
@@ -340,6 +369,7 @@ export default function StudyPlannerPage() {
       {dialog?.kind === "task" && (
         <TaskDialog
           task={dialog.task}
+          plan={!dialog.task || dialog.task.studyPlanId === plan?.id ? plan : null}
           onClose={() => setDialog(null)}
           onSave={(payload) => saveTask(dialog.task, payload)}
         />
@@ -348,6 +378,7 @@ export default function StudyPlannerPage() {
         <PlanDialog
           plan={dialog.plan}
           replaces={plan}
+          openTasks={openCount}
           onClose={() => setDialog(null)}
           onSave={(payload) => savePlan(dialog.plan, payload)}
         />
@@ -380,7 +411,7 @@ function Stat({
   );
 }
 
-const TONE_BORDER: Record<Tone, string> = {
+const TONE_BORDER: Record<TaskState, string> = {
   overdue: "border-red-300/90 dark:border-red-500/35",
   today: "border-primary-300/90 dark:border-primary-600/40",
   upcoming: "border-slate-200/90 dark:border-white/10",
@@ -394,23 +425,26 @@ function TaskGroup({
   onToggle,
   onEdit,
   onDelete,
+  onMove,
   footer,
 }: {
   title: string;
   /** Left out for a mixed list, where each task shows its own state. */
-  tone?: Tone;
+  tone?: TaskState;
   tasks: StudyTask[];
   onToggle: (t: StudyTask) => Promise<void>;
   onEdit: (t: StudyTask) => void;
   onDelete: (t: StudyTask) => void;
+  /** Offered on open tasks of earlier plans. */
+  onMove?: (t: StudyTask) => Promise<void>;
   footer?: React.ReactNode;
 }) {
   const [savingId, setSavingId] = useState<string | null>(null);
   if (tasks.length === 0) return null;
 
-  const toggle = async (t: StudyTask) => {
+  const save = async (t: StudyTask, run: (t: StudyTask) => Promise<void>) => {
     setSavingId(t.id);
-    await onToggle(t);
+    await run(t);
     setSavingId(null);
   };
 
@@ -421,7 +455,7 @@ function TaskGroup({
       </CardHeader>
       <CardContent className="space-y-2">
         {tasks.map((t) => {
-          const state = tone ?? classify(t);
+          const state = tone ?? taskState(t);
           return (
             <div
               key={t.id}
@@ -447,22 +481,24 @@ function TaskGroup({
                       {typeLabel(t.type)}
                     </Badge>
                     <span>
-                      {new Date(t.scheduledFor).toLocaleString([], {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}{" "}
+                      {t.completedAt && state === "completed"
+                        ? `Done ${dateTime(t.completedAt)}`
+                        : dateTime(t.scheduledFor)}{" "}
                       · {t.durationMinutes ?? 30} min
                     </span>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                {onMove && state !== "completed" && (
+                  <Button size="sm" variant="outline" onClick={() => save(t, onMove)} disabled={savingId !== null}>
+                    Move to current plan
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant={state === "completed" ? "outline" : "default"}
-                  onClick={() => toggle(t)}
+                  onClick={() => save(t, onToggle)}
                   disabled={savingId !== null}
                 >
                   {state === "completed" ? (
