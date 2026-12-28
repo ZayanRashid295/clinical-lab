@@ -631,6 +631,7 @@ export class AssessmentsService {
     const papers = await this.prisma.questionPaper.findMany({
       where: {
         userId,
+        isActive: true,
         type: { in: TIMED_TEST_TYPES },
         timeLimit: { not: null },
         completedAt: null,
@@ -652,7 +653,7 @@ export class AssessmentsService {
     });
     if (attempts.length === 0) return;
     const papers = await this.prisma.questionPaper.findMany({
-      where: { userId, id: { in: attempts.map((a) => a.questionPaperId!) } },
+      where: { userId, isActive: true, id: { in: attempts.map((a) => a.questionPaperId!) } },
       select: { id: true, type: true, timeLimit: true, createdAt: true, completedAt: true },
     });
     for (const paper of papers) {

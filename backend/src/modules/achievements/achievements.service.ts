@@ -466,7 +466,8 @@ export class AchievementsService {
         return s?.currentStreak ?? 0;
       }
       case "STUDY_MINUTES": {
-        const [sessionAgg, qpqAgg, mockAgg] = await Promise.all([
+        // Mock exams are included: their questions are saved like those of any other test.
+        const [sessionAgg, qpqAgg] = await Promise.all([
           this.prisma.studySession.aggregate({
             where: { userId },
             _sum: { durationSeconds: true },
@@ -478,15 +479,10 @@ export class AchievementsService {
             },
             _sum: { timeSpent: true },
           }),
-          this.prisma.mockExamAttempt.aggregate({
-            where: { userId, status: "COMPLETED" },
-            _sum: { timeSpentSeconds: true },
-          }),
         ]);
         const sec =
           (sessionAgg._sum.durationSeconds ?? 0) +
-          (qpqAgg._sum.timeSpent ?? 0) +
-          (mockAgg._sum.timeSpentSeconds ?? 0);
+          (qpqAgg._sum.timeSpent ?? 0);
         return Math.floor(sec / 60);
       }
       case "DISCUSSION_POSTS": {
@@ -517,14 +513,26 @@ export class AchievementsService {
       case "FEEDBACK_TICKETS_SUBMITTED":
         return this.prisma.feedbackTicket.count({ where: { userId } });
       case "MOCK_EXAMS_COMPLETED":
-        return this.prisma.mockExamAttempt.count({
-          where: { userId, status: "COMPLETED" },
-        });
+        return this.countAnsweredMockExams(userId);
       case "STUDY_GROUPS_JOINED":
         return this.prisma.studyGroupMember.count({ where: { userId } });
       default:
         return 0;
     }
+  }
+
+  /** Finished mock exams with at least one answer; leaving an exam until time runs out isn't enough. */
+  private async countAnsweredMockExams(userId: string): Promise<number> {
+    const attempts = await this.prisma.mockExamAttempt.findMany({
+      where: { userId, status: "COMPLETED", questionPaperId: { not: null } },
+      select: { questionPaperId: true },
+    });
+    return this.prisma.questionPaper.count({
+      where: {
+        id: { in: attempts.map((a) => a.questionPaperId!) },
+        questionPaperQuestions: { some: { userAnswer: { gt: "" } } },
+      },
+    });
   }
 
   /** Question papers answered in full, or finished by the student with at least one answer. */

@@ -21,6 +21,7 @@ export class CreateMockExamDto {
   @IsString()
   difficulty?: string;
   @ApiProperty({ required: false }) @IsOptional() @IsString() productId?: string;
+  @ApiProperty({ required: false }) @IsOptional() @IsString() categoryId?: string;
   @ApiProperty({ required: false, type: [String] })
   @IsOptional()
   @IsArray()

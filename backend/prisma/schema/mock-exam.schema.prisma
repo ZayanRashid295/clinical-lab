@@ -10,6 +10,8 @@ model MockExam {
   durationMinutes Int      @default(60)
   difficulty      String   @default("mixed") // easy | medium | hard | mixed
   productId       String?
+  /// Only questions of this category are used; empty means any category.
+  categoryId      String?
   systemIds       Json?
   topicIds        Json?
   isPublished     Boolean  @default(true)

@@ -10,6 +10,11 @@ export interface CurriculumSelection {
   subtopicIds?: string[];
 }
 
+/** In the category either as the main one or as an additional one. */
+export const inCategory = (categoryId: string): Prisma.QuestionWhereInput => ({
+  OR: [{ categoryId }, { additionalCategories: { some: { categoryId } } }],
+});
+
 /**
  * What a student's choice of systems, topics and subtopics means.
  *

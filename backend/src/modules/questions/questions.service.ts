@@ -30,16 +30,11 @@ import {
   getDocxCompletionMaxTokens,
 } from "./docx-hierarchy-metadata";
 import { sortQuestionsByCurriculumOrder, buildCurriculumOrderMaps } from "../../common/utils/question-curriculum-order.util";
-import { buildSelectionWhere, loadQuestionStatuses, matchesPoolAndMark } from "../../common/utils/question-selection.util";
+import { buildSelectionWhere, inCategory, loadQuestionStatuses, matchesPoolAndMark } from "../../common/utils/question-selection.util";
 
 const ADDITIONAL_CATEGORIES = {
   select: { category: { select: { id: true, name: true } } },
 } satisfies Prisma.Question$additionalCategoriesArgs;
-
-/** In the category either as the main one or as an additional one. */
-const inCategory = (categoryId: string): Prisma.QuestionWhereInput => ({
-  OR: [{ categoryId }, { additionalCategories: { some: { categoryId } } }],
-});
 
 const CREATED_QUESTION_INCLUDE = {
   additionalCategories: ADDITIONAL_CATEGORIES,

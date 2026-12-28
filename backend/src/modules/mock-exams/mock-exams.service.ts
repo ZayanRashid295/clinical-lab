@@ -1,10 +1,13 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
+import { buildSelectionWhere, inCategory } from "../../common/utils/question-selection.util";
+import { isOpenExam, testDeadline } from "../../common/utils/test-rules.util";
 import { NotificationsService } from "../notifications/notifications.service";
 import { AssessmentsService } from "../assessments/assessments.service";
 import { BillingSubscriptionsService } from "../billing/subscriptions/billing-subscriptions.service";
@@ -103,6 +106,7 @@ export class MockExamsService {
   }
 
   // ---------- attempts ----------
+  /** Starts the exam, or returns the attempt that is still open. Only one exam can be open. */
   async start(userId: string, mockExamId: string, userRoles?: unknown) {
     await this.billingService.assertCanUseQbank(userId, userRoles);
 
@@ -111,15 +115,20 @@ export class MockExamsService {
       throw new ForbiddenException("This mock exam is not available");
     }
 
-    // Pull a random pool of questions matching configured filters
-    const where: any = { isActive: true };
-    const systemIds = (exam.systemIds as string[] | null) ?? [];
-    const topicIds = (exam.topicIds as string[] | null) ?? [];
-    if (systemIds?.length) where.systemId = { in: systemIds };
-    if (topicIds?.length) where.topicId = { in: topicIds };
+    await this.assessments.finishOverdueMockExams(userId);
 
+    // Pull a random pool of questions matching configured filters
     const candidates = await this.prisma.question.findMany({
-      where,
+      where: {
+        isActive: true,
+        AND: [
+          await buildSelectionWhere(this.prisma, {
+            systemIds: (exam.systemIds as string[] | null) ?? [],
+            topicIds: (exam.topicIds as string[] | null) ?? [],
+          }),
+          exam.categoryId ? inCategory(exam.categoryId) : {},
+        ],
+      },
       select: { id: true },
     });
 
@@ -135,35 +144,57 @@ export class MockExamsService {
       .map((x) => x.q)
       .slice(0, exam.totalQuestions);
 
-    const paper = await this.prisma.questionPaper.create({
-      data: {
-        userId,
-        name: exam.title,
-        description: exam.description ?? `Mock exam: ${exam.title}`,
-        type: "mock",
-        totalQuestions: shuffled.length,
-        timeLimit: exam.durationMinutes,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      // Two starts at the same moment wait for each other here.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      const open = await this.findOpenAttempt(tx, userId);
+      if (open) {
+        if (open.mockExamId === mockExamId) {
+          return { attempt: open, questionPaperId: open.questionPaperId! };
+        }
+        throw new ConflictException("You have another mock exam open. Finish it before you start a new one.");
+      }
 
-    await this.prisma.questionPaperQuestion.createMany({
-      data: shuffled.map((q, idx) => ({
-        questionPaperId: paper.id,
-        questionId: q.id,
-        order: idx + 1,
-      })),
+      const paper = await tx.questionPaper.create({
+        data: {
+          userId,
+          name: exam.title,
+          description: exam.description ?? `Mock exam: ${exam.title}`,
+          type: "mock",
+          totalQuestions: shuffled.length,
+          timeLimit: exam.durationMinutes,
+        },
+      });
+      await tx.questionPaperQuestion.createMany({
+        data: shuffled.map((q, idx) => ({
+          questionPaperId: paper.id,
+          questionId: q.id,
+          order: idx + 1,
+        })),
+      });
+      const attempt = await tx.mockExamAttempt.create({
+        data: {
+          mockExamId,
+          userId,
+          questionPaperId: paper.id,
+          totalQuestions: shuffled.length,
+        },
+      });
+      return { attempt, questionPaperId: paper.id };
     });
+  }
 
-    const attempt = await this.prisma.mockExamAttempt.create({
-      data: {
-        mockExamId,
-        userId,
-        questionPaperId: paper.id,
-        totalQuestions: shuffled.length,
-      },
+  private async findOpenAttempt(tx: Prisma.TransactionClient, userId: string) {
+    const attempts = await tx.mockExamAttempt.findMany({
+      where: { userId, status: "IN_PROGRESS", questionPaperId: { not: null } },
+      orderBy: { startedAt: "desc" },
     });
-
-    return { attempt, questionPaperId: paper.id };
+    if (attempts.length === 0) return undefined;
+    const papers = await tx.questionPaper.findMany({
+      where: { userId, id: { in: attempts.map((a) => a.questionPaperId!) } },
+    });
+    const openIds = new Set(papers.filter(isOpenExam).map((p) => p.id));
+    return attempts.find((a) => openIds.has(a.questionPaperId!));
   }
 
   async submit(
@@ -195,11 +226,38 @@ export class MockExamsService {
 
   async listMyAttempts(userId: string) {
     await this.assessments.finishOverdueMockExams(userId);
-    return this.prisma.mockExamAttempt.findMany({
-      where: { userId },
+    // An exam deleted in Previous Tests is gone here too.
+    const deleted = await this.prisma.questionPaper.findMany({
+      where: { userId, type: "mock", isActive: false },
+      select: { id: true },
+    });
+    const attempts = await this.prisma.mockExamAttempt.findMany({
+      where: {
+        userId,
+        OR: [{ questionPaperId: null }, { questionPaperId: { notIn: deleted.map((p) => p.id) } }],
+      },
       include: { mockExam: true },
       orderBy: { startedAt: "desc" },
       take: 50,
+    });
+    const papers = await this.prisma.questionPaper.findMany({
+      where: { id: { in: attempts.flatMap((a) => a.questionPaperId ?? []) } },
+      select: {
+        id: true,
+        type: true,
+        timeLimit: true,
+        createdAt: true,
+        _count: { select: { questionPaperQuestions: { where: { userAnswer: { gt: "" } } } } },
+      },
+    });
+    const paperById = new Map(papers.map((p) => [p.id, p]));
+    return attempts.map((attempt) => {
+      const paper = attempt.questionPaperId ? paperById.get(attempt.questionPaperId) : undefined;
+      return {
+        ...attempt,
+        answeredQuestions: paper?._count.questionPaperQuestions ?? null,
+        endsAt: attempt.status === "IN_PROGRESS" && paper ? testDeadline(paper) : null,
+      };
     });
   }
 }
