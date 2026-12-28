@@ -10,9 +10,9 @@ import {
   getQuestionHierarchyColumns,
   type QuestionHierarchySlice,
 } from "@/app/utils/question-hierarchy-display";
-import { ApiHttpError } from "@/app/services/base/api-http-error";
+import { EmptyTestNotice, TestLoadError, testLoadFailure, type TestLoadFailure } from "./TestPageStates";
 import { isOpenHiddenTest, isTestFinished, needsTestPage, openTestUrl } from "@/app/utils/test-completion";
-import { dateTime, formatTimeSpent, modeLabel } from "@/app/utils/test-labels";
+import { formatTimeSpent, testFacts } from "@/app/utils/test-labels";
 
 interface QuestionPaperQuestion {
   id: string;
@@ -52,7 +52,7 @@ export default function TestResultsPage() {
   const { id } = router.query;
   const [results, setResults] = useState<AssessmentResults | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<"missing" | "failed" | null>(null);
+  const [error, setError] = useState<TestLoadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [showFilter, setShowFilter] = useState("All");
 
@@ -74,8 +74,7 @@ export default function TestResultsPage() {
         setResults(data as any);
       } catch (err) {
         console.error("Failed to fetch results:", err);
-        // 403: a test of another student. Anything else can work on a second try.
-        setError(ApiHttpError.is(err) && [403, 404].includes(err.status) ? "missing" : "failed");
+        setError(testLoadFailure(err));
       } finally {
         setIsLoading(false);
       }
@@ -102,27 +101,11 @@ export default function TestResultsPage() {
 
   if (error || !results) {
     return (
-      <div className="w-full">
-        <div className="w-full px-4 py-5 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
-            {error === "missing" ? "Test not found" : "Your results could not be loaded"}
-          </h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400" role="alert">
-            {error === "missing"
-              ? "It may have been deleted, or the link is wrong."
-              : "Your answers are saved. Check your connection and try again."}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {error !== "missing" && <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
-            <Button
-              variant={error === "missing" ? "default" : "outline"}
-              onClick={() => router.push("/previous-tests")}
-            >
-              Back to Previous Tests
-            </Button>
-          </div>
-        </div>
-      </div>
+      <TestLoadError
+        failure={error ?? "failed"}
+        title="Your results could not be loaded"
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
     );
   }
 
@@ -145,12 +128,6 @@ export default function TestResultsPage() {
 
   const isEmpty = questions.length === 0;
   const isMock = questionPaper.type === "mock";
-  const totalTime = questions.reduce((sum, q) => sum + (q.timeSpent ?? 0), 0);
-  const facts = [
-    questionPaper.createdAt && dateTime(questionPaper.createdAt),
-    modeLabel(questionPaper.type, questionPaper.timeLimit),
-    totalTime > 0 && `${formatTimeSpent(totalTime)} on questions`,
-  ].filter(Boolean);
 
   const filteredQuestions = questions.filter((q) => {
     if (showFilter === "All") return true;
@@ -212,7 +189,7 @@ export default function TestResultsPage() {
                 : "Test results"}
           </p>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400" data-testid="text-test-facts">
-            {facts.join(" · ")}
+            {testFacts(questionPaper, questions)}
           </p>
         </div>
         {!isEmpty && (
@@ -242,15 +219,7 @@ export default function TestResultsPage() {
       </div>
 
       {isEmpty ? (
-        <div className={`${card} px-4 py-10 text-center`}>
-          <p className="font-medium text-[color:var(--app-text)]">This test has no questions</p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            It was closed before its questions were saved. You can delete it from Previous Tests.
-          </p>
-          <Button size="sm" className="mt-4" onClick={() => router.push("/test-creation/study-create")}>
-            Create a test
-          </Button>
-        </div>
+        <EmptyTestNotice />
       ) : (
       <>
       {/* Summary */}

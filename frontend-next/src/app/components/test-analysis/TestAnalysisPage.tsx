@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
-import { isOpenHiddenTest, isTestFinished, openTestUrl } from "@/app/utils/test-completion";
+import { isOpenHiddenTest, isTestFinished, needsTestPage, openTestUrl } from "@/app/utils/test-completion";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -16,33 +16,17 @@ import {
   FileText,
 } from "lucide-react";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
-import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
+import {
+  EmptyTestNotice,
+  TestLoadError,
+  testLoadFailure,
+  type TestLoadFailure,
+} from "@/app/components/test-results/TestPageStates";
 import { getQuestionHierarchyColumns } from "@/app/utils/question-hierarchy-display";
+import { formatTimeSpent, testFacts } from "@/app/utils/test-labels";
 
-interface QuestionPaperQuestion {
-  id: string;
-  questionId: string;
-  order: number;
-  userAnswer?: string;
-  isCorrect?: boolean;
-  timeSpent?: number;
-  markedForReview: boolean;
-  question?: {
-    id: string;
-    topic?: {
-      id: string;
-      name: string;
-      system?: {
-        id: string;
-        name: string;
-        category?: {
-          id: string;
-          name: string;
-        };
-      };
-    };
-  };
-}
+type AssessmentResults = Awaited<ReturnType<QuestionPapersService["getAssessmentResults"]>>;
+type TestQuestion = AssessmentResults["questions"][number];
 
 interface PerformanceStats {
   totalQuestions: number;
@@ -60,6 +44,8 @@ interface PerformanceStats {
 
 interface AreaStats {
   name: string;
+  /** The system a topic belongs to. */
+  system?: string;
   total: number;
   answered: number;
   correct: number;
@@ -72,23 +58,101 @@ interface AreaStats {
 
 /** Fewer answered questions than this and we don't judge an area or the test. */
 const MIN_ANSWERED_TO_JUDGE = 3;
+/** From here an area or the test counts as strong; below the second one it needs work. */
+const STRONG_FROM = 80;
+const WEAK_BELOW = 60;
+
+const questionPapersService = new QuestionPapersService();
+
+function areaStats(questions: TestQuestion[], kind: "topic" | "system"): AreaStats[] {
+  const areas = new Map<string, { name: string; system?: string; rows: TestQuestion[] }>();
+  for (const q of questions) {
+    const names = getQuestionHierarchyColumns(q.question);
+    const name = names[kind] !== "—" ? names[kind] : "Unknown";
+    const system = kind === "topic" && names.system !== "—" ? names.system : undefined;
+    const key = `${system ?? ""}|${name}`;
+    const area = areas.get(key) ?? { name, system, rows: [] };
+    area.rows.push(q);
+    areas.set(key, area);
+  }
+  return [...areas.values()]
+    .map(({ name, system, rows }) => {
+      const s = summarize(rows);
+      return {
+        name,
+        system,
+        total: s.totalQuestions,
+        answered: s.answeredQuestions,
+        correct: s.correctAnswers,
+        incorrect: s.incorrectAnswers,
+        unanswered: s.unansweredQuestions,
+        accuracy: s.accuracy,
+        averageTime: s.averageTimePerQuestion,
+      };
+    })
+    .sort((x, y) => y.total - x.total);
+}
+
+function summarize(questions: TestQuestion[]): PerformanceStats {
+  const totalQuestions = questions.length;
+  const correctAnswers = questions.filter((q) => q.isCorrect === true).length;
+  const incorrectAnswers = questions.filter((q) => q.isCorrect === false).length;
+  const answeredQuestions = correctAnswers + incorrectAnswers;
+  const times = questions.map((q) => q.timeSpent ?? 0).filter((t) => t > 0);
+  const totalTimeSpent = times.reduce((sum, t) => sum + t, 0);
+  return {
+    totalQuestions,
+    answeredQuestions,
+    correctAnswers,
+    incorrectAnswers,
+    unansweredQuestions: totalQuestions - answeredQuestions,
+    score: totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0,
+    accuracy: answeredQuestions > 0 ? Math.round((correctAnswers / answeredQuestions) * 100) : null,
+    averageTimePerQuestion: times.length > 0 ? Math.round(totalTimeSpent / times.length) : 0,
+    totalTimeSpent,
+  };
+}
+
+/** Topics that pass `test`, and systems that do when none of their own topics is listed already. */
+function pickAreas(topics: AreaStats[], systems: AreaStats[], test: (accuracy: number) => boolean): AreaStats[] {
+  const passes = (a: AreaStats) =>
+    a.name !== "Unknown" && a.answered >= MIN_ANSWERED_TO_JUDGE && a.accuracy !== null && test(a.accuracy);
+  const picked = topics.filter(passes);
+  return [...picked, ...systems.filter((s) => passes(s) && !picked.some((t) => t.system === s.name))];
+}
+
+function recommend(stats: PerformanceStats, weak: AreaStats[], ended: boolean): string[] {
+  const { totalQuestions, answeredQuestions, unansweredQuestions, accuracy, averageTimePerQuestion } = stats;
+  const recs: string[] = [];
+  if (unansweredQuestions > 0) {
+    recs.push(
+      ended
+        ? `You skipped ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"}. Skipped questions count as wrong, so try to answer every one`
+        : answeredQuestions === 0
+          ? `Start the test: all ${totalQuestions} questions are still unanswered`
+          : `Finish the remaining ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"} to get a full picture`
+    );
+  }
+  if (answeredQuestions >= MIN_ANSWERED_TO_JUDGE && accuracy !== null) {
+    if (accuracy < WEAK_BELOW) recs.push("Review the explanations for the questions you got wrong before moving on");
+    if (weak.length > 0) recs.push(`Spend more time on ${weak.slice(0, 2).map((a) => a.name).join(" and ")}`);
+    if (accuracy >= STRONG_FROM) recs.push("Strong accuracy so far. Keep practising to hold this level");
+  }
+  if (averageTimePerQuestion > 120) {
+    recs.push("Work on pace: you're averaging over 2 minutes per question");
+  }
+  if (recs.length === 0) recs.push("Keep practising regularly to build on these results");
+  return recs;
+}
 
 export default function TestAnalysisPage() {
   const router = useRouter();
   const { id } = router.query;
   const [isLoading, setIsLoading] = useState(true);
-  const [questionPaper, setQuestionPaper] = useState<any>(null);
-  const [questions, setQuestions] = useState<QuestionPaperQuestion[]>([]);
-  const [performanceStats, setPerformanceStats] = useState<PerformanceStats | null>(null);
-  const [topicStats, setTopicStats] = useState<AreaStats[]>([]);
-  const [systemStats, setSystemStats] = useState<AreaStats[]>([]);
+  const [failure, setFailure] = useState<TestLoadFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [data, setData] = useState<AssessmentResults | null>(null);
   const [tab, setTab] = useState<"topics" | "systems" | "insights">("topics");
-  const [weakAreas, setWeakAreas] = useState<string[]>([]);
-  const [strongAreas, setStrongAreas] = useState<string[]>([]);
-  const [recommendations, setRecommendations] = useState<string[]>([]);
-
-  const questionPapersService = new QuestionPapersService();
-  const questionPaperQuestionsService = new QuestionPaperQuestionsService();
 
   useEffect(() => {
     if (!id || typeof id !== "string") return;
@@ -96,157 +160,33 @@ export default function TestAnalysisPage() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        
-        // Fetch question paper
-        const paper = await questionPapersService.getQuestionPaper(id);
-        if (isOpenHiddenTest(paper)) {
-          await router.replace(openTestUrl(id, paper.type));
+        setFailure(null);
+        const loaded = await questionPapersService.getAssessmentResults(id);
+        if (isOpenHiddenTest(loaded.questionPaper)) {
+          await router.replace(openTestUrl(id, loaded.questionPaper.type));
           return;
         }
-        setQuestionPaper(paper);
-
-        // Fetch all questions for this paper
-        let allQuestions: QuestionPaperQuestion[] = [];
-        let page = 1;
-        let hasMore = true;
-        
-        while (hasMore) {
-          const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
-            questionPaperId: id,
-            page,
-          });
-
-          const questionsArray = Array.isArray(questionsResponse)
-            ? questionsResponse
-            : (questionsResponse as any)?.data || [];
-          
-          allQuestions = [...allQuestions, ...questionsArray];
-          
-          if (Array.isArray(questionsResponse)) {
-            hasMore = false;
-          } else {
-            const pagination = (questionsResponse as any)?.pagination;
-            hasMore = pagination && page < pagination.totalPages;
-            page++;
-          }
-        }
-
-        setQuestions(allQuestions);
-        calculateStats(allQuestions, Boolean(paper.completedAt));
+        setData(loaded);
       } catch (error) {
-        console.error("Failed to fetch data:", error);
+        console.error("Failed to load the test analysis:", error);
+        setFailure(testLoadFailure(error));
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchData();
-  }, [id]);
+  }, [id, attempt]);
 
-  const calculateStats = (questionsData: QuestionPaperQuestion[], ended: boolean) => {
-    const totalQuestions = questionsData.length;
-    const correctAnswers = questionsData.filter((q) => q.isCorrect === true).length;
-    const incorrectAnswers = questionsData.filter((q) => q.isCorrect === false).length;
-    const answeredQuestions = correctAnswers + incorrectAnswers;
-    const unansweredQuestions = totalQuestions - answeredQuestions;
-    const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
-    const accuracy = answeredQuestions > 0 ? Math.round((correctAnswers / answeredQuestions) * 100) : null;
-
-    const questionsWithTime = questionsData.filter((q) => q.timeSpent && q.timeSpent > 0);
-    const totalTimeSpent = questionsWithTime.reduce((sum, q) => sum + (q.timeSpent || 0), 0);
-    const averageTimePerQuestion =
-      questionsWithTime.length > 0 ? Math.round(totalTimeSpent / questionsWithTime.length) : 0;
-
-    setPerformanceStats({
-      totalQuestions,
-      answeredQuestions,
-      correctAnswers,
-      incorrectAnswers,
-      unansweredQuestions,
-      score,
-      accuracy,
-      averageTimePerQuestion,
-      totalTimeSpent,
-    });
-
-    type Acc = { total: number; correct: number; incorrect: number; totalTime: number; withTime: number };
-    const topicMap = new Map<string, Acc>();
-    const systemMap = new Map<string, Acc>();
-    const bump = (map: Map<string, Acc>, key: string, row: QuestionPaperQuestion) => {
-      const a = map.get(key) ?? { total: 0, correct: 0, incorrect: 0, totalTime: 0, withTime: 0 };
-      a.total++;
-      if (row.isCorrect === true) a.correct++;
-      else if (row.isCorrect === false) a.incorrect++;
-      if (row.timeSpent && row.timeSpent > 0) {
-        a.totalTime += row.timeSpent;
-        a.withTime++;
-      }
-      map.set(key, a);
-    };
-    questionsData.forEach((q) => {
-      const h = getQuestionHierarchyColumns(q.question);
-      bump(topicMap, h.topic !== "—" ? h.topic : "Unknown", q);
-      bump(systemMap, h.system !== "—" ? h.system : "Unknown", q);
-    });
-    const toArray = (map: Map<string, Acc>): AreaStats[] =>
-      Array.from(map.entries())
-        .map(([name, a]) => {
-          const answered = a.correct + a.incorrect;
-          return {
-            name,
-            total: a.total,
-            answered,
-            correct: a.correct,
-            incorrect: a.incorrect,
-            unanswered: a.total - answered,
-            accuracy: answered > 0 ? Math.round((a.correct / answered) * 100) : null,
-            averageTime: a.withTime > 0 ? Math.round(a.totalTime / a.withTime) : 0,
-          };
-        })
-        .sort((x, y) => y.total - x.total);
-
-    const topicArr = toArray(topicMap);
-    const systemArr = toArray(systemMap);
-    setTopicStats(topicArr);
-    setSystemStats(systemArr);
-
-    // Judge an area only on what was answered, and only with enough answers.
-    const judged = [...topicArr, ...systemArr].filter((s) => s.answered >= MIN_ANSWERED_TO_JUDGE && s.accuracy !== null);
-    const weak = judged.filter((s) => (s.accuracy as number) < 60).map((s) => s.name);
-    const strong = judged.filter((s) => (s.accuracy as number) >= 80).map((s) => s.name);
-    setWeakAreas(weak);
-    setStrongAreas(strong);
-
-    const recs: string[] = [];
-    if (unansweredQuestions > 0) {
-      recs.push(
-        ended
-          ? `You skipped ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"}. Skipped questions count as wrong, so try to answer every one`
-          : answeredQuestions === 0
-            ? `Start the test: all ${totalQuestions} questions are still unanswered`
-            : `Finish the remaining ${unansweredQuestions} question${unansweredQuestions === 1 ? "" : "s"} to get a full picture`
-      );
-    }
-    if (answeredQuestions >= MIN_ANSWERED_TO_JUDGE && accuracy !== null) {
-      if (accuracy < 60) recs.push("Review the explanations for the questions you got wrong before moving on");
-      if (weak.length > 0) recs.push(`Spend more time on ${weak.slice(0, 2).join(" and ")}`);
-      if (accuracy >= 80) recs.push("Strong accuracy so far. Keep practising to hold this level");
-    }
-    if (averageTimePerQuestion > 120) {
-      recs.push("Work on pace: you're averaging over 2 minutes per question");
-    }
-    if (recs.length === 0) recs.push("Keep practising regularly to build on these results");
-    setRecommendations(recs);
-  };
-
-  const formatTime = (seconds: number) => {
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    if (hours > 0) return `${hours}h ${minutes % 60}m`;
-    const secs = seconds % 60;
-    return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
-  };
+  const analysis = useMemo(() => {
+    if (!data) return null;
+    const stats = summarize(data.questions);
+    const topics = areaStats(data.questions, "topic");
+    const systems = areaStats(data.questions, "system");
+    const weak = pickAreas(topics, systems, (a) => a < WEAK_BELOW);
+    const strong = pickAreas(topics, systems, (a) => a >= STRONG_FROM);
+    return { stats, topics, systems, weak, strong, tips: recommend(stats, weak, Boolean(data.questionPaper.completedAt)) };
+  }, [data]);
 
   const shell = "w-full space-y-5 px-4 py-5 sm:px-6 lg:px-8";
   const card =
@@ -266,19 +206,20 @@ export default function TestAnalysisPage() {
     );
   }
 
-  if (!questionPaper || !performanceStats) {
+  if (failure || !data || !analysis) {
     return (
-      <div className={shell}>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Test analysis not found</h1>
-        <p className="mt-2 text-slate-500 dark:text-slate-400">Unable to load test analysis data.</p>
-        <Button onClick={() => router.push("/previous-tests")} className="mt-4">
-          Back to Previous Tests
-        </Button>
-      </div>
+      <TestLoadError
+        failure={failure ?? "failed"}
+        title="Your analysis could not be loaded"
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
     );
   }
 
-  const ps = performanceStats;
+  const { questionPaper, questions } = data;
+  const ps = analysis.stats;
+  const isEmpty = questions.length === 0;
+  const isMock = questionPaper.type === "mock";
   const finished = isTestFinished({
     type: questionPaper.type,
     completedAt: questionPaper.completedAt,
@@ -288,9 +229,9 @@ export default function TestAnalysisPage() {
   const canJudge = ps.answeredQuestions >= MIN_ANSWERED_TO_JUDGE && ps.accuracy !== null;
   const mastery = !canJudge
     ? null
-    : (ps.accuracy as number) >= 80
+    : (ps.accuracy as number) >= STRONG_FROM
       ? { label: "Advanced", tone: "text-green-700 dark:text-green-300", bar: "bg-green-600" }
-      : (ps.accuracy as number) >= 65
+      : (ps.accuracy as number) >= WEAK_BELOW
         ? { label: "Intermediate", tone: "text-amber-700 dark:text-amber-300", bar: "bg-amber-500" }
         : { label: "Building", tone: "text-red-700 dark:text-red-300", bar: "bg-red-500" };
   const hasTime = ps.totalTimeSpent > 0;
@@ -303,13 +244,13 @@ export default function TestAnalysisPage() {
   const accTone = (a: number | null) =>
     a === null
       ? "text-slate-400"
-      : a >= 80
+      : a >= STRONG_FROM
         ? "text-green-700 dark:text-green-300"
-        : a >= 60
+        : a >= WEAK_BELOW
           ? "text-amber-700 dark:text-amber-300"
           : "text-red-700 dark:text-red-300";
   const accBar = (a: number | null) =>
-    a === null ? "bg-slate-300" : a >= 80 ? "bg-green-600" : a >= 60 ? "bg-amber-500" : "bg-red-500";
+    a === null ? "bg-slate-300" : a >= STRONG_FROM ? "bg-green-600" : a >= WEAK_BELOW ? "bg-amber-500" : "bg-red-500";
 
   const AreaList = ({ rows, label }: { rows: AreaStats[]; label: string }) => (
     <section className={`${card} overflow-hidden`}>
@@ -327,15 +268,16 @@ export default function TestAnalysisPage() {
       <ul>
         {rows.map((s) => (
           <li
-            key={s.name}
+            key={`${s.system ?? ""}|${s.name}`}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-slate-100 px-4 py-3 last:border-0 dark:border-white/5 md:grid-cols-[minmax(0,1fr)_5rem_7rem_minmax(0,11rem)_4.5rem] md:px-5"
           >
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-slate-900 dark:text-white" title={s.name}>
+              <span className="block text-sm font-medium text-slate-900 dark:text-white md:truncate" title={s.name}>
                 {s.name}
               </span>
               <span className="block text-xs text-slate-500 dark:text-slate-400 md:hidden">
                 {s.answered}/{s.total} answered · {s.correct} right, {s.incorrect} wrong
+                {s.averageTime > 0 && ` · ${formatTimeSpent(s.averageTime)} each`}
               </span>
             </span>
             <span className="hidden text-right text-sm tabular-nums text-slate-700 dark:text-slate-300 md:block">
@@ -355,7 +297,7 @@ export default function TestAnalysisPage() {
               </span>
             </span>
             <span className="hidden text-right text-sm tabular-nums text-slate-500 dark:text-slate-400 md:block">
-              {s.averageTime > 0 ? formatTime(s.averageTime) : "—"}
+              {s.averageTime > 0 ? formatTimeSpent(s.averageTime) : "—"}
             </span>
           </li>
         ))}
@@ -376,24 +318,34 @@ export default function TestAnalysisPage() {
         <div className="min-w-0">
           <button
             type="button"
-            onClick={() => router.push("/previous-tests")}
+            onClick={() => router.push(isMock ? "/mock-exams" : "/previous-tests")}
             className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" /> Previous Tests
+            <ChevronLeft className="h-4 w-4" /> {isMock ? "Mock Exams" : "Previous Tests"}
           </button>
           <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
             {questionPaper.name}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {finished
-              ? "Performance analysis"
-              : `In progress · ${ps.answeredQuestions} of ${ps.totalQuestions} answered · figures cover answered questions only`}
+            {isEmpty
+              ? "No questions were saved in this test"
+              : finished
+                ? "Performance analysis"
+                : `In progress · ${ps.answeredQuestions} of ${ps.totalQuestions} answered`}
+          </p>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400" data-testid="text-test-facts">
+            {testFacts(questionPaper, questions)}
           </p>
         </div>
+        {!isEmpty && (
         <div className="flex gap-2">
           {!finished && (
             <Button
-              onClick={() => router.push(`/test-session/${id}`)}
+              onClick={() =>
+                router.push(
+                  needsTestPage(questionPaper) ? openTestUrl(questionPaper.id, questionPaper.type) : `/test-session/${id}`
+                )
+              }
               className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
               data-testid="button-resume-test"
             >
@@ -408,8 +360,13 @@ export default function TestAnalysisPage() {
             <FileText className="mr-1.5 h-4 w-4" /> Results
           </Button>
         </div>
+        )}
       </div>
 
+      {isEmpty ? (
+        <EmptyTestNotice />
+      ) : (
+      <>
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className={`${card} p-4 sm:p-5`}>
@@ -447,11 +404,15 @@ export default function TestAnalysisPage() {
         <div className={`${card} p-4 sm:p-5`}>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Avg time / question</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {hasTime ? formatTime(ps.averageTimePerQuestion) : "—"}
+            {hasTime ? formatTimeSpent(ps.averageTimePerQuestion) : "—"}
           </p>
           {bar(hasTime ? Math.min(100, (ps.averageTimePerQuestion / 120) * 100) : 0, "bg-slate-400 dark:bg-slate-500")}
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {hasTime ? `Total ${formatTime(ps.totalTimeSpent)}` : "Recorded when you submit the test"}
+            {hasTime
+              ? `Total ${formatTimeSpent(ps.totalTimeSpent)}`
+              : finished
+                ? "No time was recorded for this test"
+                : "Counted while you take the test"}
           </p>
         </div>
       </div>
@@ -477,25 +438,26 @@ export default function TestAnalysisPage() {
         ))}
       </div>
 
-      {tab === "topics" && <AreaList rows={topicStats} label="Topic" />}
-      {tab === "systems" && <AreaList rows={systemStats} label="System" />}
+      {tab === "topics" && <AreaList rows={analysis.topics} label="Topic" />}
+      {tab === "systems" && <AreaList rows={analysis.systems} label="System" />}
       {tab === "insights" && (
         <div className="grid gap-4 md:grid-cols-2">
           <section className={`${card} p-4 sm:p-5`}>
             <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
               <CheckCircle2 className="h-4 w-4 text-green-600" /> Strong areas
             </h2>
-            {strongAreas.length ? (
+            {analysis.strong.length ? (
               <ul className="mt-3 space-y-2">
-                {strongAreas.map((a) => (
-                  <li key={a} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-500/10 dark:text-green-200">
-                    {a}
+                {analysis.strong.map((a) => (
+                  <li key={`${a.system ?? ""}|${a.name}`} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-500/10 dark:text-green-200">
+                    {a.name} <span className="font-semibold tabular-nums">{a.accuracy}%</span>
+                    {a.system && <span className="block text-xs opacity-75">{a.system}</span>}
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                None yet. An area needs at least {MIN_ANSWERED_TO_JUDGE} answered questions at 80%+ accuracy.
+                None yet. An area needs at least {MIN_ANSWERED_TO_JUDGE} answered questions at {STRONG_FROM}%+ accuracy.
               </p>
             )}
           </section>
@@ -503,17 +465,18 @@ export default function TestAnalysisPage() {
             <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
               <AlertCircle className="h-4 w-4 text-amber-500" /> Needs improvement
             </h2>
-            {weakAreas.length ? (
+            {analysis.weak.length ? (
               <ul className="mt-3 space-y-2">
-                {weakAreas.map((a) => (
-                  <li key={a} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-                    {a}
+                {analysis.weak.map((a) => (
+                  <li key={`${a.system ?? ""}|${a.name}`} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                    {a.name} <span className="font-semibold tabular-nums">{a.accuracy}%</span>
+                    {a.system && <span className="block text-xs opacity-75">{a.system}</span>}
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                None yet. An area is flagged after at least {MIN_ANSWERED_TO_JUDGE} answered questions below 60% accuracy.
+                None yet. An area is flagged after at least {MIN_ANSWERED_TO_JUDGE} answered questions below {WEAK_BELOW}% accuracy.
               </p>
             )}
           </section>
@@ -522,7 +485,7 @@ export default function TestAnalysisPage() {
               <Lightbulb className="h-4 w-4 text-primary-600" /> Recommendations
             </h2>
             <ol className="mt-3 space-y-2">
-              {recommendations.map((r, i) => (
+              {analysis.tips.map((r, i) => (
                 <li key={i} className="flex gap-3 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700 dark:bg-white/5 dark:text-slate-300">
                   <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-[rgba(var(--color-primary-500-rgb),0.15)] text-xs font-semibold text-primary-700 dark:text-primary-300">
                     {i + 1}
@@ -533,6 +496,8 @@ export default function TestAnalysisPage() {
             </ol>
           </section>
         </div>
+      )}
+      </>
       )}
     </div>
   );
