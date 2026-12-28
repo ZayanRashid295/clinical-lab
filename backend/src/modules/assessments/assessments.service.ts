@@ -19,7 +19,7 @@ import { QueryQuestionPaperQuestionDto } from "./dto/query-question-paper-questi
 import { AchievementsService } from "../achievements/achievements.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { buildQuestionPaperAuditSnapshot } from "../../common/utils/question-paper-audit.util";
-import { canSwitchTutorMode, endsOnlyWhenFinished, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
+import { canSwitchTutorMode, endsOnlyWhenFinished, hidesScore, isPastDeadline, testDeadline, TIMED_TEST_TYPES } from "../../common/utils/test-rules.util";
 
 const isAnswered = (answer?: string | null) => !!answer?.trim();
 
@@ -119,7 +119,8 @@ export class AssessmentsService {
 
       const totalPages = Math.ceil(total / limit);
 
-      const counts = await this.countAnswers(questionPapers.map((p) => p.id));
+      const ids = questionPapers.map((p) => p.id);
+      const [counts, contents] = await Promise.all([this.countAnswers(ids), this.testContents(ids)]);
 
       return {
         data: questionPapers.map((paper) => ({
@@ -130,6 +131,9 @@ export class AssessmentsService {
             endsOnlyWhenFinished(paper.type) && !paper.completedAt
               ? null
               : counts.correct.get(paper.id) ?? 0,
+          subjects: contents.get(paper.id)?.subjects ?? [],
+          systems: contents.get(paper.id)?.systems ?? [],
+          endsAt: paper.completedAt ? null : testDeadline(paper),
         })),
         pagination: {
           page,
@@ -160,6 +164,33 @@ export class AssessmentsService {
       countWhere({ isCorrect: true }),
     ]);
     return { answered, correct };
+  }
+
+  /** Names of the subjects and systems in each test, without loading the questions. */
+  private async testContents(questionPaperIds: string[]) {
+    const contents = new Map<string, { subjects: string[]; systems: string[] }>();
+    if (questionPaperIds.length === 0) return contents;
+    const rows = await this.prisma.$queryRaw<
+      { paperId: string; subject: string | null; system: string | null }[]
+    >`
+      SELECT DISTINCT x.questionPaperId AS paperId,
+        COALESCE(p.name, sp.name) AS subject, COALESCE(s.name, ts.name) AS \`system\`
+      FROM question_paper_questions x
+      JOIN questions q ON q.id = x.questionId
+      LEFT JOIN products p ON p.id = q.productId
+      LEFT JOIN systems s ON s.id = q.systemId
+      LEFT JOIN products sp ON sp.id = s.productId
+      LEFT JOIN topics t ON t.id = q.topicId
+      LEFT JOIN systems ts ON ts.id = t.systemId
+      WHERE x.questionPaperId IN (${Prisma.join(questionPaperIds)})
+      ORDER BY subject, \`system\``;
+    for (const { paperId, subject, system } of rows) {
+      const content = contents.get(paperId) ?? { subjects: [], systems: [] };
+      if (subject && !content.subjects.includes(subject)) content.subjects.push(subject);
+      if (system && !content.systems.includes(system)) content.systems.push(system);
+      contents.set(paperId, content);
+    }
+    return contents;
   }
 
   async getUserQuestionPapers(
@@ -390,7 +421,10 @@ export class AssessmentsService {
     if (canSwitchTutorMode(questionPaper, updateQuestionPaperDto.type, answeredCount)) {
       // A practice test's time limit is only informative; an exam's would start a clock.
       data.timeLimit = null;
-    } else if (updateQuestionPaperDto.type === "exam" || TIMED_TEST_TYPES.includes(questionPaper.type)) {
+    } else if (
+      TIMED_TEST_TYPES.includes(updateQuestionPaperDto.type ?? "") ||
+      TIMED_TEST_TYPES.includes(questionPaper.type)
+    ) {
       // The rules a test was started with stay as they are.
       delete data.type;
       delete data.timeLimit;
@@ -450,22 +484,12 @@ export class AssessmentsService {
       throw new ForbiddenException("A timed test can't be restarted. Start a new one instead.");
     }
 
-    // Reset any existing answers for this user
-    await this.prisma.questionPaperQuestion.updateMany({
-      where: {
-        questionPaperId: id,
-      },
-      data: {
-        userAnswer: null,
-        isCorrect: null,
-        timeSpent: null,
-      },
+    // Clearing the answers would let a student redo a test after seeing them.
+    const answered = await this.prisma.questionPaperQuestion.count({
+      where: { questionPaperId: id, userAnswer: { not: null }, NOT: { userAnswer: "" } },
     });
-    if (questionPaper.completedAt) {
-      await this.prisma.questionPaper.update({
-        where: { id },
-        data: { completedAt: null },
-      });
+    if (questionPaper.completedAt || answered > 0) {
+      throw new ForbiddenException("This test has already been started. Start a new one instead.");
     }
 
     return {
@@ -534,7 +558,7 @@ export class AssessmentsService {
       select: { userAnswer: true, isCorrect: true },
     });
     const totalQuestions = saved.length;
-    const answeredQuestions = saved.filter((q) => q.userAnswer !== null).length;
+    const answeredQuestions = saved.filter((q) => isAnswered(q.userAnswer)).length;
     const correctAnswers = saved.filter((q) => q.isCorrect === true).length;
     const score =
       totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
@@ -667,6 +691,19 @@ export class AssessmentsService {
       throw new NotFoundException(`Question paper with ID ${id} not found`);
     }
 
+    const paperInfo = {
+      id: questionPaper.id,
+      name: questionPaper.name,
+      description: questionPaper.description,
+      type: questionPaper.type,
+      timeLimit: questionPaper.timeLimit,
+      completedAt: questionPaper.completedAt,
+    };
+    // An open exam has no results yet, and must not give away its answers.
+    if (hidesScore(questionPaper)) {
+      return { questionPaper: paperInfo, results: null, questions: [] };
+    }
+
     const questionPaperQuestions =
       await this.prisma.questionPaperQuestion.findMany({
         where: {
@@ -718,9 +755,7 @@ export class AssessmentsService {
       });
 
     const totalQuestions = questionPaperQuestions.length;
-    const answeredQuestions = questionPaperQuestions.filter(
-      (q) => q.userAnswer !== null
-    ).length;
+    const answeredQuestions = questionPaperQuestions.filter((q) => isAnswered(q.userAnswer)).length;
     const correctAnswers = questionPaperQuestions.filter(
       (q) => q.isCorrect === true
     ).length;
@@ -733,14 +768,7 @@ export class AssessmentsService {
       totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
 
     return {
-      questionPaper: {
-        id: questionPaper.id,
-        name: questionPaper.name,
-        description: questionPaper.description,
-        type: questionPaper.type,
-        timeLimit: questionPaper.timeLimit,
-        completedAt: questionPaper.completedAt,
-      },
+      questionPaper: paperInfo,
       results: {
         totalQuestions,
         answeredQuestions,
@@ -757,6 +785,7 @@ export class AssessmentsService {
         userAnswer: qpq.userAnswer,
         isCorrect: qpq.isCorrect,
         timeSpent: qpq.timeSpent,
+        markedForReview: qpq.markedForReview,
       })),
     };
   }
@@ -973,6 +1002,13 @@ export class AssessmentsService {
     return questionPaperQuestion;
   }
 
+  /** The questions of a finished test are part of its score. */
+  private assertTakesQuestions(paper: { type: string; timeLimit: number | null; createdAt: Date; completedAt: Date | null }) {
+    if (paper.completedAt || isPastDeadline(testDeadline(paper))) {
+      throw new ForbiddenException("This test is finished, so its questions can't be changed.");
+    }
+  }
+
   async createQuestionPaperQuestion(
     createQuestionPaperQuestionDto: CreateQuestionPaperQuestionDto
   ) {
@@ -986,6 +1022,7 @@ export class AssessmentsService {
         `Question paper with ID ${createQuestionPaperQuestionDto.questionPaperId} not found`
       );
     }
+    this.assertTakesQuestions(questionPaper);
 
     // Check if question exists
     const question = await this.prisma.question.findUnique({
@@ -1082,6 +1119,7 @@ export class AssessmentsService {
         `Question paper with ID ${questionPaperId} not found`
       );
     }
+    this.assertTakesQuestions(questionPaper);
 
     // Check if question exists
     const question = await this.prisma.question.findUnique({

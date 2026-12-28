@@ -53,6 +53,13 @@ export class AssessmentsController {
     return roles.includes("ADMIN") || roles.includes("SUPERADMIN");
   }
 
+  /** Totals over every student's tests. */
+  private static assertStaff(req: any) {
+    if (!AssessmentsController.isStaff(req)) {
+      throw new ForbiddenException("Only staff can see these totals");
+    }
+  }
+
   /** Students may only touch their own tests; admins may touch any. */
   private async assertPaperOwner(req: any, questionPaperId: string | undefined) {
     if (AssessmentsController.isStaff(req)) return;
@@ -106,7 +113,8 @@ export class AssessmentsController {
     description: "Question paper statistics retrieved successfully",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  getStats() {
+  getStats(@Request() req) {
+    AssessmentsController.assertStaff(req);
     return this.assessmentsService.getStats();
   }
 
@@ -169,7 +177,8 @@ export class AssessmentsController {
     description: "Question paper question statistics retrieved successfully",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  getQuestionPaperQuestionStats() {
+  getQuestionPaperQuestionStats(@Request() req) {
+    AssessmentsController.assertStaff(req);
     return this.assessmentsService.getQuestionPaperQuestionStats();
   }
 
@@ -336,7 +345,7 @@ export class AssessmentsController {
     // Verify the test belongs to the user
     const questionPaper = await this.assessmentsService.getQuestionPaper(id);
     if (questionPaper.userId !== authenticatedUserId) {
-      throw new Error("You can only update your own tests");
+      throw new ForbiddenException("You can only update your own tests");
     }
     // Ensure userId cannot be changed
     if (updateQuestionPaperDto.userId) {
@@ -364,7 +373,7 @@ export class AssessmentsController {
     // Verify the test belongs to the user
     const questionPaper = await this.assessmentsService.getQuestionPaper(id);
     if (questionPaper.userId !== authenticatedUserId) {
-      throw new Error("You can only delete your own tests");
+      throw new ForbiddenException("You can only delete your own tests");
     }
     return this.assessmentsService.remove(id);
   }
@@ -555,7 +564,10 @@ export class AssessmentsController {
   @ApiResponse({ status: 404, description: "Question not found" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async removeQuestionPaperQuestion(@Request() req, @Param("id") id: string) {
-    await this.assertPaperQuestionOwner(req, id);
+    // Taking wrong answers out of a test would raise its score.
+    if (!AssessmentsController.isStaff(req)) {
+      throw new ForbiddenException("Questions can't be removed from a test");
+    }
     return this.assessmentsService.removeQuestionPaperQuestion(id);
   }
 }
