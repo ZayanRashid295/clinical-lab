@@ -18,9 +18,11 @@ export interface CreateSetupIntentResult {
   setupIntentId: string;
 }
 
-export interface AttachPaymentMethodParams {
-  customerId: string;
-  paymentMethodId: string;
+export interface CardDetails {
+  brand?: string;
+  last4?: string;
+  expMonth?: number;
+  expYear?: number;
 }
 
 export interface CreateSubscriptionParams {
@@ -32,18 +34,54 @@ export interface CreateSubscriptionParams {
   metadata?: Record<string, string>;
 }
 
-export interface CreateSubscriptionResult {
-  subscriptionId: string;
-  status: string;
-  trialEnd?: Date;
-  currentPeriodEnd?: Date;
+/** An invoice as the provider sends it, only with the fields used here. */
+export interface ProviderInvoice {
+  id: string;
+  number?: string | null;
+  status?: string | null;
+  amount_due?: number;
+  amount_paid?: number;
+  currency?: string;
+  period_start?: number;
+  period_end?: number;
+  billing_reason?: string | null;
+  payment_intent?: string | { id: string } | null;
 }
 
-export interface UpdateSubscriptionParams {
+/** A subscription as the provider has it right now. */
+export interface SubscriptionSnapshot {
   subscriptionId: string;
-  priceId?: string;
-  cancelAtPeriodEnd?: boolean;
-  paymentMethodId?: string;
+  userId: string | null;
+  status: string;
+  trialStart: Date | null;
+  trialEnd: Date | null;
+  currentPeriodStart: Date | null;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: Date | null;
+  endedAt: Date | null;
+  latestInvoice: ProviderInvoice | null;
+  /** The bank wants the customer to confirm the payment. */
+  needsConfirmation: boolean;
+  clientSecret: string | null;
+  declineMessage: string | null;
+}
+
+export interface CreateDiscountParams {
+  name: string;
+  currency: string;
+  duration: "once" | "repeating" | "forever";
+  months?: number;
+  percentOff?: number;
+  amountOff?: number;
+}
+
+export interface CreditParams {
+  customerId: string;
+  subscriptionId: string;
+  amount: number;
+  currency: string;
+  description: string;
 }
 
 export interface CreatePriceParams {
@@ -70,23 +108,29 @@ export interface CreateProductResult {
 export interface PaymentProvider {
   readonly name: string;
   createCustomer(params: CreateCustomerParams): Promise<CreateCustomerResult>;
+  customerExists(customerId: string): Promise<boolean>;
   createSetupIntent(params: CreateSetupIntentParams): Promise<CreateSetupIntentResult>;
-  attachPaymentMethod(params: AttachPaymentMethodParams): Promise<void>;
-  setDefaultPaymentMethod(customerId: string, paymentMethodId: string): Promise<void>;
-  createSubscription(params: CreateSubscriptionParams): Promise<CreateSubscriptionResult>;
-  updateSubscription(params: UpdateSubscriptionParams): Promise<void>;
+  useCard(customerId: string, paymentMethodId: string): Promise<CardDetails>;
+  createSubscription(params: CreateSubscriptionParams): Promise<SubscriptionSnapshot>;
+  getSubscription(subscriptionId: string): Promise<SubscriptionSnapshot | null>;
+  setSubscriptionCard(subscriptionId: string, paymentMethodId: string): Promise<void>;
+  changePrice(
+    subscriptionId: string,
+    priceId: string,
+    options: { inTrial: boolean; dropDiscount: boolean }
+  ): Promise<void>;
   cancelSubscription(subscriptionId: string, atPeriodEnd?: boolean): Promise<void>;
   resumeSubscription(subscriptionId: string): Promise<void>;
+  payInvoice(invoiceId: string): Promise<void>;
+  createDiscount(params: CreateDiscountParams): Promise<string>;
+  creditNextInvoice(params: CreditParams): Promise<string>;
+  removeCredit(creditId: string): Promise<void>;
   createProduct(params: CreateProductParams): Promise<CreateProductResult>;
+  productExists(productId: string): Promise<boolean>;
   createPrice(params: CreatePriceParams): Promise<CreatePriceResult>;
+  priceMatches(priceId: string, wanted: Omit<CreatePriceParams, "productId">): Promise<boolean>;
   updateProduct(productId: string, params: Partial<CreateProductParams>): Promise<void>;
-  retrievePaymentMethod(paymentMethodId: string): Promise<{
-    brand?: string;
-    last4?: string;
-    expMonth?: number;
-    expYear?: number;
-  }>;
-  verifyWebhook(payload: string | Buffer, signature: string): unknown;
+  verifyWebhook(payload: Buffer, signature: string): unknown;
 }
 
 export const PAYMENT_PROVIDER = Symbol("PAYMENT_PROVIDER");

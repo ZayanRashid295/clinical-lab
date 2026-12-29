@@ -139,7 +139,7 @@ export const MENU_CONFIG = {
     },
     {
       id: "billing",
-      label: "Billing",
+      label: "My subscription",
       icon: "💳",
       path: "/billing",
       roles: ["STUDENT", "INSTITUTION_MANAGER", "FACULTY"],

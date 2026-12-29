@@ -105,12 +105,22 @@ export class BillingEmailService {
     );
   }
 
-  sendRenewalConfirmation(user: User, sub: SubscriptionWithPlan) {
+  sendAccessEnding(user: User, sub: SubscriptionWithPlan) {
     return this.notify(
       user,
-      "BILLING_RENEWAL",
-      "Subscription renewed",
-      `Your ${sub.plan?.name ?? "subscription"} has been renewed successfully.`,
+      "BILLING_SUBSCRIPTION_CANCELLED",
+      "Your access ends in 3 days",
+      `Your ${sub.plan?.name ?? "plan"} access ends soon. Choose a plan to keep practising.`,
+      { subscriptionId: sub.id }
+    );
+  }
+
+  sendAccessEnded(user: User, sub: SubscriptionWithPlan) {
+    return this.notify(
+      user,
+      "BILLING_SUBSCRIPTION_CANCELLED",
+      "Your access has ended",
+      `Your ${sub.plan?.name ?? "plan"} access is over. Choose a plan to go on. Your results are kept.`,
       { subscriptionId: sub.id }
     );
   }

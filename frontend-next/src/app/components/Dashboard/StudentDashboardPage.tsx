@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
 import { AI_TUTOR_DRAFT_KEY } from "@/app/config/ai-tutor";
+import { planStatus } from "@/app/components/Billing/billing-format";
 import { useBilling } from "@/hooks/useBilling";
 import type { LeaderboardEntry } from "@/app/services/launch/types";
 import { useRouter } from "next/router";
@@ -970,10 +971,10 @@ export default function StudentDashboardPage() {
                 <p className={cn("text-xs font-medium", MUTED)}>Your plan</p>
                 {billingSummary ? (
                   <p className="mt-0.5 truncate text-sm font-semibold">
-                    {sub?.plan?.name ?? "Free"}
-                    {sub?.status && (
+                    {sub?.plan?.name ?? "No plan yet"}
+                    {sub && (
                       <span className={cn("ml-2 text-xs font-normal", MUTED)}>
-                        {sub.status.replace(/_/g, " ").toLowerCase()}
+                        {planStatus(billingSummary).label}
                       </span>
                     )}
                   </p>
@@ -985,7 +986,7 @@ export default function StudentDashboardPage() {
               </div>
               <Button variant="outline" size="sm" asChild>
                 {billingSummary && !sub ? (
-                  <Link href="/pricing">Upgrade</Link>
+                  <Link href="/pricing">See plans</Link>
                 ) : (
                   <Link href="/billing">Manage</Link>
                 )}

@@ -1,4 +1,4 @@
-import { Controller, Headers, Post, Req } from "@nestjs/common";
+import { BadRequestException, Controller, Headers, HttpCode, Post, RawBodyRequest, Req } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { Request } from "express";
 import { BillingWebhooksService } from "./billing-webhooks.service";
@@ -9,14 +9,12 @@ export class BillingWebhooksController {
   constructor(private webhooksService: BillingWebhooksService) {}
 
   @Post("stripe")
+  @HttpCode(200)
   async stripe(
-    @Req() req: Request & { rawBody?: Buffer },
+    @Req() req: RawBodyRequest<Request>,
     @Headers("stripe-signature") signature: string
   ) {
-    const payload = req.rawBody ?? req.body;
-    return this.webhooksService.handleStripeWebhook(
-      typeof payload === "string" ? payload : JSON.stringify(payload),
-      signature
-    );
+    if (!req.rawBody || !signature) throw new BadRequestException("Invalid signature");
+    return this.webhooksService.handleStripeWebhook(req.rawBody, signature);
   }
 }

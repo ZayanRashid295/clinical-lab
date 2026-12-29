@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { BillingInterval, Prisma } from "@prisma/client";
 import { PrismaService } from "../../../common/prisma/prisma.service";
 import { StripePaymentProvider } from "../providers/stripe-payment.provider";
 import { stripeInterval } from "../billing.types";
+import { getPlanPrice } from "../promotions/promotion-pricing.util";
 import { CreatePlanDto } from "./dto/create-plan.dto";
 import { UpdatePlanDto } from "./dto/update-plan.dto";
 
@@ -143,49 +144,38 @@ export class BillingPlansService {
     });
   }
 
-  async ensureStripePrices(planId: string) {
+  /**
+   * The Stripe price for a plan. A new one is made when the plan's price was changed, or when the
+   * stored one belongs to other Stripe keys. Running subscriptions keep their old price.
+   */
+  async getStripePriceId(planId: string, interval: BillingInterval): Promise<string> {
     const plan = await this.findById(planId);
-    if (plan.stripeMonthlyPriceId && plan.stripeYearlyPriceId) return plan;
+    const yearly = interval === BillingInterval.YEARLY;
+    const known = yearly ? plan.stripeYearlyPriceId : plan.stripeMonthlyPriceId;
+    const wanted = {
+      amount: getPlanPrice(plan, interval),
+      currency: plan.currency,
+      interval: stripeInterval(interval),
+    };
+    if (known && (await this.stripe.priceMatches(known, wanted))) return known;
 
-    const product = plan.stripeProductId
-      ? { productId: plan.stripeProductId }
-      : await this.stripe.createProduct({ name: plan.name, description: plan.description ?? undefined });
-
-    const monthlyPrice = plan.stripeMonthlyPriceId
-      ? { priceId: plan.stripeMonthlyPriceId }
-      : await this.stripe.createPrice({
-          productId: product.productId,
-          amount: Number(plan.monthlyPrice),
-          currency: plan.currency,
-          interval: "month",
-        });
-
-    const yearlyPrice = plan.stripeYearlyPriceId
-      ? { priceId: plan.stripeYearlyPriceId }
-      : await this.stripe.createPrice({
-          productId: product.productId,
-          amount: Number(plan.yearlyPrice),
-          currency: plan.currency,
-          interval: "year",
-        });
-
-    return this.prisma.billingPlan.update({
+    const productId =
+      plan.stripeProductId && (await this.stripe.productExists(plan.stripeProductId))
+        ? plan.stripeProductId
+        : (
+            await this.stripe.createProduct({
+              name: plan.name,
+              description: plan.description ?? undefined,
+            })
+          ).productId;
+    const { priceId } = await this.stripe.createPrice({ productId, ...wanted });
+    await this.prisma.billingPlan.update({
       where: { id: plan.id },
       data: {
-        stripeProductId: product.productId,
-        stripeMonthlyPriceId: monthlyPrice.priceId,
-        stripeYearlyPriceId: yearlyPrice.priceId,
+        stripeProductId: productId,
+        ...(yearly ? { stripeYearlyPriceId: priceId } : { stripeMonthlyPriceId: priceId }),
       },
     });
-  }
-
-  getStripePriceId(
-    plan: { stripeMonthlyPriceId: string | null; stripeYearlyPriceId: string | null },
-    interval: "MONTHLY" | "YEARLY"
-  ) {
-    const priceId =
-      interval === "YEARLY" ? plan.stripeYearlyPriceId : plan.stripeMonthlyPriceId;
-    if (!priceId) throw new BadRequestException("Plan is missing Stripe price configuration");
     return priceId;
   }
 }

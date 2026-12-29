@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString, ValidateIf } from "class-validator";
+import { IsEnum, IsNumber, IsOptional, IsString, ValidateIf } from "class-validator";
 import { BillingInterval } from "@prisma/client";
 
 export class SubscribeDto {
@@ -16,6 +16,11 @@ export class SubscribeDto {
   @IsOptional()
   @IsString()
   promotionCode?: string;
+
+  /** The price the user saw. When it is another one by now, nothing is charged. */
+  @IsOptional()
+  @IsNumber()
+  expectedAmount?: number;
 
   /** @deprecated use promotionCode */
   @IsOptional()

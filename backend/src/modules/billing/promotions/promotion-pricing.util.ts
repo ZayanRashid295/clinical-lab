@@ -25,7 +25,8 @@ export interface PromotionQuoteResult {
 }
 
 export function roundMoney(amount: number): number {
-  return Math.round(amount * 100) / 100;
+  // 9.995 is stored as 9.99499…: tidy that first, so half a cent goes up as it does at Stripe.
+  return Math.round(Number((amount * 100).toFixed(4))) / 100;
 }
 
 export function getPlanPrice(

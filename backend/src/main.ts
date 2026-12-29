@@ -7,7 +7,10 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { join } from "path";
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    // Stripe signs the exact bytes it sends, so its messages are checked against the untouched body.
+    rawBody: true,
+  });
 
   // Large DOCX files produce sizable HTML payloads for /questions/convert-docx-to-markdown
   const bodyLimit = process.env.BODY_PARSER_LIMIT || "50mb";

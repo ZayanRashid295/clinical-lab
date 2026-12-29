@@ -78,6 +78,12 @@ export interface BillingPayment {
 
 export interface BillingSummary {
   subscription: BillingSubscription | null;
+  accessKind: "trial" | "paid" | "free" | null;
+  /** When the access stops; null when it goes on. */
+  accessEndsAt: string | null;
+  nextCharge: { date: string; amount: number } | null;
+  /** Whether a free trial would still be given. */
+  trialAvailable: boolean;
   paymentMethod: BillingPaymentMethod | null;
   invoices: BillingInvoice[];
   payments: BillingPayment[];
@@ -157,6 +163,12 @@ export interface PromotionQuote {
   } | null;
   lines: PromotionQuoteLine[];
   error?: string;
+  trialDays: number;
+  dueToday: number;
+  /** How long the discount counts. */
+  discount: { duration: "once" | "repeating" | "forever"; months?: number } | null;
+  /** When access that costs nothing stops; null when it goes on. */
+  accessEndsAt: string | null;
 }
 
 export class BillingService extends BaseApiService {
@@ -208,14 +220,20 @@ export class BillingService extends BaseApiService {
   async subscribe(
     planId: string,
     billingInterval: BillingInterval,
-    options?: { paymentMethodId?: string; promotionCode?: string }
-  ) {
+    options?: { paymentMethodId?: string; promotionCode?: string; expectedAmount?: number }
+  ): Promise<BillingSubscription & { requiresAction?: boolean; clientSecret?: string | null }> {
     return this.post("/billing/subscribe", {
       planId,
       billingInterval,
       paymentMethodId: options?.paymentMethodId,
       promotionCode: options?.promotionCode,
+      expectedAmount: options?.expectedAmount,
     });
+  }
+
+  /** Asks Stripe for the current state, for example after a bank confirmation. */
+  async sync(): Promise<BillingSummary> {
+    return this.post("/billing/sync");
   }
 
   async getPromotions(params?: Record<string, string>) {

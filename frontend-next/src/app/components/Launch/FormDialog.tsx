@@ -98,12 +98,16 @@ export function ConfirmDialog({
   heading,
   description,
   confirmLabel = "Delete",
+  cancelLabel = "Cancel",
+  destructive = true,
   onConfirm,
   onClose,
 }: {
   heading: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -134,8 +138,8 @@ export function ConfirmDialog({
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-          <Button variant="destructive" onClick={confirm} disabled={busy}>
+          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
+          <Button variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={busy}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
           </Button>

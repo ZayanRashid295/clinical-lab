@@ -14,12 +14,6 @@ export class BillingScheduler {
     await this.subscriptions.processTrialReminders();
   }
 
-  @Cron(CronExpression.EVERY_HOUR, { name: "billing:payment-retries" })
-  async paymentRetries() {
-    this.logger.debug("Running payment retry job");
-    await this.subscriptions.processDueRetries();
-  }
-
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT, { name: "billing:expire-cancelled" })
   async expireCancelled() {
     this.logger.debug("Running expired subscription job");

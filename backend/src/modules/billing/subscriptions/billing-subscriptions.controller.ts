@@ -53,6 +53,14 @@ export class BillingSubscriptionsController {
     return this.billingService.subscribe(userId, dto);
   }
 
+  @Post("sync")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthWithBlacklistGuard)
+  sync(@Request() req: any) {
+    const userId = req.user.userId || req.user.id;
+    return this.billingService.sync(userId);
+  }
+
   @Post("cancel")
   @ApiBearerAuth()
   @UseGuards(JwtAuthWithBlacklistGuard)

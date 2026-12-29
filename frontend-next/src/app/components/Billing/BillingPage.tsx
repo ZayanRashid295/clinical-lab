@@ -1,596 +1,286 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useBilling, useBillingPlans } from "@/hooks/useBilling";
-import { billingService, BillingInterval, BillingPlan } from "@/app/services/billing/billing.service";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import SubscriptionModal from "./SubscriptionModal";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
-import { Button } from "@/shared/ui/button";
+import { AlertTriangle, CreditCard, Loader2 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
-import { APP_GLASS_CARD, APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
+import { Button } from "@/shared/ui/button";
+import { EmptyState, MUTED, PageHeader, PageShell, Panel, Section } from "@/shared/ui/page";
+import { useToast } from "@/shared/ui/use-toast";
 import { cn } from "@/shared/utils/cn";
-import { CreditCard, FileText, Receipt, Sparkles, Wallet, X, Crown } from "lucide-react";
+import { useBilling } from "@/hooks/useBilling";
+import { ConfirmDialog } from "@/app/components/Launch/FormDialog";
+import { getApiErrorMessage } from "@/app/services/base/api-http-error";
+import {
+  billingService,
+  type BillingInvoice,
+  type BillingSummary,
+} from "@/app/services/billing/billing.service";
+import { CardForm } from "./CardForm";
+import { formatDay, formatMoney, per, planStatus } from "./billing-format";
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
-
-const SECTION_CARD = cn("rounded-xl border p-6", APP_GLASS_CARD);
-
-const HERO_SECTION = cn("relative rounded-xl border p-6", APP_GLASS_CARD);
-
-/** Neutral figure box inside the plan card. */
-const FIGURE_BOX =
-  "rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-elevated)] p-3 dark:bg-white/5";
-
-function SectionTitle({
-  icon: Icon,
-  title,
-  iconClassName,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  iconClassName?: string;
-}) {
-  return (
-    <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-[color:var(--app-text)]">
-      <span
-        className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]",
-          iconClassName
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      {title}
-    </h2>
-  );
+/** What the plan costs and what happens next, in one or two sentences. */
+function describe(summary: BillingSummary): string {
+  const sub = summary.subscription;
+  if (!sub) return "";
+  const end = summary.accessEndsAt ? formatDay(summary.accessEndsAt) : null;
+  if (summary.accessKind === "free") {
+    return end
+      ? `You have access until ${end}. It ends by itself and nothing is charged.`
+      : "You have access at no charge, and there is nothing to pay.";
+  }
+  if (sub.cancelAtPeriodEnd) {
+    return `You keep access until ${end ?? "the end of this period"}. Nothing more is charged.`;
+  }
+  if (sub.status === "PAST_DUE") {
+    return "We couldn’t charge your card. Change your card to keep your access.";
+  }
+  const next = summary.nextCharge;
+  if (!next) return `Paid every ${per(sub.billingInterval)}.`;
+  const payment = `${formatMoney(next.amount, sub.plan.currency)} on ${formatDay(next.date)}`;
+  if (summary.accessKind === "trial") {
+    const days = summary.trialDaysRemaining ?? 0;
+    return `${days} day${days === 1 ? "" : "s"} left. Your first payment is ${payment}. Cancel before then and you pay nothing.`;
+  }
+  return `Next payment: ${payment}. Paid every ${per(sub.billingInterval)}.`;
 }
 
-function formatCurrency(amount: number, currency = "USD") {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
-}
+const INVOICE_LABELS: Record<string, string> = {
+  PAID: "Paid",
+  OPEN: "Not paid yet",
+  DRAFT: "Being prepared",
+  VOID: "Cancelled",
+  UNCOLLECTIBLE: "Not paid",
+};
 
-function statusBadge(status: string) {
-  const colors: Record<string, string> = {
-    TRIALING:
-      "bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200",
-    ACTIVE:
-      "bg-green-100 text-green-800 dark:bg-green-900/35 dark:text-green-200",
-    PAST_DUE:
-      "bg-amber-100 text-amber-800 dark:bg-amber-900/35 dark:text-amber-200",
-    CANCELED:
-      "bg-muted text-muted-foreground dark:bg-white/10 dark:text-slate-400",
-    PAYMENT_FAILED:
-      "bg-red-100 text-red-800 dark:bg-red-900/35 dark:text-red-200",
-  };
+function InvoiceRow({ invoice }: { invoice: BillingInvoice }) {
+  const isFree = Number(invoice.amount) === 0;
   return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-0.5 text-xs font-medium",
-        colors[status] ?? "bg-muted text-muted-foreground"
-      )}
-    >
-      {status.replace(/_/g, " ")}
-    </span>
-  );
-}
-
-function PaymentMethodForm({ onSuccess }: { onSuccess: () => void }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stripe || !elements) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const { clientSecret } = await billingService.createSetupIntent();
-      const card = elements.getElement(CardElement);
-      if (!card) throw new Error("Card element not found");
-      const result = await stripe.confirmCardSetup(clientSecret, { payment_method: { card } });
-      if (result.error) throw new Error(result.error.message);
-      const pmId = result.setupIntent?.payment_method;
-      if (typeof pmId !== "string") throw new Error("No payment method returned");
-      await billingService.updatePaymentMethod(pmId);
-      onSuccess();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to update payment method";
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 dark:border-white/10 dark:bg-white/5"
-    >
-      <CardElement
-        className="rounded-md border border-border bg-background p-3 dark:border-white/10 dark:bg-white/5"
-        options={{
-          style: {
-            base: {
-              color: "var(--foreground-color, #111827)",
-              fontFamily: "inherit",
-              "::placeholder": { color: "var(--muted-foreground-color, #6b7280)" },
-            },
-          },
-        }}
-      />
-      {error && (
-        <p className="text-sm text-destructive dark:text-red-400">{error}</p>
-      )}
-      <Button type="submit" disabled={loading} size="sm">
-        {loading ? "Saving..." : "Update Payment Method"}
-      </Button>
-    </form>
+    <li className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
+      <div className="min-w-0">
+        <p className="font-medium">{formatDay(invoice.paidAt ?? invoice.createdAt)}</p>
+        <p className={cn("break-all text-xs", MUTED)}>{invoice.invoiceNumber}</p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="font-medium tabular-nums">{formatMoney(invoice.amount, invoice.currency)}</p>
+        <p className={cn("text-xs", MUTED)}>
+          {isFree ? "Free" : INVOICE_LABELS[invoice.status] ?? "Being checked"}
+        </p>
+      </div>
+    </li>
   );
 }
 
 export default function BillingPage() {
   const { summary, loading, error, refresh } = useBilling();
-  const { plans } = useBillingPlans();
-  const [actionLoading, setActionLoading] = useState(false);
-  const [showUpgrade, setShowUpgrade] = useState(false);
-  const [modalPlan, setModalPlan] = useState<BillingPlan | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [interval, setInterval] = useState<BillingInterval>("MONTHLY");
-  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const { toast } = useToast();
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [changingCard, setChangingCard] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const checked = useRef(false);
 
-  const sub = summary?.subscription;
-  const pm = summary?.paymentMethod;
-  const managedByStripe = summary?.managedByStripe ?? false;
+  const sub = summary?.subscription ?? null;
+  const paid = !!summary?.managedByStripe;
+  const pastDue = paid && sub?.status === "PAST_DUE";
+  const end = summary?.accessEndsAt ? formatDay(summary.accessEndsAt) : null;
 
-  const handleCancel = async () => {
-    setActionLoading(true);
+  // A payment that should have happened but isn't known here yet: ask Stripe once.
+  const late = !!summary?.nextCharge && new Date(summary.nextCharge.date) < new Date();
+  useEffect(() => {
+    if (!late || checked.current) return;
+    checked.current = true;
+    void billingService.sync().then(refresh, () => undefined);
+  }, [late, refresh]);
+
+  const cancel = async () => {
+    await billingService.cancel();
+    setConfirmCancel(false);
+    toast({ title: "Your plan is cancelled" });
+    await refresh();
+  };
+
+  const resume = async () => {
+    setResuming(true);
     setActionError(null);
     try {
-      await billingService.cancel();
-      setShowCancelDialog(false);
+      await billingService.resume();
+      toast({ title: "Your plan goes on" });
       await refresh();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Could not cancel subscription";
-      setActionError(message);
+      setActionError(getApiErrorMessage(err, "That didn’t work. Please try again."));
     } finally {
-      setActionLoading(false);
+      setResuming(false);
     }
   };
 
-  const handleResume = async () => {
-    setActionLoading(true);
+  const changeCard = async (paymentMethodId: string) => {
     try {
-      await billingService.resume();
-      await refresh();
-    } finally {
-      setActionLoading(false);
+      await billingService.updatePaymentMethod(paymentMethodId);
+    } catch (err: unknown) {
+      // The card can be saved although the open payment failed.
+      void refresh();
+      throw err;
     }
+    setChangingCard(false);
+    toast({ title: "Your card is changed" });
+    await refresh();
   };
 
-  const handlePlanSelect = async (plan: BillingPlan) => {
-    if (sub?.plan?.id === plan.id) return;
-
-    const useStripeChangePlan =
-      managedByStripe &&
-      sub &&
-      sub.status !== "CANCELED" &&
-      !sub.cancelAtPeriodEnd;
-
-    if (useStripeChangePlan) {
-      setActionLoading(true);
-      setActionError(null);
-      try {
-        await billingService.changePlan(plan.id, interval);
-        setShowUpgrade(false);
-        await refresh();
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Could not change plan";
-        setActionError(message);
-      } finally {
-        setActionLoading(false);
-      }
-      return;
-    }
-
-    setModalPlan(plan);
-    setModalOpen(true);
-    setShowUpgrade(false);
-  };
-
-  if (loading) {
-    return (
-      <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING)}>
-        <div className="py-20 text-center text-muted-foreground">Loading billing…</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING)}>
-        <div className="py-20 text-center text-destructive dark:text-red-400">{error}</div>
-      </div>
-    );
-  }
+  const status = summary && planStatus(summary);
+  const card = summary?.paymentMethod;
 
   return (
-    <div className={cn(APP_PAGE_SHELL, APP_PAGE_PADDING, "space-y-6")}>
+    <PageShell width="narrow">
+      <PageHeader
+        icon={CreditCard}
+        title="My subscription"
+        description="Your plan, your card and your payments."
+      />
 
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Billing</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your subscription, payment method, and invoices.
-          </p>
-        </div>
-        <Link
-          href="/pricing"
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3.5 text-sm font-medium text-[color:var(--app-text)] transition-colors hover:bg-[color:var(--app-elevated)]"
-        >
-          <Sparkles className="h-4 w-4" />
-          View all plans
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-      {/* Current plan */}
-      <section className={cn(HERO_SECTION, "xl:col-span-2")}>
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
-              <Crown className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-medium text-[color:var(--app-muted)]">Current plan</h2>
-              <p className="mt-0.5 text-2xl font-semibold tracking-tight">{sub?.plan?.name ?? "Free"}</p>
-              {sub && statusBadge(sub.status)}
-            </div>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            {(summary?.promotion?.finalAmount != null || summary?.amount != null) && (
-              <p className="text-lg font-semibold text-foreground">
-                {formatCurrency(
-                  Number(summary.promotion?.finalAmount ?? summary.amount),
-                  sub?.plan?.currency
-                )}
-                <span className="text-sm font-normal text-muted-foreground">
-                  /{sub?.billingInterval === "YEARLY" ? "year" : "month"}
-                </span>
-              </p>
-            )}
-            {summary?.nextBillingDate && (
-              <p>Next billing: {new Date(summary.nextBillingDate).toLocaleDateString()}</p>
-            )}
-          </div>
-        </div>
-
-        {sub?.status === "TRIALING" && summary?.trialDaysRemaining != null && (
-          <div className="mt-4 rounded-lg border border-primary/20 bg-primary/10 p-4 dark:border-primary/30 dark:bg-primary/15">
-            <p className="font-medium text-primary dark:text-primary-200">
-              Trial: {summary.trialDaysRemaining} day{summary.trialDaysRemaining === 1 ? "" : "s"} remaining
-            </p>
-            {sub.trialEnd && (
-              <p className="text-sm text-primary/80 dark:text-primary-300/90">
-                Ends {new Date(sub.trialEnd).toLocaleDateString()}
-              </p>
-            )}
-          </div>
-        )}
-
-        {summary?.promotion && (
-          <div className={cn("mt-4", FIGURE_BOX, "p-4")}>
-            <p className="text-sm font-semibold">Active promotion</p>
-            <p className="mt-1 font-mono text-sm text-primary/90 dark:text-primary-300">{summary.promotion.code}</p>
-            {summary.promotion.name && (
-              <p className="text-sm text-muted-foreground">{summary.promotion.name}</p>
-            )}
-            {summary.promotion.discountAmount != null && summary.promotion.discountAmount > 0 && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                You save {formatCurrency(summary.promotion.discountAmount, sub?.plan?.currency)} per cycle
-              </p>
-            )}
-            {summary.promotion.validUntil && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Expires {new Date(summary.promotion.validUntil).toLocaleDateString()}
-              </p>
-            )}
-          </div>
-        )}
-
-        {(summary?.promotion?.originalAmount != null || summary?.amount != null) && (
-          <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-            {summary.promotion?.originalAmount != null && (
-              <div className={FIGURE_BOX}>
-                <p className="text-xs text-[color:var(--app-muted)]">Original price</p>
-                <p className="mt-1 font-semibold">
-                  {formatCurrency(summary.promotion.originalAmount, sub?.plan?.currency)}
-                </p>
-              </div>
-            )}
-            {summary.promotion?.finalAmount != null && (
-              <div className={FIGURE_BOX}>
-                <p className="text-xs text-[color:var(--app-muted)]">You pay</p>
-                <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-400">
-                  {formatCurrency(summary.promotion.finalAmount, sub?.plan?.currency)}
-                </p>
-              </div>
-            )}
-            {summary.nextBillingDate && (
-              <div className={FIGURE_BOX}>
-                <p className="text-xs text-[color:var(--app-muted)]">Next bill</p>
-                <p className="mt-1 font-semibold">
-                  {new Date(summary.nextBillingDate).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="relative mt-4 flex flex-wrap gap-2">
-          <Button
-            onClick={() => {
-              setActionError(null);
-              if (sub?.billingInterval) setInterval(sub.billingInterval);
-              setShowUpgrade(true);
-            }}
-          >
-            {sub ? "Change plan" : "Upgrade"}
-          </Button>
-          {sub && !sub.cancelAtPeriodEnd && (
-            <Button
-              variant="outline"
-              onClick={() => setShowCancelDialog(true)}
-              disabled={actionLoading}
-            >
-              Cancel subscription
+      {error && (
+        <EmptyState
+          className="mb-8"
+          icon={AlertTriangle}
+          title="Couldn’t load your subscription"
+          description={error}
+          action={
+            <Button onClick={() => void refresh()} disabled={loading}>
+              Try again
             </Button>
-          )}
-          {sub?.cancelAtPeriodEnd && (
-            <Button variant="outline" onClick={handleResume} disabled={actionLoading}>
-              Resume subscription
-            </Button>
-          )}
-        </div>
-        {actionError && (
-          <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive dark:text-red-400">
-            {actionError}
-          </p>
-        )}
-      </section>
+          }
+        />
+      )}
 
-      {/* Payment method */}
-      <section className={SECTION_CARD}>
-        <SectionTitle icon={Wallet} title="Payment method" />
-        {pm ? (
-          <p className={cn("mb-4 inline-flex items-center gap-2", FIGURE_BOX, "px-3 py-2")}>
-            <CreditCard className="h-4 w-4 text-primary" />
-            {(pm.cardBrand ?? "Card").toUpperCase()} •••• {pm.cardLast4}
-            {pm.cardExpMonth && pm.cardExpYear && (
-              <span className="text-muted-foreground">
-                {" "}
-                (exp {pm.cardExpMonth}/{pm.cardExpYear})
-              </span>
-            )}
-          </p>
-        ) : (
-          <p className="mb-4 text-muted-foreground">No payment method on file.</p>
-        )}
-        <Elements stripe={stripePromise}>
-          <PaymentMethodForm onSuccess={refresh} />
-        </Elements>
-      </section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-
-      {/* Invoices */}
-      <section className={SECTION_CARD}>
-        <SectionTitle icon={FileText} title="Invoices" />
-        {summary?.invoices?.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground dark:border-white/10">
-                  <th className="pb-2">Invoice</th>
-                  <th className="pb-2">Date</th>
-                  <th className="pb-2">Amount</th>
-                  <th className="pb-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.invoices.map((inv: { id: string; invoiceNumber: string; createdAt: string; amount: number; currency: string; status: string }) => (
-                  <tr key={inv.id} className="border-b border-border last:border-0 dark:border-white/10">
-                    <td className="py-2 text-foreground">{inv.invoiceNumber}</td>
-                    <td className="py-2 text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString()}</td>
-                    <td className="py-2 text-foreground">{formatCurrency(Number(inv.amount), inv.currency)}</td>
-                    <td className="py-2 text-muted-foreground">{inv.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-muted-foreground">No invoices yet.</p>
-        )}
-      </section>
-
-      {/* Payment history */}
-      <section className={SECTION_CARD}>
-        <SectionTitle icon={Receipt} title="Payment history" />
-        {summary?.payments?.length ? (
-          <div className="space-y-2">
-            {summary.payments.map((p: { id: string; description?: string; amount: number; currency: string; status: string }) => (
-              <div
-                key={p.id}
-                className="flex justify-between border-b border-border py-2 text-sm last:border-0 dark:border-white/10"
-              >
-                <span className="text-muted-foreground">{p.description ?? "Payment"}</span>
-                <span className="font-medium text-foreground">
-                  {formatCurrency(Number(p.amount), p.currency)} — {p.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground">No payments yet.</p>
-        )}
-      </section>
-      </div>
-
-      {/* Upgrade modal */}
-      {showUpgrade && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div
-            className={cn(
-              "max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl",
-              APP_GLASS_CARD,
-              "border-primary/25 bg-background dark:border-primary/35 dark:bg-gray-900/95"
-            )}
-          >
-            <div className="mb-5 flex items-center justify-between border-b border-border/80 pb-4 dark:border-white/10">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">Upgrade</p>
-                <h3 className="text-lg font-bold text-foreground">Choose a Plan</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowUpgrade(false)}
-                className="rounded-lg p-2 text-muted-foreground transition hover:bg-primary/10 hover:text-foreground"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="mb-5 inline-flex rounded-xl border border-border bg-card/80 p-1 dark:border-white/10 dark:bg-white/5">
-              <Button
-                type="button"
-                size="sm"
-                variant={interval === "MONTHLY" ? "default" : "ghost"}
-                onClick={() => setInterval("MONTHLY")}
-                className="rounded-lg"
-              >
-                Monthly
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={interval === "YEARLY" ? "default" : "ghost"}
-                onClick={() => setInterval("YEARLY")}
-                className="rounded-lg"
-              >
-                Yearly
-              </Button>
-            </div>
-            <div className="space-y-3">
-              {plans
-                .filter((p) => p.isPublic && p.name !== "Free")
-                .map((plan) => {
-                  const isCurrent = sub?.plan?.id === plan.id;
-                  const isPopular = plan.isPopular;
-                  return (
-                    <button
-                      key={plan.id}
-                      type="button"
-                      onClick={() => handlePlanSelect(plan)}
-                      disabled={actionLoading || isCurrent}
-                      className={cn(
-                        "w-full rounded-xl border p-4 text-left transition",
-                        isPopular
-                          ? "border-primary/45 bg-gradient-to-r from-primary/10 to-transparent shadow-sm ring-1 ring-primary/20 dark:from-primary/15"
-                          : "border-border hover:border-primary/35 dark:border-white/10",
-                        isCurrent && "border-primary bg-primary/10 dark:bg-primary/15"
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-foreground">{plan.name}</span>
-                            {isPopular && (
-                              <Badge className="border-0 bg-primary text-primary-foreground text-[10px]">
-                                Popular
-                              </Badge>
-                            )}
-                            {isCurrent && (
-                              <Badge variant="outline" className="text-[10px]">
-                                Current
-                              </Badge>
-                            )}
-                          </div>
-                          {plan.trialEnabled && (
-                            <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                              {plan.trialDurationDays}-day free trial
-                            </p>
-                          )}
-                        </div>
-                        <span className="font-bold text-foreground">
-                          {formatCurrency(
-                            interval === "YEARLY" ? Number(plan.yearlyPrice) : Number(plan.monthlyPrice),
-                            plan.currency
-                          )}
-                          <span className="text-xs font-normal text-muted-foreground">
-                            /{interval === "YEARLY" ? "yr" : "mo"}
-                          </span>
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
+      {!summary && !error && (
+        <div role="status" className={cn("flex items-center gap-2 py-16 text-sm", MUTED)}>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading your subscription…
         </div>
       )}
 
-      <SubscriptionModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        plan={modalPlan}
-        interval={interval}
-        onIntervalChange={setInterval}
-        onSuccess={refresh}
-      />
+      {summary && !error && (
+        <>
+          <Section title="Your plan">
+            {sub && status ? (
+              <Panel>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <p className="text-xl font-semibold tracking-tight">{sub.plan.name}</p>
+                  <Badge variant={status.variant}>{status.label}</Badge>
+                </div>
+                <p className={cn("mt-1.5 text-sm", MUTED)}>{describe(summary)}</p>
+                {summary.promotion && (
+                  <p className={cn("mt-1 text-sm", MUTED)}>
+                    Promotion code: <span className="font-medium">{summary.promotion.code}</span>
+                  </p>
+                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {paid && sub.cancelAtPeriodEnd ? (
+                    <Button onClick={() => void resume()} disabled={resuming}>
+                      {resuming && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                      Continue my plan
+                    </Button>
+                  ) : pastDue ? (
+                    !changingCard && (
+                      <Button onClick={() => setChangingCard(true)}>Change card</Button>
+                    )
+                  ) : (
+                    <Button asChild variant={paid ? "outline" : "default"}>
+                      <Link href="/pricing">{paid ? "Change plan" : "See paid plans"}</Link>
+                    </Button>
+                  )}
+                  {paid && !sub.cancelAtPeriodEnd && (
+                    <Button variant="outline" onClick={() => setConfirmCancel(true)}>
+                      Cancel plan
+                    </Button>
+                  )}
+                </div>
+                {actionError && (
+                  <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+                    {actionError}
+                  </p>
+                )}
+              </Panel>
+            ) : (
+              <EmptyState
+                icon={CreditCard}
+                title="You don’t have a plan yet"
+                description="Choose a plan to practise with the question bank. Your results stay saved either way."
+                action={
+                  <Button asChild>
+                    <Link href="/pricing">See plans</Link>
+                  </Button>
+                }
+              />
+            )}
+          </Section>
 
-      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent className="border-border bg-background dark:border-white/10 dark:bg-gray-900">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel subscription?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Your plan will stay active until the end of the current billing period on{" "}
-              {summary?.nextBillingDate
-                ? new Date(summary.nextBillingDate).toLocaleDateString()
-                : "the next billing date"}
-              . You can resume anytime before then.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={actionLoading}>Keep subscription</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleCancel();
-              }}
-              disabled={actionLoading}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {actionLoading ? "Canceling..." : "Cancel at period end"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+          {paid && (
+            <Section title="Your card">
+              <Panel>
+                {changingCard ? (
+                  <CardForm
+                    submitLabel="Use this card"
+                    note="Your next payments are taken from this card."
+                    onCancel={() => setChangingCard(false)}
+                    onCard={changeCard}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm">
+                      {card?.cardLast4 ? (
+                        <>
+                          <span className="font-medium capitalize">{card.cardBrand ?? "Card"}</span>{" "}
+                          ending in {card.cardLast4}
+                          {card.cardExpMonth && card.cardExpYear && (
+                            <span className={MUTED}>
+                              , valid until {String(card.cardExpMonth).padStart(2, "0")}/
+                              {card.cardExpYear}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className={MUTED}>No card saved</span>
+                      )}
+                    </p>
+                    <Button variant="outline" size="sm" onClick={() => setChangingCard(true)}>
+                      {card ? "Change card" : "Add a card"}
+                    </Button>
+                  </div>
+                )}
+              </Panel>
+            </Section>
+          )}
+
+          <Section title="Payments">
+            {summary.invoices.length ? (
+              <Panel padded={false}>
+                <ul className="divide-y divide-[color:var(--app-border)]">
+                  {summary.invoices.map((invoice) => (
+                    <InvoiceRow key={invoice.id} invoice={invoice} />
+                  ))}
+                </ul>
+              </Panel>
+            ) : (
+              <Panel>
+                <p className={cn("text-sm", MUTED)}>No payments yet.</p>
+              </Panel>
+            )}
+          </Section>
+        </>
+      )}
+
+      {confirmCancel && (
+        <ConfirmDialog
+          heading="Cancel your plan?"
+          description={`Nothing more is charged. You keep access until ${
+            end ?? (sub?.currentPeriodEnd ? formatDay(sub.currentPeriodEnd) : "the end of this period")
+          }, and you can change your mind until then.`}
+          confirmLabel="Cancel plan"
+          cancelLabel="Keep my plan"
+          onConfirm={cancel}
+          onClose={() => setConfirmCancel(false)}
+        />
+      )}
+    </PageShell>
   );
 }

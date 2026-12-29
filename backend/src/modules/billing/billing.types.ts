@@ -7,8 +7,6 @@ export interface PlanFeature {
   limit?: number;
 }
 
-export const RETRY_SCHEDULE_HOURS = [24, 72, 120, 168] as const;
-
 export const ACTIVE_ACCESS_STATUSES: BillingSubscriptionStatus[] = [
   BillingSubscriptionStatus.TRIALING,
   BillingSubscriptionStatus.ACTIVE,

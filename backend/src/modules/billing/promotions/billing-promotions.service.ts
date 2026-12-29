@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { BillingInterval, BillingPromotionType } from "@prisma/client";
+import { BillingCoupon, BillingInterval, BillingPromotionType } from "@prisma/client";
 import { PrismaService } from "../../../common/prisma/prisma.service";
 import {
   ACTIVE_ACCESS_STATUSES,
@@ -13,6 +13,7 @@ import {
   parseJsonStringArray,
   PromotionQuoteResult,
 } from "./promotion-pricing.util";
+import { discountDuration, freeAccessEnd, wasActivated } from "../subscription-access.util";
 import { CreatePromotionDto } from "./dto/create-promotion.dto";
 import { UpdatePromotionDto } from "./dto/update-promotion.dto";
 import { QueryPromotionDto } from "./dto/query-promotion.dto";
@@ -22,6 +23,17 @@ export class PromotionValidationError extends BadRequestException {
     super({ message, code: "PROMOTION_INVALID" });
   }
 }
+
+export type CheckoutQuote = PromotionQuoteResult & {
+  /** Why the promotion code can't be used. */
+  error?: string;
+  trialDays: number;
+  dueToday: number;
+  /** How long the discount counts. */
+  discount: ReturnType<typeof discountDuration> | null;
+  /** When access that costs nothing stops; null when it goes on. */
+  accessEndsAt: Date | null;
+};
 
 @Injectable()
 export class BillingPromotionsService {
@@ -171,80 +183,79 @@ export class BillingPromotionsService {
     });
   }
 
-  async validateForCheckout(
-    code: string,
-    planId: string,
-    interval: BillingInterval,
-    userId?: string
-  ) {
-    const promotion = await this.findByCode(code);
-    if (!promotion) {
-      throw new PromotionValidationError("This promotion code is not valid.");
-    }
-
-    await this.assertPromotionEligible(promotion, planId, interval, userId);
-    return promotion;
-  }
-
+  /** What a checkout would cost, and what happens afterwards. */
   async quote(
     planId: string,
     interval: BillingInterval,
     promotionCode?: string,
     userId?: string
-  ): Promise<PromotionQuoteResult> {
+  ): Promise<CheckoutQuote> {
     const plan = await this.prisma.billingPlan.findFirst({
       where: { id: planId, deletedAt: null, isActive: true },
     });
     if (!plan) throw new NotFoundException("Plan not found");
 
-    if (!promotionCode?.trim()) {
-      return buildPromotionQuote(plan, interval, null);
+    let promotion: BillingCoupon | null = null;
+    let error: string | undefined;
+    if (promotionCode?.trim()) {
+      try {
+        const found = await this.findByCode(promotionCode);
+        if (!found) throw new PromotionValidationError("This promotion code is not valid.");
+        const isFree = !buildPromotionQuote(plan, interval, found).requiresPayment;
+        await this.assertPromotionEligible(found, planId, interval, userId, isFree);
+        promotion = found;
+      } catch (err) {
+        if (!(err instanceof PromotionValidationError)) throw err;
+        error = err.message;
+      }
     }
 
-    try {
-      const promotion = await this.validateForCheckout(
-        promotionCode,
-        planId,
-        interval,
-        userId
-      );
-      return buildPromotionQuote(plan, interval, promotion);
-    } catch (err) {
-      if (err instanceof PromotionValidationError) {
-        return {
-          ...buildPromotionQuote(plan, interval, null),
-          error: err.message,
-        } as PromotionQuoteResult & { error?: string };
-      }
-      throw err;
+    const quote = buildPromotionQuote(plan, interval, promotion);
+    const trialDays =
+      quote.requiresPayment && plan.trialEnabled && !(userId && (await this.hadPaidPlan(userId)))
+        ? plan.trialDurationDays
+        : 0;
+    return {
+      ...quote,
+      ...(error ? { error } : {}),
+      trialDays,
+      dueToday: trialDays ? 0 : quote.finalAmount,
+      discount: promotion && quote.discountAmount > 0 ? discountDuration(promotion, interval) : null,
+      accessEndsAt: quote.requiresPayment ? null : freeAccessEnd(promotion, interval),
+    };
+  }
+
+  /** Whether the person ever had a paid plan or its trial. There is one trial per person. */
+  async hadPaidPlan(userId: string): Promise<boolean> {
+    const subs = await this.prisma.billingSubscription.findMany({
+      where: { userId, providerSubscriptionId: { not: null } },
+      select: { providerSubscriptionId: true, metadataJson: true },
+    });
+    return subs.some(wasActivated);
+  }
+
+  /** Why a promotion doesn't fit a plan and cycle, or null when it does. */
+  findMismatch(promotion: BillingCoupon, planId: string, interval: BillingInterval): string | null {
+    const planIds = parseJsonStringArray(promotion.applicablePlanIds);
+    if (
+      (promotion.planId && promotion.planId !== planId) ||
+      (planIds.length > 0 && !planIds.includes(planId))
+    ) {
+      return "This promotion does not apply to the selected plan.";
     }
+    const intervals = parseJsonStringArray(promotion.applicableIntervals);
+    if (intervals.length > 0 && !intervals.includes(interval)) {
+      return "This promotion does not apply to the selected billing cycle.";
+    }
+    return null;
   }
 
   private async assertPromotionEligible(
-    promotion: {
-      id: string;
-      code: string;
-      name: string | null;
-      type: BillingPromotionType;
-      description: string | null;
-      percentOff: unknown;
-      amountOff: unknown;
-      maxDiscountAmount: unknown;
-      isActive: boolean;
-      validFrom: Date;
-      validUntil: Date | null;
-      maxRedemptions: number | null;
-      redemptionCount: number;
-      maxRedemptionsPerUser: number | null;
-      planId: string | null;
-      applicablePlanIds: unknown;
-      applicableIntervals: unknown;
-      firstTimeOnly: boolean;
-      existingCustomersOnly: boolean;
-    },
+    promotion: BillingCoupon,
     planId: string,
     interval: BillingInterval,
-    userId?: string
+    userId: string | undefined,
+    isFree: boolean
   ) {
     const now = new Date();
 
@@ -264,19 +275,8 @@ export class BillingPromotionsService {
       throw new PromotionValidationError("This promotion has reached its usage limit.");
     }
 
-    if (promotion.planId && promotion.planId !== planId) {
-      throw new PromotionValidationError("This promotion does not apply to the selected plan.");
-    }
-
-    const planIds = parseJsonStringArray(promotion.applicablePlanIds);
-    if (planIds.length > 0 && !planIds.includes(planId)) {
-      throw new PromotionValidationError("This promotion does not apply to the selected plan.");
-    }
-
-    const intervals = parseJsonStringArray(promotion.applicableIntervals);
-    if (intervals.length > 0 && !intervals.includes(interval)) {
-      throw new PromotionValidationError("This promotion does not apply to the selected billing cycle.");
-    }
+    const mismatch = this.findMismatch(promotion, planId, interval);
+    if (mismatch) throw new PromotionValidationError(mismatch);
 
     if (userId) {
       const userRedemptions = await this.prisma.billingCouponRedemption.count({
@@ -291,7 +291,9 @@ export class BillingPromotionsService {
         where: { userId },
       });
 
-      if (promotion.firstTimeOnly && hadSubscription > 0) {
+      // Free access before doesn't make someone a former customer, but it can't be had twice.
+      const isNew = isFree ? hadSubscription === 0 : !(await this.hadPaidPlan(userId));
+      if (promotion.firstTimeOnly && !isNew) {
         throw new PromotionValidationError("This promotion is only available for new subscribers.");
       }
 
@@ -300,7 +302,11 @@ export class BillingPromotionsService {
       }
 
       const activeSub = await this.prisma.billingSubscription.findFirst({
-        where: { userId, status: { in: ACTIVE_ACCESS_STATUSES } },
+        where: {
+          userId,
+          status: { in: ACTIVE_ACCESS_STATUSES },
+          providerSubscriptionId: { not: null },
+        },
       });
       if (activeSub) {
         throw new PromotionValidationError("You already have an active subscription.");
@@ -322,6 +328,8 @@ export class BillingPromotionsService {
       finalAmount: number;
       currency: string;
       billingInterval: BillingInterval;
+      /** The discount was already given, so a limit reached meanwhile can't undo it. */
+      alreadyPaid?: boolean;
     }
   ) {
     const promotion = await tx.billingCoupon.findUnique({
@@ -330,17 +338,18 @@ export class BillingPromotionsService {
     if (!promotion) {
       throw new PromotionValidationError("Promotion not found.");
     }
-    if (
-      promotion.maxRedemptions != null &&
-      promotion.redemptionCount >= promotion.maxRedemptions
-    ) {
-      throw new PromotionValidationError("This promotion has reached its usage limit.");
-    }
-
-    await tx.billingCoupon.update({
-      where: { id: params.promotionId },
+    const { count } = await tx.billingCoupon.updateMany({
+      where: {
+        id: params.promotionId,
+        ...(promotion.maxRedemptions != null && !params.alreadyPaid
+          ? { redemptionCount: { lt: promotion.maxRedemptions } }
+          : {}),
+      },
       data: { redemptionCount: { increment: 1 } },
     });
+    if (!count) {
+      throw new PromotionValidationError("This promotion has reached its usage limit.");
+    }
 
     await tx.billingCouponRedemption.create({
       data: {

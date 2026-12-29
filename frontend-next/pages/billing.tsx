@@ -34,8 +34,8 @@ export default function Billing() {
   return (
     <>
       <Head>
-        <title>Billing - UScorly</title>
-        <meta name="description" content="Manage your subscription, payment method, and invoices" />
+        <title>My subscription - UScorly</title>
+        <meta name="description" content="Your plan, your card and your payments" />
       </Head>
       <MenuSystem contentRegistry={appContentRegistry} applicationTitle="UScorly" customContent={customContent} />
     </>
