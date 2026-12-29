@@ -4,9 +4,10 @@ import type { AppNotification } from "./types";
 export class LaunchNotificationsService extends BaseApiService {
   private endpoint = "/notifications";
 
-  async listMine(opts: { unreadOnly?: boolean; take?: number } = {}): Promise<AppNotification[]> {
+  async listMine(opts: { unreadOnly?: boolean; skip?: number; take?: number } = {}): Promise<AppNotification[]> {
     return this.get(`${this.endpoint}/me`, {
       unreadOnly: opts.unreadOnly ? "true" : undefined,
+      skip: opts.skip,
       take: opts.take,
     });
   }

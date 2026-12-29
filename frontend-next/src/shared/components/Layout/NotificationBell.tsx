@@ -10,6 +10,7 @@ import {
 } from "@/app/services/launch";
 import { getNotificationRoute } from "@/lib/notifications/notification-routes";
 import { getSocket } from "@/app/services/realtime/socket";
+import { plainPreview } from "@/app/components/Launch/discussion-text";
 
 const POLL_MS = 30_000;
 
@@ -35,6 +36,7 @@ export default function NotificationBell({
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState<number>(0);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -49,11 +51,13 @@ export default function NotificationBell({
 
   const fetchList = async () => {
     setLoading(true);
+    setFailed(false);
     try {
       const list = await launchNotificationsService.listMine({ take: 20 });
       setItems(Array.isArray(list) ? list : []);
     } catch {
       setItems([]);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -93,7 +97,7 @@ export default function NotificationBell({
     const socket = getSocket();
     if (!socket?.connected) startPolling();
     socket?.on("notification", onIncoming);
-    // Read elsewhere, e.g. by opening the study group they are about
+    // Read or removed elsewhere, e.g. on the notifications page
     socket?.on("notification:read", fetchCount);
     socket?.on("connect", onConnect);
     socket?.on("disconnect", startPolling);
@@ -144,6 +148,7 @@ export default function NotificationBell({
     try {
       await launchNotificationsService.remove(id);
       setItems((prev) => prev.filter((n) => n.id !== id));
+      fetchCount();
     } catch {
       // ignore
     }
@@ -210,6 +215,13 @@ export default function NotificationBell({
               <div className="p-6 text-sm text-muted-foreground text-center">
                 Loading…
               </div>
+            ) : failed ? (
+              <div className="p-8 text-center text-sm text-muted-foreground" role="alert">
+                Couldn&apos;t load your notifications.
+                <button onClick={fetchList} className="mt-2 block w-full font-medium text-teal-700 hover:underline dark:text-teal-300">
+                  Try again
+                </button>
+              </div>
             ) : items.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">
                 <Bell className="mx-auto mb-2 text-slate-300 dark:text-slate-700" size={26} />
@@ -241,10 +253,10 @@ export default function NotificationBell({
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">
-                        {n.message}
+                        {plainPreview(n.message)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                       {!n.isRead && (
                         <button
                           onClick={(e) => {
@@ -252,7 +264,8 @@ export default function NotificationBell({
                             onMarkRead(n.id);
                           }}
                           className="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
-                          title="Mark read"
+                          title="Mark as read"
+                          aria-label={`Mark as read: ${n.title}`}
                         >
                           <Check size={14} />
                         </button>
@@ -264,6 +277,7 @@ export default function NotificationBell({
                         }}
                         className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                         title="Delete"
+                        aria-label={`Delete: ${n.title}`}
                       >
                         <X size={14} />
                       </button>

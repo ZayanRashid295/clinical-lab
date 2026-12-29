@@ -1,291 +1,299 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
-  Card,
-  CardContent,
-} from "@/shared/ui/card";
-import { Button } from "@/shared/ui/button";
-import {
+  Bell,
   BellOff,
   Check,
   CheckCheck,
-  Trash2,
+  ClipboardList,
+  ClipboardCheck,
+  CreditCard,
+  Flag,
+  GraduationCap,
+  LifeBuoy,
   Loader2,
   MessageSquare,
-  Users,
-  LifeBuoy,
-  Flag,
-  Sparkles,
-  Target,
-  Trophy,
-  CreditCard,
+  RefreshCw,
   ShieldAlert,
-  GraduationCap,
-  ClipboardList,
+  Target,
+  Trash2,
+  Trophy,
+  Users,
 } from "lucide-react";
-import {
-  launchNotificationsService,
-  type AppNotification,
-} from "@/app/services/launch";
+import { Button } from "@/shared/ui/button";
+import { EmptyState, MUTED, PageHeader, PageShell, SURFACE } from "@/shared/ui/page";
 import { useToast } from "@/shared/ui/use-toast";
-import { toastApiError } from "@/app/services/base/api-http-error";
+import { cn } from "@/shared/utils/cn";
+import { launchNotificationsService, type AppNotification } from "@/app/services/launch";
+import { getApiErrorMessage, toastApiError } from "@/app/services/base/api-http-error";
 import { useRealtimeEvent } from "@/app/services/realtime/use-realtime-room";
-import { MarkdownContent } from "@/shared/components/MarkdownContent/MarkdownContent";
 import { getNotificationRoute } from "@/lib/notifications/notification-routes";
+import { plainPreview, timeAgo } from "./discussion-text";
 
-function timeAgo(iso: string): string {
-  const d = new Date(iso);
-  const sec = Math.max(1, Math.round((Date.now() - d.getTime()) / 1000));
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.round(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h}h ago`;
-  const day = Math.round(h / 24);
-  return `${day}d ago`;
-}
+const PAGE_SIZE = 30;
+/** The most the server sends at once. */
+const MAX_TAKE = 100;
+
+/** Icon and name for each kind of notification, by the start of its type. */
+const KINDS: Array<[prefix: string, icon: React.ComponentType<{ className?: string }>, label: string]> = [
+  ["DISCUSSION", MessageSquare, "Discussions"],
+  ["STUDY_GROUP", Users, "Study groups"],
+  ["FEEDBACK", LifeBuoy, "Support"],
+  ["QUESTION_REPORT", Flag, "Question reports"],
+  ["ACHIEVEMENT", Trophy, "Achievements"],
+  ["STREAK", Trophy, "Study streak"],
+  ["GOAL", Target, "Goals"],
+  ["BILLING", CreditCard, "Billing"],
+  ["PAYMENT", CreditCard, "Billing"],
+  ["FACULTY", GraduationCap, "Messages"],
+  ["ASSIGNMENT", ClipboardList, "Assignments"],
+  ["MOCK_EXAM", ClipboardCheck, "Mock exams"],
+  ["SECURITY", ShieldAlert, "Security"],
+];
 
 export default function NotificationsPage() {
-  const router = useRouter();
   const { toast } = useToast();
-  const [items, setItems] = useState<AppNotification[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"all" | "unread">("all");
-  const [acting, setActing] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [items, setItems] = useState<AppNotification[] | null>(null);
+  const [unread, setUnread] = useState<number | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [marking, setMarking] = useState(false);
+  /** Only the newest request may fill the list. */
+  const latest = useRef(0);
+  const shown = useRef(items);
+  shown.current = items;
 
-  const load = async (unreadOnly = false) => {
-    setLoading(true);
-    try {
-      const list = await launchNotificationsService.listMine({
-        unreadOnly,
-        take: 100,
-      });
-      setItems(Array.isArray(list) ? list : []);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchPage = useCallback(
+    async (skip: number, size = PAGE_SIZE) => {
+      // One more than shown tells whether there is a next page.
+      const rows = await launchNotificationsService.listMine({ unreadOnly, skip, take: size + 1 });
+      return { rows: rows.slice(0, size), more: rows.length > size };
+    },
+    [unreadOnly]
+  );
+
+  /** `quiet` keeps the current list on the page while it is refreshed. */
+  const load = useCallback(
+    async (quiet = false) => {
+      const request = ++latest.current;
+      setLoadingMore(false);
+      if (!quiet) {
+        setItems(null);
+        setError(null);
+      }
+      // The number is an extra; the list works without it.
+      launchNotificationsService
+        .unreadCount()
+        .then((r) => request === latest.current && setUnread(r.count))
+        .catch(() => undefined);
+      try {
+        const size = quiet ? Math.min(Math.max(shown.current?.length ?? 0, PAGE_SIZE), MAX_TAKE - 1) : PAGE_SIZE;
+        const { rows, more } = await fetchPage(0, size);
+        if (request !== latest.current) return;
+        setItems(rows);
+        setHasMore(more);
+        setError(null);
+      } catch (e: unknown) {
+        if (request === latest.current && !(quiet && shown.current)) {
+          setError(getApiErrorMessage(e, "Couldn’t load your notifications."));
+        }
+      }
+    },
+    [fetchPage]
+  );
 
   useEffect(() => {
-    load(filter === "unread");
-  }, [filter]);
+    void load();
+    return () => {
+      latest.current++;
+    };
+  }, [load]);
 
-  // Live updates from socket.io (notifications are emitted to user room)
-  useRealtimeEvent<AppNotification>("notification", (n) => {
-    if (!n?.id) return;
-    // If we're filtering unread-only and this arrives as read, ignore.
-    if (filter === "unread" && n.isRead) return;
-    setItems((prev) => {
-      if (prev.some((x) => x.id === n.id)) return prev;
-      return [n, ...prev].slice(0, 200);
-    });
-  });
+  // Something arrived, or was read or removed here, in the bell or on another device.
+  useRealtimeEvent("notification", () => void load(true));
+  useRealtimeEvent("notification:read", () => void load(true));
 
-  const onMarkAll = async () => {
-    setActing(true);
+  const loadMore = async () => {
+    const request = latest.current;
+    setLoadingMore(true);
+    try {
+      const { rows, more } = await fetchPage(items?.length ?? 0);
+      if (request !== latest.current) return;
+      setItems((prev) => {
+        const known = new Set(prev?.map((n) => n.id));
+        return [...(prev ?? []), ...rows.filter((n) => !known.has(n.id))];
+      });
+      setHasMore(more);
+    } catch (e: unknown) {
+      if (request === latest.current) toastApiError(toast, e, "Couldn’t load more notifications");
+    } finally {
+      if (request === latest.current) setLoadingMore(false);
+    }
+  };
+
+  const markRead = async (n: AppNotification) => {
+    if (n.isRead) return;
+    try {
+      await launchNotificationsService.markAsRead(n.id);
+      setItems((prev) =>
+        prev && (unreadOnly ? prev.filter((x) => x.id !== n.id) : prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)))
+      );
+      void load(true);
+    } catch (e: unknown) {
+      toastApiError(toast, e, "Couldn’t mark it as read");
+    }
+  };
+
+  const markAllRead = async () => {
+    setMarking(true);
     try {
       await launchNotificationsService.markAllRead();
-      setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    } catch (e) {
-      toastApiError(toast, e, "Couldn’t mark all read");
+      await load(true);
+    } catch (e: unknown) {
+      toastApiError(toast, e, "Couldn’t mark all as read");
     } finally {
-      setActing(false);
+      setMarking(false);
     }
   };
 
-  const onMark = async (id: string) => {
+  const remove = async (n: AppNotification) => {
     try {
-      await launchNotificationsService.markAsRead(id);
-      setItems((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
-    } catch (e) {
-      toastApiError(toast, e, "Couldn’t update notification");
+      await launchNotificationsService.remove(n.id);
+      setItems((prev) => prev && prev.filter((x) => x.id !== n.id));
+      void load(true);
+    } catch (e: unknown) {
+      toastApiError(toast, e, "Couldn’t delete the notification");
     }
   };
-
-  const onDelete = async (id: string) => {
-    try {
-      await launchNotificationsService.remove(id);
-      setItems((prev) => prev.filter((n) => n.id !== id));
-    } catch (e) {
-      toastApiError(toast, e, "Couldn’t remove notification");
-    }
-  };
-
-  const onClick = (n: AppNotification) => {
-    if (!n.isRead) onMark(n.id).catch(() => undefined);
-    const target = getNotificationRoute(n);
-    if (target) router.push(target);
-  };
-
-  const unread = items.filter((n) => !n.isRead).length;
 
   return (
-    <div className="min-h-full w-full bg-[color:var(--app-bg)] px-4 pb-12 pt-6 text-[color:var(--app-text)] sm:px-6 lg:px-8 lg:pt-8">
-     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
-          <p className="mt-1 text-sm text-[color:var(--app-muted)]">
-            {unread > 0 ? `${unread} unread` : "You're all caught up"} · assignments, messages,
-            achievements and study reminders.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-1" role="tablist">
-            {(["all", "unread"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="tab"
-                aria-selected={filter === f}
-                onClick={() => setFilter(f)}
-                className={
-                  "rounded-md px-3 py-1 text-sm font-medium transition-colors " +
-                  (filter === f
-                    ? "bg-[color:var(--app-elevated)] text-[color:var(--app-text)] ring-1 ring-[color:var(--app-border)] dark:bg-white/10"
-                    : "text-[color:var(--app-muted)] hover:text-[color:var(--app-text)]")
-                }
-              >
-                {f === "all" ? "All" : `Unread${unread > 0 ? ` (${unread})` : ""}`}
-              </button>
-            ))}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onMarkAll}
-            disabled={acting || unread === 0}
-          >
-            <CheckCheck className="h-4 w-4 mr-1" /> Mark all read
+    <PageShell>
+      <PageHeader
+        title="Notifications"
+        icon={Bell}
+        description="Answers, messages, assignments, achievements and study reminders."
+        actions={
+          <Button variant="outline" onClick={markAllRead} disabled={marking || !unread} className="gap-2">
+            {marking ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />} Mark all as read
           </Button>
-        </div>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Show">
+        {[false, true].map((only) => (
+          <Button
+            key={String(only)}
+            size="sm"
+            variant={unreadOnly === only ? "default" : "outline"}
+            aria-pressed={unreadOnly === only}
+            onClick={() => setUnreadOnly(only)}
+            className="gap-1.5"
+          >
+            {only ? "Unread" : "All"}
+            {only && unread !== null && <span className="text-xs opacity-75">{unread}</span>}
+          </Button>
+        ))}
       </div>
 
-      <div>
-        <Card className="w-full gap-0 overflow-hidden py-0">
-          <CardContent className="p-0">
-          {loading ? (
-            <div className="flex items-center justify-center p-12 text-muted-foreground">
-              <Loader2 className="animate-spin mr-2" /> Loading…
-            </div>
-          ) : items.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <BellOff className="mx-auto mb-3 text-gray-300" size={36} />
-              <p className="font-medium">You&apos;re all caught up.</p>
-              <p className="text-xs">New notifications will appear here.</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[color:var(--app-border)]">
-              {items.map((n) => (
-                <div
-                  key={n.id}
-                  onClick={() => onClick(n)}
-                  className="group relative cursor-pointer px-5 py-3.5 transition-colors hover:bg-[color:var(--app-elevated)] dark:hover:bg-white/5"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5">
-                      <div
-                        className={
-                          "flex h-9 w-9 items-center justify-center rounded-lg " +
-                          (n.isRead
-                            ? "bg-[color:var(--app-elevated)] text-[color:var(--app-muted)] dark:bg-white/5"
-                            : "bg-[rgba(var(--color-primary-500-rgb),0.12)] text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]")
-                        }
-                      >
-                        {(() => {
-                          const t = n.type;
-                          const cls = "h-4 w-4";
-                          if (t.startsWith("DISCUSSION")) return <MessageSquare className={cls} />;
-                          if (t.startsWith("STUDY_GROUP")) return <Users className={cls} />;
-                          if (t.startsWith("FEEDBACK")) return <LifeBuoy className={cls} />;
-                          if (t.startsWith("QUESTION_REPORT")) return <Flag className={cls} />;
-                          if (t.startsWith("ACHIEVEMENT") || t.startsWith("STREAK"))
-                            return <Trophy className={cls} />;
-                          if (t.startsWith("GOAL")) return <Target className={cls} />;
-                          if (t.startsWith("SUBSCRIPTION")) return <CreditCard className={cls} />;
-                          if (t === "FACULTY_MESSAGE") return <GraduationCap className={cls} />;
-                          if (t === "ASSIGNMENT_PUBLISHED" || t === "ASSIGNMENT_DUE")
-                            return <ClipboardList className={cls} />;
-                          if (t.includes("SECURITY")) return <ShieldAlert className={cls} />;
-                          return <Sparkles className={cls} />;
-                        })()}
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <p
-                          className={
-                            "flex min-w-0 items-center gap-2 text-sm " +
-                            (n.isRead ? "font-medium" : "font-semibold")
-                          }
-                        >
-                          {!n.isRead && (
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--color-primary-500)]"
-                              aria-label="Unread"
-                            />
-                          )}
-                          {n.title}
-                        </p>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs text-[color:var(--app-muted)]">
-                            {typeLabel(n.type)} ·
-                          </span>
-                          <span className="text-xs text-[color:var(--app-muted)]">
-                            {timeAgo(n.createdAt)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-sm text-muted-foreground mt-0.5">
-                        <MarkdownContent variant="muted">{n.message}</MarkdownContent>
-                      </div>
-                    </div>
-                    <div className="absolute right-3 top-3 hidden items-center gap-1 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] group-hover:flex">
-                      {!n.isRead && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onMark(n.id);
-                          }}
-                        >
-                          <Check className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(n.id);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-red-500" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+      {error ? (
+        <EmptyState
+          icon={RefreshCw}
+          title="Your notifications couldn’t be loaded"
+          description={error}
+          action={<Button onClick={() => void load()}>Try again</Button>}
+        />
+      ) : !items ? (
+        <div className={cn("flex items-center justify-center p-12 text-sm", MUTED)} role="status">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading…
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={BellOff}
+          title={unreadOnly ? "You’re all caught up" : "No notifications yet"}
+          description={unreadOnly ? "You have read all your notifications." : "New notifications appear here."}
+        />
+      ) : (
+        <>
+          <ul className={cn(SURFACE, "divide-y divide-[color:var(--app-border)] overflow-hidden")}>
+            {items.map((n) => (
+              <NotificationRow key={n.id} notification={n} onRead={() => markRead(n)} onRemove={() => remove(n)} />
+            ))}
+          </ul>
+          {hasMore && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="outline" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Show more
+              </Button>
             </div>
           )}
-          </CardContent>
-        </Card>
-
-      </div>
-     </div>
-    </div>
+        </>
+      )}
+    </PageShell>
   );
 }
 
-/** "STREAK_RISK" -> "Streak risk" */
-function typeLabel(type: string): string {
-  const t = type.replace(/_/g, " ").toLowerCase();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+function NotificationRow({
+  notification: n,
+  onRead,
+  onRemove,
+}: {
+  notification: AppNotification;
+  onRead: () => void;
+  onRemove: () => void;
+}) {
+  const [, Icon, label] = KINDS.find(([prefix]) => n.type.startsWith(prefix)) ?? ["", Bell, "General"];
+  const target = getNotificationRoute(n);
+  return (
+    <li
+      className={cn(
+        "relative flex items-start gap-3 p-4 transition-colors focus-within:bg-[color:var(--app-elevated)]",
+        target && "hover:bg-[color:var(--app-elevated)]"
+      )}
+    >
+      <span
+        className={cn(
+          "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
+          n.isRead
+            ? "bg-[color:var(--app-elevated)] text-[color:var(--app-muted)]"
+            : "bg-[rgba(var(--color-primary-500-rgb),0.12)] text-primary-700 dark:text-primary-300"
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className={cn("break-words text-sm leading-snug", n.isRead ? "font-medium" : "font-semibold")}>
+          {!n.isRead && (
+            <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary-500 align-middle" role="img" aria-label="Unread" />
+          )}
+          {target ? (
+            // The link covers the whole row.
+            <Link href={target} onClick={onRead} className="outline-none after:absolute after:inset-0">
+              {n.title}
+            </Link>
+          ) : (
+            n.title
+          )}
+        </h2>
+        <p className={cn("mt-0.5 break-words text-sm", MUTED)}>{plainPreview(n.message)}</p>
+        <p className={cn("mt-1 text-xs", MUTED)}>
+          {label} · {timeAgo(n.createdAt)}
+        </p>
+      </div>
+      <div className="relative z-10 flex shrink-0 items-center">
+        {!n.isRead && (
+          <Button variant="ghost" size="icon" onClick={onRead} aria-label={`Mark as read: ${n.title}`} title="Mark as read">
+            <Check className="h-4 w-4" />
+          </Button>
+        )}
+        <Button variant="ghost" size="icon" onClick={onRemove} aria-label={`Delete: ${n.title}`} title="Delete">
+          <Trash2 className={cn("h-4 w-4", MUTED)} />
+        </Button>
+      </div>
+    </li>
+  );
 }

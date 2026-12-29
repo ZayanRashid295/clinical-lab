@@ -75,7 +75,7 @@ export class NotificationsScheduler {
       });
       if (already) continue;
 
-      await this.notifications.emit({
+      await this.notifications.replace({
         userId: s.userId,
         type: "STREAK_RISK",
         title: `Don't break your ${s.currentStreak}-day streak!`,

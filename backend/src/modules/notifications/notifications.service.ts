@@ -1,4 +1,4 @@
-import { Injectable , NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { NotificationType, Prisma } from "@prisma/client";
 import { Observable, Subject } from "rxjs";
 import { PrismaService } from "../../common/prisma/prisma.service";
@@ -10,6 +10,16 @@ interface CreateNotificationInput {
   message: string;
   type?: NotificationType;
   data?: Record<string, any>;
+}
+
+const MAX_TITLE = 100;
+const MAX_MESSAGE = 191; // what the database column holds
+
+/** Cuts a text that is too long, so that the notification still arrives. */
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  // Don't leave half of an emoji at the end.
+  return `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
 }
 
 export interface NotificationStreamEvent {
@@ -69,18 +79,12 @@ export class NotificationsService {
     if (!createNotificationDto.message) {
       throw new Error("Message is required");
     }
-    if (createNotificationDto.title.length > 100) {
-      throw new Error("Title must be 100 characters or less");
-    }
-    if (createNotificationDto.message.length > 500) {
-      throw new Error("Message must be 500 characters or less");
-    }
 
     const created = await this.prisma.notification.create({
       data: {
         userId: createNotificationDto.userId,
-        title: createNotificationDto.title,
-        message: createNotificationDto.message,
+        title: shorten(createNotificationDto.title, MAX_TITLE),
+        message: shorten(createNotificationDto.message, MAX_MESSAGE),
         type: createNotificationDto.type ?? "GENERAL",
         data: (createNotificationDto.data as Prisma.InputJsonValue) ?? undefined,
       },
@@ -108,6 +112,18 @@ export class NotificationsService {
     } catch (e) {
       console.error("Failed to emit notification:", (e as Error)?.message);
     }
+  }
+
+  /** For reminders: a new one takes the place of the user's older ones of the same type. */
+  async replace(input: CreateNotificationInput & { type: NotificationType }): Promise<void> {
+    await this.prisma.notification.deleteMany({ where: { userId: input.userId, type: input.type } });
+    await this.emit(input);
+    this.tellChanged(input.userId);
+  }
+
+  /** Lets the bell and the page of a user catch up after something was read or removed. */
+  private tellChanged(userId: string, count = 1) {
+    if (count > 0) this.realtime.emitToUser(userId, "notification:read", { count });
   }
 
   /**
@@ -172,16 +188,16 @@ export class NotificationsService {
 
   async findByUser(
     userId: string,
-    opts: { take?: number; unreadOnly?: boolean } = {}
+    opts: { skip?: number; take?: number; unreadOnly?: boolean } = {}
   ) {
-    const take = opts.take && opts.take > 0 ? Math.min(opts.take, 100) : 50;
     return this.prisma.notification.findMany({
       where: {
         userId,
         ...(opts.unreadOnly ? { isRead: false } : {}),
       },
-      orderBy: { createdAt: "desc" },
-      take,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: opts.skip,
+      take: opts.take ?? 50,
     });
   }
 
@@ -203,10 +219,12 @@ export class NotificationsService {
 
   async markAsRead(id: string, ownerUserId?: string) {
     await this.assertOwned(id, ownerUserId);
-    return this.prisma.notification.update({
+    const read = await this.prisma.notification.update({
       where: { id },
       data: { isRead: true, readAt: new Date() },
     });
+    this.tellChanged(read.userId);
+    return read;
   }
 
   async markAllAsRead(userId: string) {
@@ -214,6 +232,7 @@ export class NotificationsService {
       where: { userId, isRead: false },
       data: { isRead: true, readAt: new Date() },
     });
+    this.tellChanged(userId, result.count);
     return { count: result.count };
   }
 
@@ -232,13 +251,14 @@ export class NotificationsService {
       where: { userId, isRead: false, data: { path: "$.groupId", equals: groupId } },
       data: { isRead: true, readAt: new Date() },
     });
-    if (count > 0) this.realtime.emitToUser(userId, "notification:read", { count });
+    this.tellChanged(userId, count);
     return { count };
   }
 
   async remove(id: string, ownerUserId?: string) {
     await this.assertOwned(id, ownerUserId);
-    await this.prisma.notification.delete({ where: { id } });
+    const removed = await this.prisma.notification.delete({ where: { id } });
+    this.tellChanged(removed.userId);
     return { message: "Notification deleted" };
   }
 }

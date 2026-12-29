@@ -5,6 +5,8 @@ const STUDY_ROUTE = "/test-creation/study-create";
 
 /** Resolve in-app navigation target for a notification click. */
 export function getNotificationRoute(n: AppNotification): string | null {
+  // Trials, payments and renewals carry no page of their own.
+  if (n.type.startsWith("BILLING_")) return "/billing";
   const route = findRoute(n);
   return route === "/study" ? STUDY_ROUTE : route;
 }
@@ -54,10 +56,6 @@ function findRoute(n: AppNotification): string | null {
     case "STREAK_MILESTONE":
     case "STREAK_RISK":
       return "/achievements";
-    case "SUBSCRIPTION_EXPIRING":
-    case "SUBSCRIPTION_EXPIRED":
-    case "SUBSCRIPTION_RENEWED":
-      return "/subscriptions";
     case "WELCOME":
       return typeof data.route === "string" ? data.route : "/study";
     default:

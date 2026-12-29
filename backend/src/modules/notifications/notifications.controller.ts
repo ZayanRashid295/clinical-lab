@@ -23,6 +23,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Observable, fromEvent, interval, map, merge, takeUntil } from "rxjs";
 import type { MessageEvent } from "@nestjs/common";
 import { NotificationsService } from "./notifications.service";
+import { QueryNotificationsDto } from "./dto/notification.dto";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
@@ -104,15 +105,11 @@ export class NotificationsAuthedController {
 
   @Get("me")
   @ApiOperation({ summary: "Get current user's notifications" })
-  async myNotifications(
-    @Request() req,
-    @Query("unreadOnly") unreadOnly?: string,
-    @Query("take") take?: string
-  ) {
-    const userId = req.user?.userId;
-    return this.notificationsService.findByUser(userId, {
-      unreadOnly: unreadOnly === "true",
-      take: take ? Number(take) : undefined,
+  async myNotifications(@Request() req, @Query() query: QueryNotificationsDto) {
+    return this.notificationsService.findByUser(req.user?.userId, {
+      unreadOnly: query.unreadOnly === "true",
+      skip: query.skip,
+      take: query.take,
     });
   }
 
