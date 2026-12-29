@@ -41,8 +41,6 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
   const { config } = useUIConfigContext();
   const { isRTL } = useLanguage();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showLayoutSwitchNotification, setShowLayoutSwitchNotification] =
-    useState(false);
   const [headerLeadingContent, setHeaderLeadingContent] =
     useState<HeaderLeadingContent | null>(null);
   const setLeadingContent = useCallback(
@@ -81,17 +79,6 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
   const isHorizontalLayout =
     config.menuLayout === "horizontal" && !shouldUseVerticalLayout;
 
-  // Show notification when layout switches automatically
-  useEffect(() => {
-    if (config.menuLayout === "horizontal" && shouldUseVerticalLayout) {
-      setShowLayoutSwitchNotification(true);
-      const timer = setTimeout(() => {
-        setShowLayoutSwitchNotification(false);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [shouldUseVerticalLayout, config.menuLayout]);
-
   // Close mobile menu when switching layouts or when responsive layout changes
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -105,22 +92,6 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
     return (
       <LayoutHeaderLeadingContext.Provider value={headerLeadingContextValue}>
       <div className="medprep-app-shell medprep-app-ui flex flex-col h-screen bg-[color:var(--app-bg)] text-[color:var(--app-text)]">
-        {/* Layout Switch Notification */}
-        {showLayoutSwitchNotification && (
-          <div className="fixed top-4 right-4 z-50 bg-primary-600 text-white px-4 py-2 rounded-lg shadow-lg transition-all duration-300 ease-in-out">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm font-medium">
-                Layout switched to vertical for better mobile experience
-              </span>
-              <button
-                onClick={() => setShowLayoutSwitchNotification(false)}
-                className="text-white hover:text-gray-200 ml-2"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Top navbar: menu, notifications and user menu in one bar */}
         <HorizontalMenu
@@ -161,22 +132,6 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
         isRTL ? "flex-row-reverse" : ""
       }`}
     >
-      {/* Layout Switch Notification */}
-      {showLayoutSwitchNotification && (
-        <div className="fixed top-4 right-4 z-50 bg-primary-600 text-white px-4 py-2 rounded-lg shadow-lg transition-all duration-300 ease-in-out">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium">
-              Layout switched to vertical for better mobile experience
-            </span>
-            <button
-              onClick={() => setShowLayoutSwitchNotification(false)}
-              className="text-white hover:text-gray-200 ml-2"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Desktop Sidebar - Show on desktop or when forced to vertical mode */}
       <div className={`${isMobile ? "hidden" : "block"}`}>

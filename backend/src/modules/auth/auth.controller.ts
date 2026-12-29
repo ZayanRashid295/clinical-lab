@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   Get,
+  HttpCode,
   Request,
 } from "@nestjs/common";
 import {
@@ -18,6 +19,7 @@ import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PatchUiPreferencesDto } from "./dto/patch-ui-preferences.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UsersService } from "../users/users.service";
 import { UpdateOwnProfileDto } from "../users/dto/update-own-profile.dto";
 import { ActivityLogService } from "../activity-log/activity-log.service";
@@ -145,6 +147,32 @@ export class AuthController {
       ...ctx,
     });
     return updated;
+  }
+
+  @Post("change-password")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Change own password; ends all other sign-ins" })
+  @ApiResponse({ status: 200, description: "Password changed, new token returned" })
+  @ApiResponse({ status: 400, description: "Wrong current password or weak new one" })
+  @ApiResponse({ status: 429, description: "Too many attempts" })
+  async changePassword(@Request() req, @Body() dto: ChangePasswordDto) {
+    const userId = req.user.userId;
+    LoginRateLimitGuard.countAttempt("change-password", userId);
+    const result = await this.authService.changePassword(userId, dto);
+    LoginRateLimitGuard.clearEmail("change-password", userId);
+    this.activityLogService.logAsync({
+      userId,
+      affectedUserId: userId,
+      component: ACTIVITY_COMPONENTS.AUTH,
+      eventName: ACTIVITY_EVENTS.PASSWORD_CHANGED,
+      contextType: "user",
+      contextId: userId,
+      contextLabel: req.user.email,
+      ...extractRequestContext(req),
+    });
+    return result;
   }
 
   @Post("logout")

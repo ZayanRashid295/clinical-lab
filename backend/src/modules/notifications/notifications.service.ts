@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { NotificationType, Prisma } from "@prisma/client";
 import { Observable, Subject } from "rxjs";
+import { tokenMatchesPassword } from "../../common/utils/password-stamp.util";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { RealtimeBus } from "../realtime/realtime.bus";
 
@@ -33,6 +34,15 @@ export class NotificationsService {
     private prisma: PrismaService,
     private realtime: RealtimeBus
   ) {}
+
+  /** The live stream checks its own token: the account is active and the password unchanged. */
+  async mayListen(userId: string, payload: { pv?: unknown }): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true, password: true },
+    });
+    return !!user?.isActive && tokenMatchesPassword(payload, user.password);
+  }
 
   /**
    * Per-user RxJS subject used by the SSE endpoint to push live

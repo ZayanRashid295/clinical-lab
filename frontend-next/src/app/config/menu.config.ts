@@ -439,13 +439,6 @@ export const MENU_CONFIG = {
           path: "/admin/activity-logs",
           roles: ["SUPERADMIN", "ADMIN"],
         },
-        {
-          id: "system-settings",
-          label: "menu.systemSettings",
-          icon: "⚙️",
-          path: "/admin/settings",
-          roles: ["SUPERADMIN", "ADMIN"],
-        },
       ],
     },
     {

@@ -9,37 +9,28 @@ interface ResponsiveLayoutState {
   shouldUseVerticalLayout: boolean;
 }
 
+function measure(preferredLayout: "horizontal" | "vertical"): ResponsiveLayoutState {
+  const width = typeof window !== "undefined" ? window.innerWidth : breakpoints.lg;
+  const isMobile = width < breakpoints.md; // < 768px
+  const isTablet = width >= breakpoints.md && width < breakpoints.lg; // 768px - 1024px
+  return {
+    isMobile,
+    isTablet,
+    isDesktop: width >= breakpoints.lg,
+    screenWidth: width,
+    // The top menu needs a wide screen; below that the menu opens from the side.
+    shouldUseVerticalLayout: isMobile || (preferredLayout === "horizontal" && isTablet),
+  };
+}
+
 export const useResponsiveLayout = (
   preferredLayout: "horizontal" | "vertical" = "horizontal"
 ) => {
-  const [state, setState] = useState<ResponsiveLayoutState>({
-    isMobile: false,
-    isTablet: false,
-    isDesktop: true,
-    screenWidth: typeof window !== "undefined" ? window.innerWidth : 1024,
-    shouldUseVerticalLayout: false,
-  });
+  // Measured right away: starting with a guess would draw every page twice on phones.
+  const [state, setState] = useState<ResponsiveLayoutState>(() => measure(preferredLayout));
 
   useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth;
-      const isMobile = width < breakpoints.md; // < 768px
-      const isTablet = width >= breakpoints.md && width < breakpoints.lg; // 768px - 1024px
-      const isDesktop = width >= breakpoints.lg; // >= 1024px
-
-      // Auto-switch to vertical layout at first breakpoint (768px) when width is reduced
-      // This ensures vertical mode takes over at the first breakpoint
-      const shouldUseVerticalLayout =
-        isMobile || (preferredLayout === "horizontal" && isTablet);
-
-      setState({
-        isMobile,
-        isTablet,
-        isDesktop,
-        screenWidth: width,
-        shouldUseVerticalLayout,
-      });
-    };
+    const handleResize = () => setState(measure(preferredLayout));
 
     // Set initial state
     handleResize();

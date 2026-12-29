@@ -238,6 +238,8 @@ export function buildActivityNarrative(log: ActivityLog): string {
       return `${actor} created an account`;
     case "profile_updated":
       return `${actor} updated their profile`;
+    case "password_changed":
+      return `${actor} changed their password`;
     case "quiz_created":
       return ctx ? `${actor} created a test ${ctx}` : `${actor} created a new test`;
     case "quiz_started":

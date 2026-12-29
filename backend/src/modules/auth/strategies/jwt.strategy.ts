@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { tokenMatchesPassword } from '../../../common/utils/password-stamp.util';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -29,13 +30,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         id: true,
         email: true,
         isActive: true,
+        password: true,
         // Roles come from the database on every request, not from the token, so a role
         // removed from a user takes effect immediately instead of when the token expires.
         roles: { select: { role: { select: { name: true } } } },
       },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || !tokenMatchesPassword(payload, user.password)) {
       throw new UnauthorizedException('User session is invalid. Please sign in again.');
     }
 

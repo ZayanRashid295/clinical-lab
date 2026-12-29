@@ -1,29 +1,54 @@
-import { useEffect, useRef } from "react";
-import type { UIConfig } from "../../app/config/ui.config";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { UIConfigService, type UIConfig } from "../../app/config/ui.config";
 import { authService } from "../services/auth.service";
-import { configToServerPatchBody } from "../utils/ui-preferences-sync";
 
-const PERSIST_DEBOUNCE_MS = 800;
+const PERSIST_DEBOUNCE_MS = 500;
 
-/** Debounced sync of UI preferences to the server when signed in. */
-export function usePersistUiPreferences(config: UIConfig): void {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+export type SettingsSaveStatus = "idle" | "saving" | "saved" | "error";
+
+/**
+ * Saves changed settings to the account shortly after a change. Only what the user changed
+ * is sent. A change that couldn't be saved stays marked, so the next page load tries again.
+ */
+export function usePersistUiPreferences(config: UIConfig): {
+  saveStatus: SettingsSaveStatus;
+  retrySave: () => void;
+} {
+  const [saveStatus, setSaveStatus] = useState<SettingsSaveStatus>("idle");
+  const busy = useRef(false);
+
+  const save = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      // Again while there is something left: a change may arrive during the request.
+      while (
+        authService.isAuthenticated() &&
+        UIConfigService.getInstance().getConfig().unsaved?.length
+      ) {
+        setSaveStatus("saving");
+        await authService.saveUiPreferences();
+        setSaveStatus("saved");
+      }
+    } catch {
+      setSaveStatus("error");
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
+  // "Saved" is only news for a moment.
+  useEffect(() => {
+    if (saveStatus !== "saved") return;
+    const timer = setTimeout(() => setSaveStatus("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [saveStatus]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !authService.isAuthenticated()) {
-      return;
-    }
+    if (!config.unsaved?.length || !authService.isAuthenticated()) return;
+    const timer = setTimeout(() => void save(), PERSIST_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [config.unsaved, save]);
 
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      void authService
-        .patchUiPreferences(configToServerPatchBody(config) as Record<string, unknown>)
-        .catch(() => undefined);
-    }, PERSIST_DEBOUNCE_MS);
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [config]);
+  return { saveStatus, retrySave: () => void save() };
 }

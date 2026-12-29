@@ -15,6 +15,8 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { InstitutionService } from "../institution/institution.service";
 import { StudentActivityType } from "@prisma/client";
 import { PatchUiPreferencesDto } from "./dto/patch-ui-preferences.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
+import { passwordStamp } from "../../common/utils/password-stamp.util";
 
 @Injectable()
 export class AuthService {
@@ -88,8 +90,17 @@ export class AuthService {
 
     await this.linkInstitutionForUser(user.id, email);
 
+    return this.openSession(user);
+  }
+
+  /** A new sign-in token plus the user it belongs to. */
+  private async openSession(user: { id: string; email: string }) {
     // Get user with access information
     const userWithAccess = await this.getUserWithAccess(user.id);
+    const { password } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { password: true },
+    });
 
     // Extract roles and permissions for JWT payload
     const roles = userWithAccess?.roles || [];
@@ -100,6 +111,7 @@ export class AuthService {
       sub: user.id,
       roles: roles,
       permissions: permissions,
+      pv: passwordStamp(password),
     };
 
     return {
@@ -187,6 +199,30 @@ export class AuthService {
 
     const { password, ...result } = user;
     return result;
+  }
+
+  /**
+   * Changes the password of the signed-in user. Every other sign-in ends; this device
+   * gets a new token. A wrong current password is a 400, because a 401 signs the app out.
+   */
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, password: true },
+    });
+    if (!user || !(await bcrypt.compare(dto.currentPassword, user.password))) {
+      throw new BadRequestException("Your current password isn’t right");
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException("Choose a password that differs from the current one");
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: await bcrypt.hash(dto.newPassword, 10) },
+    });
+    const { access_token } = await this.openSession(user);
+    return { access_token };
   }
 
   private isValidEmail(email: string): boolean {

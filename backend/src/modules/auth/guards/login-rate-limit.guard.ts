@@ -29,6 +29,21 @@ export class LoginRateLimitGuard implements CanActivate {
     LoginRateLimitGuard.hits.delete(`${route}|email|${email.trim().toLowerCase()}`);
   }
 
+  /** Count one attempt for a signed-in user, e.g. guessing the current password. */
+  static countAttempt(route: string, userId: string) {
+    const key = `${route}|email|${userId.trim().toLowerCase()}`;
+    if (LoginRateLimitGuard.hit(key, Date.now()) > MAX_PER_EMAIL) {
+      LoginRateLimitGuard.refuse();
+    }
+  }
+
+  private static refuse(): never {
+    throw new HttpException(
+      "Too many attempts. Please wait 15 minutes and try again.",
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
   private static sweep(now: number) {
     if (LoginRateLimitGuard.hits.size < 10_000) return;
     for (const [key, entry] of LoginRateLimitGuard.hits) {
@@ -53,10 +68,7 @@ export class LoginRateLimitGuard implements CanActivate {
     const emailCount = email ? LoginRateLimitGuard.hit(`${route}|email|${email}`, now) : 0;
 
     if (ipCount > MAX_PER_IP || emailCount > MAX_PER_EMAIL) {
-      throw new HttpException(
-        "Too many attempts. Please wait 15 minutes and try again.",
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      LoginRateLimitGuard.refuse();
     }
     return true;
   }

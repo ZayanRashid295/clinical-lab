@@ -7,11 +7,11 @@ import {
 } from "../../app/config/ui.config";
 import { ThemeService } from "../../app/config/theme.service";
 import { authService } from "../services/auth.service";
+import { applyServerPrefs } from "../utils/ui-preferences-sync";
 import {
-  applyServerPrefsToUiConfig,
-  configToServerPatchBody,
-} from "../utils/ui-preferences-sync";
-import { usePersistUiPreferences } from "../hooks/usePersistUiPreferences";
+  usePersistUiPreferences,
+  type SettingsSaveStatus,
+} from "../hooks/usePersistUiPreferences";
 
 interface UIConfigContextType {
   config: UIConfig;
@@ -24,6 +24,9 @@ interface UIConfigContextType {
   setFontSize: (fontSize: "small" | "medium" | "large") => void;
   setTypographyPreset: (preset: TypographyPreset) => void;
   resetConfig: () => void;
+  /** Whether the last change reached the account. */
+  saveStatus: SettingsSaveStatus;
+  retrySave: () => void;
 }
 
 export const UIConfigContext = createContext<UIConfigContextType | undefined>(
@@ -59,18 +62,16 @@ export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
       if (typeof window === "undefined" || !authService.isAuthenticated()) {
         return;
       }
+      const userId = authService.getCurrentUser()?.id;
+      if (!userId) return;
+      const service = UIConfigService.getInstance();
+      service.setAccount(userId);
+      const asked = service.getConfig();
       try {
         const prefs = await authService.getUiPreferences();
-        if (!cancelled && prefs && Object.keys(prefs).length > 0) {
-          const mergeResult = applyServerPrefsToUiConfig(
-            prefs as Parameters<typeof applyServerPrefsToUiConfig>[0]
-          );
-          if (mergeResult.pushLocalTheme) {
-            const cfg = UIConfigService.getInstance().getConfig();
-            void authService
-              .patchUiPreferences(configToServerPatchBody(cfg) as Record<string, unknown>)
-              .catch(() => undefined);
-          }
+        // Signed out or changed account in the meantime: this answer is for someone else.
+        if (!cancelled && service.getConfig().accountId === userId) {
+          applyServerPrefs(prefs, asked);
         }
       } catch {
         /* offline or older backend */
@@ -81,7 +82,7 @@ export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
     };
   }, []);
 
-  usePersistUiPreferences(config);
+  const { saveStatus, retrySave } = usePersistUiPreferences(config);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
@@ -145,6 +146,8 @@ export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
     setFontSize,
     setTypographyPreset,
     resetConfig,
+    saveStatus,
+    retrySave,
   };
 
   return (

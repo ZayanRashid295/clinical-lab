@@ -29,9 +29,23 @@ export interface UIConfig {
   typographyPreset: TypographyPreset;
   enableAnimations: boolean;
   enableNotifications: boolean;
-  /** Set when the user toggles theme locally — prevents server from overwriting on login. */
-  themeUpdatedAt?: number;
+  /** The account these settings belong to; unset for a visitor who isn't signed in. */
+  accountId?: string;
+  /** Settings changed on this device that haven't been saved to the account yet. */
+  unsaved?: SyncedSetting[];
 }
+
+/** Settings that are saved to the account. */
+export const SYNCED_SETTINGS = [
+  "theme",
+  "colorScheme",
+  "menuLayout",
+  "menuStyle",
+  "fontSize",
+  "typographyPreset",
+] as const;
+
+export type SyncedSetting = (typeof SYNCED_SETTINGS)[number];
 
 export const DEFAULT_UI_CONFIG: UIConfig = {
   menuLayout: "vertical",
@@ -53,9 +67,7 @@ export const COLOR_SCHEMES_EXCLUDED_IN_DARK: ReadonlySet<UIColorScheme> = new Se
 ]);
 
 function normalizeStoredConfig(raw: Record<string, unknown>): Partial<UIConfig> {
-  const { borderRadius: _ignored, ...rest } = raw as Record<string, unknown> & {
-    borderRadius?: unknown;
-  };
+  const { borderRadius: _ignored, themeUpdatedAt: _old, ...rest } = raw;
   return rest as Partial<UIConfig>;
 }
 
@@ -108,8 +120,46 @@ export class UIConfigService {
     return { ...this.config };
   }
 
+  /** A change made by the user. */
   public updateConfig(updates: Partial<UIConfig>): void {
-    this.config = { ...this.config, ...updates };
+    const changed = SYNCED_SETTINGS.filter(
+      (key) => updates[key] !== undefined && updates[key] !== this.config[key]
+    );
+    this.set({ ...this.config, ...updates });
+    if (changed.length > 0 && this.config.accountId) this.markUnsaved(changed);
+  }
+
+  /** Values that came from the account. */
+  public applySaved(updates: Partial<UIConfig>): void {
+    this.set({ ...this.config, ...updates });
+  }
+
+  public markUnsaved(settings: SyncedSetting[]): void {
+    this.set({
+      ...this.config,
+      unsaved: Array.from(new Set([...(this.config.unsaved ?? []), ...settings])),
+    });
+  }
+
+  /** `sent` reached the server. What was changed again in the meantime stays unsaved. */
+  public markSaved(sent: UIConfig): void {
+    this.set({
+      ...this.config,
+      unsaved: (this.config.unsaved ?? []).filter(
+        (key) => !sent.unsaved?.includes(key) || this.config[key] !== sent[key]
+      ),
+    });
+  }
+
+  /** Someone signed in: another person's settings on this device don't carry over. */
+  public setAccount(accountId: string): void {
+    if (this.config.accountId === accountId) return;
+    const base = this.config.accountId ? DEFAULT_UI_CONFIG : this.config;
+    this.set({ ...base, accountId, unsaved: [] });
+  }
+
+  private set(config: UIConfig): void {
+    this.config = config;
     this.saveConfig();
     this.notifyListeners();
   }
@@ -132,7 +182,7 @@ export class UIConfigService {
   }
 
   public setTheme(theme: "light" | "dark"): void {
-    const updates: Partial<UIConfig> = { theme, themeUpdatedAt: Date.now() };
+    const updates: Partial<UIConfig> = { theme };
     if (
       theme === "dark" &&
       COLOR_SCHEMES_EXCLUDED_IN_DARK.has(this.config.colorScheme)
@@ -167,9 +217,7 @@ export class UIConfigService {
   }
 
   public resetConfig(): void {
-    this.config = { ...DEFAULT_UI_CONFIG };
-    this.saveConfig();
-    this.notifyListeners();
+    this.set({ ...DEFAULT_UI_CONFIG });
   }
 }
 

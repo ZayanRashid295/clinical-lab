@@ -1,9 +1,6 @@
 import { BaseApiService } from "../../app/services/base/base-api.service";
 import { UIConfigService } from "../../app/config/ui.config";
-import {
-  applyServerPrefsToUiConfig,
-  configToServerPatchBody,
-} from "../utils/ui-preferences-sync";
+import { applyServerPrefs, unsavedPatchBody } from "../utils/ui-preferences-sync";
 
 export class AuthService extends BaseApiService {
   async login(email: string, password: string): Promise<any> {
@@ -94,24 +91,18 @@ export class AuthService extends BaseApiService {
 
           localStorage.setItem("userData", JSON.stringify(userWithAccess));
           try {
-            const us = (profileResponse as { userSettings?: Record<string, unknown> })
-              .userSettings;
-            if (us) {
-              const mergeResult = applyServerPrefsToUiConfig({
-                uiTheme: us.uiTheme as string,
-                uiColorScheme: us.uiColorScheme as string,
-                uiMenuLayout: us.uiMenuLayout as string,
-                uiMenuStyle: us.uiMenuStyle as string,
-                uiFontSize: us.uiFontSize as string,
-                uiTypographyPreset: us.uiTypographyPreset as string,
-              });
-              if (mergeResult.pushLocalTheme) {
-                const cfg = UIConfigService.getInstance().getConfig();
-                void this.patchUiPreferences(
-                  configToServerPatchBody(cfg) as Record<string, unknown>
-                ).catch(() => undefined);
+            UIConfigService.getInstance().setAccount(profileResponse.id);
+            const us = profileResponse.userSettings;
+            applyServerPrefs(
+              us && {
+                uiTheme: us.uiTheme,
+                uiColorScheme: us.uiColorScheme,
+                uiMenuLayout: us.uiMenuLayout,
+                uiMenuStyle: us.uiMenuStyle,
+                uiFontSize: us.uiFontSize,
+                uiTypographyPreset: us.uiTypographyPreset,
               }
-            }
+            );
           } catch {
             /* ignore UI hydrate errors */
           }
@@ -220,8 +211,22 @@ export class AuthService extends BaseApiService {
     return this.get("/auth/profile/ui-preferences");
   }
 
-  async patchUiPreferences(body: Record<string, unknown>): Promise<Record<string, unknown>> {
-    return this.patch("/auth/profile/ui-preferences", body);
+  /** Saves the settings changed on this device to the account. */
+  async saveUiPreferences(): Promise<void> {
+    const service = UIConfigService.getInstance();
+    const sent = service.getConfig();
+    if (!sent.unsaved?.length) return;
+    await this.patch("/auth/profile/ui-preferences", unsavedPatchBody(sent));
+    if (service.getConfig().accountId === sent.accountId) service.markSaved(sent);
+  }
+
+  /** Changes the own password. Other devices are signed out; this one gets a new token. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const { access_token } = await this.post("/auth/change-password", {
+      currentPassword,
+      newPassword,
+    });
+    localStorage.setItem("authToken", access_token);
   }
 
   /**
@@ -259,6 +264,8 @@ export class AuthService extends BaseApiService {
   }
 
   async logout(): Promise<any> {
+    // A setting changed just before signing out still goes to the account.
+    await this.saveUiPreferences().catch(() => undefined);
     try {
       // Make logout API call first (while we still have the token)
       const result = await this.post("/auth/logout");
@@ -279,6 +286,9 @@ export class AuthService extends BaseApiService {
         error
       );
       return { success: true, message: "Logged out locally" };
+    } finally {
+      // The next person on this device starts with the standard look.
+      UIConfigService.getInstance().resetConfig();
     }
   }
 

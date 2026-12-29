@@ -21,6 +21,7 @@ export const ACTIVITY_EVENTS = {
   USER_LOGGED_OUT: "user_logged_out",
   USER_REGISTERED: "user_registered",
   PROFILE_UPDATED: "profile_updated",
+  PASSWORD_CHANGED: "password_changed",
 
   QUIZ_CREATED: "quiz_created",
   QUIZ_STARTED: "quiz_started",
@@ -78,6 +79,7 @@ export const ACTIVITY_EVENT_LABELS: Record<string, string> = {
   user_logged_out: "User logged out",
   user_registered: "User registered",
   profile_updated: "Profile updated",
+  password_changed: "Password changed",
   quiz_created: "Quiz created",
   quiz_started: "Quiz started",
   quiz_submitted: "Quiz submitted",

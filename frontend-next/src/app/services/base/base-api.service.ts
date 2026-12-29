@@ -43,8 +43,9 @@ export abstract class BaseApiService {
     };
 
     // Add auth token if available
+    let token: string | null = null;
     if (typeof window !== "undefined") {
-      const token = localStorage.getItem("authToken");
+      token = localStorage.getItem("authToken");
       if (token) {
         config.headers = {
           ...config.headers,
@@ -68,9 +69,10 @@ export abstract class BaseApiService {
           );
         }
 
-        // Handle 401 Unauthorized - clear invalid token
+        // Handle 401 Unauthorized - clear invalid token, unless a newer one has replaced it
+        // since this request went out (the password was just changed).
         if (response.status === 401) {
-          if (typeof window !== "undefined") {
+          if (typeof window !== "undefined" && localStorage.getItem("authToken") === token) {
             localStorage.removeItem("authToken");
             localStorage.removeItem("userData");
           }

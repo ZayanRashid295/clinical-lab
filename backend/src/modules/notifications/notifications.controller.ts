@@ -9,7 +9,6 @@ import {
   Query,
   Request,
   Sse,
-  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -18,11 +17,10 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { ConfigService } from "@nestjs/config";
-import { JwtService } from "@nestjs/jwt";
 import { Observable, fromEvent, interval, map, merge, takeUntil } from "rxjs";
 import type { MessageEvent } from "@nestjs/common";
 import { NotificationsService } from "./notifications.service";
+import { StreamTokenGuard } from "./stream-token.guard";
 import { QueryNotificationsDto } from "./dto/notification.dto";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
@@ -31,11 +29,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
 @ApiTags("notifications")
 @Controller("notifications")
 export class NotificationsController {
-  constructor(
-    private readonly notificationsService: NotificationsService,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService
-  ) {}
+  constructor(private readonly notificationsService: NotificationsService) {}
 
   /**
    * Server-Sent Events stream for the current user's notifications.
@@ -48,32 +42,14 @@ export class NotificationsController {
   @ApiOperation({
     summary: "Live notification stream (SSE) for the current user",
   })
-  stream(
-    @Query("token") token: string,
-    @Request() req: any
-  ): Observable<MessageEvent> {
-    if (!token) {
-      throw new UnauthorizedException("token query parameter is required");
-    }
-    let payload: any;
-    try {
-      payload = this.jwtService.verify(token, {
-        secret: this.configService.get<string>("JWT_SECRET"),
-      });
-    } catch {
-      throw new UnauthorizedException("invalid token");
-    }
-    const userId: string | undefined = payload?.sub;
-    if (!userId || payload?.typ) {
-      throw new UnauthorizedException("invalid token payload");
-    }
-
+  @UseGuards(StreamTokenGuard)
+  stream(@Request() req: any): Observable<MessageEvent> {
     // 25s keep-alive comment so proxies / load balancers don't drop the conn
     const keepAlive$ = interval(25_000).pipe(
       map(() => ({ data: { type: "ping" } }) as MessageEvent)
     );
 
-    const events$ = this.notificationsService.stream(userId).pipe(
+    const events$ = this.notificationsService.stream(req.streamUserId).pipe(
       map(
         (evt) =>
           ({

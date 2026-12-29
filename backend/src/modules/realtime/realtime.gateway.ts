@@ -13,6 +13,7 @@ import {
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { PrismaService } from "../../common/prisma/prisma.service";
+import { tokenMatchesPassword } from "../../common/utils/password-stamp.util";
 import { RealtimeBus } from "./realtime.bus";
 
 interface AuthedSocket extends Socket {
@@ -91,10 +92,10 @@ export class RealtimeGateway
         userId && !payload?.typ
           ? await this.prisma.user.findUnique({
               where: { id: userId },
-              select: { isActive: true, roles: { select: { role: { select: { name: true } } } } },
+              select: { isActive: true, password: true, roles: { select: { role: { select: { name: true } } } } },
             })
           : null;
-      if (!user || !user.isActive) {
+      if (!user || !user.isActive || !tokenMatchesPassword(payload, user.password)) {
         client.disconnect(true);
         return;
       }

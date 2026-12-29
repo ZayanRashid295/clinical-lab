@@ -390,8 +390,8 @@ export default function ProfilePage() {
             <CardContent className="flex gap-3 pt-6 text-sm text-muted-foreground">
               <UserIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" />
               <p>
-                Role assignments are managed by administrators. For password changes, use your
-                organization&apos;s reset flow or contact support if applicable.
+                Role assignments are managed by administrators. You can change your password in
+                Settings.
               </p>
             </CardContent>
           </Card>

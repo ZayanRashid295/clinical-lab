@@ -1,9 +1,10 @@
 import {
+  SYNCED_SETTINGS,
   UIConfigService,
+  type SyncedSetting,
   type UIConfig,
-  type UIColorScheme,
-  type TypographyPreset,
 } from "../../app/config/ui.config";
+import { COLOR_SCHEMES } from "../../app/config/theme.service";
 
 export type ServerUiPreferences = {
   uiTheme?: string | null;
@@ -14,92 +15,58 @@ export type ServerUiPreferences = {
   uiTypographyPreset?: string | null;
 };
 
-const COLOR_KEYS = new Set<string>([
-  "blue",
-  "green",
-  "purple",
-  "red",
-  "orange",
-  "indigo",
-  "pink",
-  "teal",
-  "cyan",
-  "emerald",
-  "violet",
-  "rose",
-  "amber",
-  "lime",
-  "slate",
-  "zinc",
-  "sky",
-  "fuchsia",
-]);
-
-export type ServerPrefsMergeResult = {
-  /** True when local theme should be pushed to the server (user chose locally). */
-  pushLocalTheme: boolean;
+const SERVER_NAME: Record<SyncedSetting, keyof ServerUiPreferences> = {
+  theme: "uiTheme",
+  colorScheme: "uiColorScheme",
+  menuLayout: "uiMenuLayout",
+  menuStyle: "uiMenuStyle",
+  fontSize: "uiFontSize",
+  typographyPreset: "uiTypographyPreset",
 };
 
-function localThemeIsExplicit(): boolean {
-  const local = UIConfigService.getInstance().getConfig();
-  return typeof local.themeUpdatedAt === "number" && local.themeUpdatedAt > 0;
-}
+const ALLOWED: Record<SyncedSetting, readonly string[]> = {
+  theme: ["light", "dark"],
+  colorScheme: Object.keys(COLOR_SCHEMES),
+  menuLayout: ["vertical", "horizontal"],
+  menuStyle: ["sidebar", "topbar"],
+  fontSize: ["small", "medium", "large"],
+  typographyPreset: ["system", "comfort", "compact"],
+};
 
-/** Merge API `user_settings` UI columns into local UIConfig. Local theme wins once the user has toggled it. */
-export function applyServerPrefsToUiConfig(
+/**
+ * Takes over what the account has saved. Kept as they are: settings changed here that
+ * haven't reached the server yet, and settings changed since `asked` (when the request
+ * went out). An account with nothing saved gets the current look as its first.
+ */
+export function applyServerPrefs(
   prefs: ServerUiPreferences | null | undefined,
-): ServerPrefsMergeResult {
-  const result: ServerPrefsMergeResult = { pushLocalTheme: false };
-  if (!prefs || typeof prefs !== "object") return result;
+  asked: UIConfig = UIConfigService.getInstance().getConfig(),
+): void {
+  const service = UIConfigService.getInstance();
+  const local = service.getConfig();
+  const unsaved = local.unsaved ?? [];
+  const saved = prefs && Object.values(prefs).some(Boolean) ? prefs : null;
 
-  const local = UIConfigService.getInstance().getConfig();
-  const updates: Partial<UIConfig> = {};
-  const explicitLocalTheme = localThemeIsExplicit();
-
-  if (prefs.uiTheme === "light" || prefs.uiTheme === "dark") {
-    if (explicitLocalTheme) {
-      if (prefs.uiTheme !== local.theme) {
-        result.pushLocalTheme = true;
-      }
-    } else {
-      updates.theme = prefs.uiTheme;
-    }
+  if (!saved) {
+    service.markUnsaved([...SYNCED_SETTINGS]);
+    return;
   }
 
-  if (prefs.uiColorScheme && COLOR_KEYS.has(prefs.uiColorScheme)) {
-    updates.colorScheme = prefs.uiColorScheme as UIColorScheme;
+  const updates: Record<string, string> = {};
+  for (const setting of SYNCED_SETTINGS) {
+    const value = saved[SERVER_NAME[setting]];
+    if (!value || !ALLOWED[setting].includes(value)) continue;
+    if (unsaved.includes(setting) || local[setting] !== asked[setting]) continue;
+    if (value !== local[setting]) updates[setting] = value;
   }
-  if (prefs.uiMenuLayout === "vertical" || prefs.uiMenuLayout === "horizontal") {
-    updates.menuLayout = prefs.uiMenuLayout;
-  }
-  if (prefs.uiMenuStyle === "sidebar" || prefs.uiMenuStyle === "topbar") {
-    updates.menuStyle = prefs.uiMenuStyle;
-  }
-  if (prefs.uiFontSize === "small" || prefs.uiFontSize === "medium" || prefs.uiFontSize === "large") {
-    updates.fontSize = prefs.uiFontSize;
-  }
-  if (
-    prefs.uiTypographyPreset === "system" ||
-    prefs.uiTypographyPreset === "comfort" ||
-    prefs.uiTypographyPreset === "compact"
-  ) {
-    updates.typographyPreset = prefs.uiTypographyPreset as TypographyPreset;
-  }
-
   if (Object.keys(updates).length > 0) {
-    UIConfigService.getInstance().updateConfig(updates);
+    service.applySaved(updates as Partial<UIConfig>);
   }
-
-  return result;
 }
 
-export function configToServerPatchBody(config: UIConfig): ServerUiPreferences {
-  return {
-    uiTheme: config.theme,
-    uiColorScheme: config.colorScheme,
-    uiMenuLayout: config.menuLayout,
-    uiMenuStyle: config.menuStyle,
-    uiFontSize: config.fontSize,
-    uiTypographyPreset: config.typographyPreset,
-  };
+/** The request body for the settings that still have to be saved. */
+export function unsavedPatchBody(config: UIConfig): ServerUiPreferences {
+  const body: ServerUiPreferences = {};
+  for (const setting of config.unsaved ?? []) body[SERVER_NAME[setting]] = config[setting];
+  return body;
 }

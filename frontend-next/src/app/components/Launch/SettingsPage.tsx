@@ -1,223 +1,246 @@
-import React from "react";
-import { useTheme } from "../../../hooks/useTheme";
-import { COLOR_SCHEMES, getColorSchemeKeysForTheme } from "../../config/theme.service";
-import { useLanguage } from "../../../shared/contexts/LanguageContext";
-import type { TypographyPreset } from "../../config/ui.config";
-import { cn } from "@/shared/utils/cn";
+"use client";
 
-function settingsOptionSelected(isDarkUi: boolean) {
-  return isDarkUi
-    ? "border-primary-500/55 bg-primary-900/55 text-primary-100 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-    : "border-primary-500 bg-primary-50 text-primary-700";
+import React, { useState } from "react";
+import {
+  Check,
+  KeyRound,
+  Loader2,
+  Moon,
+  PanelLeft,
+  PanelTop,
+  Settings,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
+import { useTheme } from "@/hooks/useTheme";
+import { COLOR_SCHEMES, getColorSchemeKeysForTheme } from "@/app/config/theme.service";
+import { useResponsiveLayout } from "@/shared/hooks/useResponsiveLayout";
+import { Button } from "@/shared/ui/button";
+import { MUTED, PageHeader, PageShell, Panel, Section } from "@/shared/ui/page";
+import { cn } from "@/shared/utils/cn";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
+
+const FONT_SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
+
+const FONT_STYLES = {
+  system: { label: "Standard", hint: "Plain, easy to scan" },
+  comfort: { label: "Comfort", hint: "Book-like letters, more space between lines" },
+  compact: { label: "Compact", hint: "Less space between lines" },
+} as const;
+
+/** One option of a group. The chosen one has a tick as well as the colour. */
+function Option({
+  selected,
+  onSelect,
+  icon: Icon,
+  label,
+  hint,
+  children,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon?: LucideIcon;
+  label: string;
+  hint?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        "flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary-500)]",
+        selected
+          ? "border-[color:var(--color-primary-500)] bg-[rgba(var(--color-primary-500-rgb),0.12)]"
+          : "border-[color:var(--app-border)] hover:bg-[color:var(--app-elevated)]"
+      )}
+    >
+      {Icon && <Icon className={cn("h-4 w-4 shrink-0", !selected && MUTED)} aria-hidden />}
+      {children}
+      <span className="min-w-0 flex-1">
+        <span className="block">{label}</span>
+        {hint && <span className={cn("block text-xs font-normal", MUTED)}>{hint}</span>}
+      </span>
+      {selected && (
+        <Check
+          className="h-4 w-4 shrink-0 text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]"
+          aria-hidden
+        />
+      )}
+    </button>
+  );
 }
 
-function settingsOptionIdle(isDarkUi: boolean) {
-  return isDarkUi
-    ? "border-gray-600 text-gray-200 hover:bg-gray-800/90"
-    : "border-gray-300 text-gray-700 hover:bg-gray-50";
+/** Stays in view wherever the page is scrolled to. */
+function SaveNote() {
+  const { saveStatus, retrySave } = useTheme();
+  return (
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
+    >
+      {saveStatus !== "idle" && (
+        <div className="pointer-events-auto flex min-h-10 items-center gap-2 rounded-full border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 text-sm shadow-lg">
+          {saveStatus === "saving" && (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Saving…
+            </>
+          )}
+          {saveStatus === "saved" && (
+            <>
+              <Check className="h-4 w-4" aria-hidden /> Saved to your account
+            </>
+          )}
+          {saveStatus === "error" && (
+            <>
+              <span className="text-red-600 dark:text-red-400">Not saved to your account</span>
+              <Button size="sm" variant="ghost" onClick={retrySave}>
+                Try again
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 const SettingsPage: React.FC = () => {
-  const {
-    config,
-    setTheme,
-    setColorScheme,
-    setNavbarPosition,
-    setFontSize,
-    setTypographyPreset,
-  } = useTheme();
-  const { t } = useLanguage();
+  const { config, setTheme, setColorScheme, setNavbarPosition, setFontSize, setTypographyPreset } =
+    useTheme();
+  const { isDesktop } = useResponsiveLayout(config.menuLayout);
+  const [changingPassword, setChangingPassword] = useState(false);
 
-  const colorKeys = getColorSchemeKeysForTheme(config.theme);
-  const navIsLeft = config.menuLayout === "vertical" && config.menuStyle === "sidebar";
-  const isDarkUi = config.theme === "dark";
+  const menuOnTop = config.menuLayout === "horizontal";
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
-          {t("common.settings")}
-        </h1>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-          Appearance, accent color, layout, and typography. Signed-in preferences sync to your account.
-        </p>
-      </div>
+    <PageShell width="narrow">
+      <PageHeader
+        icon={Settings}
+        title="Settings"
+        description="How UScorly looks for you, on every device you sign in on."
+      />
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-          {t("common.theme")}
-        </h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setTheme("light")}
-            className={cn(
-              "rounded-lg border px-4 py-3 text-sm font-medium transition",
-              config.theme === "light"
-                ? settingsOptionSelected(isDarkUi)
-                : settingsOptionIdle(isDarkUi)
-            )}
-          >
-            {t("common.light")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme("dark")}
-            className={cn(
-              "rounded-lg border px-4 py-3 text-sm font-medium transition",
-              config.theme === "dark"
-                ? settingsOptionSelected(isDarkUi)
-                : settingsOptionIdle(isDarkUi)
-            )}
-          >
-            {t("common.dark")}
-          </button>
-        </div>
-      </section>
+      <Section title="Theme">
+        <Panel className="grid grid-cols-2 gap-3">
+          <Option
+            icon={Sun}
+            label="Light"
+            selected={config.theme === "light"}
+            onSelect={() => setTheme("light")}
+          />
+          <Option
+            icon={Moon}
+            label="Dark"
+            selected={config.theme === "dark"}
+            onSelect={() => setTheme("dark")}
+          />
+        </Panel>
+      </Section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-          {t("common.colors")}
-        </h2>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {config.theme === "dark"
-            ? "Neutral grey accents are hidden in dark mode so the UI stays high-contrast."
-            : null}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {colorKeys.map((key) => {
-            const scheme = COLOR_SCHEMES[key];
-            if (!scheme) return null;
-            return (
-              <button
-                type="button"
-                key={key}
-                onClick={() => setColorScheme(key)}
-                className={cn(
-                  "rounded-lg border p-3 text-left transition",
-                  config.colorScheme === key
-                    ? settingsOptionSelected(isDarkUi)
-                    : settingsOptionIdle(isDarkUi)
-                )}
-                title={scheme.name}
-              >
-                <div className="mb-2 flex gap-1">
-                  <span
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: scheme.primary[500] }}
-                  />
-                  <span
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: scheme.primary[600] }}
-                  />
-                  <span
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: scheme.primary[700] }}
-                  />
-                </div>
-                <p
-                  className={cn(
-                    "text-xs font-medium",
-                    config.colorScheme === key && isDarkUi
-                      ? "text-primary-100"
-                      : "text-gray-700 dark:text-gray-200"
-                  )}
-                >
-                  {scheme.name}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <Section
+        title="Color"
+        description={
+          config.theme === "dark"
+            ? "Slate and Zinc are only available in the light theme; they are hard to see on dark."
+            : undefined
+        }
+      >
+        <Panel className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {getColorSchemeKeysForTheme(config.theme).map((key) => (
+            <Option
+              key={key}
+              label={COLOR_SCHEMES[key].name}
+              selected={config.colorScheme === key}
+              onSelect={() => setColorScheme(key)}
+            >
+              <span
+                className="h-5 w-5 shrink-0 rounded-full"
+                style={{ backgroundColor: COLOR_SCHEMES[key].primary[600] }}
+                aria-hidden
+              />
+            </Option>
+          ))}
+        </Panel>
+      </Section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Layout</h2>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          Navbar position only (accent colors and theme stay global).
-        </p>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setNavbarPosition("left")}
-            className={cn(
-              "rounded-lg border px-4 py-3 text-sm font-medium transition",
-              navIsLeft ? settingsOptionSelected(isDarkUi) : settingsOptionIdle(isDarkUi)
-            )}
-          >
-            Navbar on the left
-          </button>
-          <button
-            type="button"
-            onClick={() => setNavbarPosition("top")}
-            className={cn(
-              "rounded-lg border px-4 py-3 text-sm font-medium transition",
-              !navIsLeft ? settingsOptionSelected(isDarkUi) : settingsOptionIdle(isDarkUi)
-            )}
-          >
-            Navbar on the top
-          </button>
-        </div>
-      </section>
+      <Section
+        title="Menu"
+        description={
+          isDesktop
+            ? undefined
+            : "This applies to larger screens. On this screen the menu is always on the left."
+        }
+      >
+        <Panel className="grid gap-3 sm:grid-cols-2">
+          <Option
+            icon={PanelLeft}
+            label="On the left"
+            selected={!menuOnTop}
+            onSelect={() => setNavbarPosition("left")}
+          />
+          <Option
+            icon={PanelTop}
+            label="Across the top"
+            selected={menuOnTop}
+            onSelect={() => setNavbarPosition("top")}
+          />
+        </Panel>
+      </Section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/20">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-          {t("common.typography")}
-        </h2>
-        <div className="mt-4 space-y-4">
-          <div>
-            <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-              {t("common.fontSize")}
+      <Section title="Text">
+        <Panel className="space-y-5">
+          <div role="group" aria-labelledby="text-size">
+            <p id="text-size" className="mb-2 text-sm font-medium">
+              Size
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {(["small", "medium", "large"] as const).map((size) => (
-                <button
-                  type="button"
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(Object.keys(FONT_SIZES) as (keyof typeof FONT_SIZES)[]).map((size) => (
+                <Option
                   key={size}
-                  onClick={() => setFontSize(size)}
-                  className={cn(
-                    "rounded-lg border px-3 py-2 text-sm font-medium transition",
-                    config.fontSize === size
-                      ? settingsOptionSelected(isDarkUi)
-                      : settingsOptionIdle(isDarkUi)
-                  )}
-                >
-                  {t(`common.${size}`)}
-                </button>
+                  label={FONT_SIZES[size]}
+                  selected={config.fontSize === size}
+                  onSelect={() => setFontSize(size)}
+                />
               ))}
             </div>
           </div>
+          <div role="group" aria-labelledby="text-style">
+            <p id="text-style" className="mb-2 text-sm font-medium">
+              Style
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(Object.keys(FONT_STYLES) as (keyof typeof FONT_STYLES)[]).map((style) => (
+                <Option
+                  key={style}
+                  {...FONT_STYLES[style]}
+                  selected={config.typographyPreset === style}
+                  onSelect={() => setTypographyPreset(style)}
+                />
+              ))}
+            </div>
+          </div>
+        </Panel>
+      </Section>
 
+      <Section title="Security">
+        <Panel className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Font style</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(
-                [
-                  { id: "system" as TypographyPreset, label: "System", hint: "UI sans-serif" },
-                  { id: "comfort" as TypographyPreset, label: "Comfort", hint: "Serif, relaxed reading" },
-                  { id: "compact" as TypographyPreset, label: "Compact", hint: "Tighter lines" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  type="button"
-                  key={opt.id}
-                  onClick={() => setTypographyPreset(opt.id)}
-                  className={cn(
-                    "rounded-lg border px-3 py-2 text-left text-sm font-medium transition",
-                    config.typographyPreset === opt.id
-                      ? settingsOptionSelected(isDarkUi)
-                      : settingsOptionIdle(isDarkUi)
-                  )}
-                >
-                  <span className="block">{opt.label}</span>
-                  <span className="block text-xs font-normal opacity-80">{opt.hint}</span>
-                </button>
-              ))}
-            </div>
+            <p className="text-sm font-medium">Password</p>
+            <p className={cn("text-sm", MUTED)}>You need your current password to change it.</p>
           </div>
-        </div>
-      </section>
-    </div>
+          <Button variant="outline" onClick={() => setChangingPassword(true)}>
+            <KeyRound className="mr-2 h-4 w-4" aria-hidden />
+            Change password
+          </Button>
+        </Panel>
+      </Section>
+
+      <SaveNote />
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
+    </PageShell>
   );
 };
 
