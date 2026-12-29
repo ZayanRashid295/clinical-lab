@@ -39,6 +39,7 @@ import {
 import { cn } from "@/shared/utils/cn";
 import { ThemeService } from "@/app/config/theme.service";
 import { UIConfigService } from "@/app/config/ui.config";
+import { shownConfig } from "@/shared/utils/site-look";
 
 type Props = { slug: string };
 
@@ -304,7 +305,7 @@ export default function QaReviewPage({ slug }: Props) {
       root.classList.remove("light");
       root.style.colorScheme = "";
       ThemeService.getInstance().applyTheme(
-        UIConfigService.getInstance().getConfig(),
+        shownConfig(UIConfigService.getInstance().getConfig()),
       );
     };
   }, []);

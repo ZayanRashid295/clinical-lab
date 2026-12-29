@@ -51,7 +51,8 @@ export const DEFAULT_UI_CONFIG: UIConfig = {
   menuLayout: "vertical",
   menuStyle: "sidebar",
   theme: "light",
-  colorScheme: "emerald",
+  /** The purple of the logo. */
+  colorScheme: "violet",
   fontSize: "small",
   typographyPreset: "system",
   enableAnimations: true,
@@ -187,7 +188,7 @@ export class UIConfigService {
       theme === "dark" &&
       COLOR_SCHEMES_EXCLUDED_IN_DARK.has(this.config.colorScheme)
     ) {
-      updates.colorScheme = "emerald";
+      updates.colorScheme = DEFAULT_UI_CONFIG.colorScheme;
     }
     this.updateConfig(updates);
   }

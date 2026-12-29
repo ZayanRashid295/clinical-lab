@@ -392,7 +392,7 @@ export class AuthService {
         notifications: {},
         privacySettings: {},
         uiTheme: dto.uiTheme ?? "light",
-        uiColorScheme: dto.uiColorScheme ?? "emerald",
+        uiColorScheme: dto.uiColorScheme ?? "violet",
         uiMenuLayout: dto.uiMenuLayout ?? "vertical",
         uiMenuStyle: dto.uiMenuStyle ?? "sidebar",
         uiFontSize: dto.uiFontSize ?? "medium",

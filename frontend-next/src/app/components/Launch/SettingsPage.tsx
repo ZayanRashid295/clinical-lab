@@ -14,10 +14,15 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { COLOR_SCHEMES, getColorSchemeKeysForTheme } from "@/app/config/theme.service";
+import { DEFAULT_UI_CONFIG, type UIColorScheme } from "@/app/config/ui.config";
+import { getApiErrorMessage } from "@/app/services/base/api-http-error";
+import { isAdminUser } from "@/app/utils/is-admin-user";
 import { useResponsiveLayout } from "@/shared/hooks/useResponsiveLayout";
 import { Button } from "@/shared/ui/button";
 import { MUTED, PageHeader, PageShell, Panel, Section } from "@/shared/ui/page";
+import { useToast } from "@/shared/ui/use-toast";
 import { cn } from "@/shared/utils/cn";
+import { SITE_COLORS } from "@/shared/utils/site-look";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 
 const FONT_SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
@@ -73,6 +78,64 @@ function Option({
   );
 }
 
+function Swatch({ color }: { color: UIColorScheme }) {
+  return (
+    <span
+      className="h-5 w-5 shrink-0 rounded-full"
+      style={{ backgroundColor: COLOR_SCHEMES[color].primary[600] }}
+      aria-hidden
+    />
+  );
+}
+
+/** The one colour of the site for everyone who isn't an admin. */
+function StudentColor() {
+  const { siteColor, saveSiteColor } = useTheme();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState<UIColorScheme | null>(null);
+
+  const choose = async (color: UIColorScheme) => {
+    if (saving || color === siteColor) return;
+    setSaving(color);
+    try {
+      await saveSiteColor(color);
+      toast({
+        title: `Students now see ${COLOR_SCHEMES[color].name}`,
+        description: "Pages that are already open change when they are reloaded.",
+      });
+    } catch (error) {
+      toast({
+        title: "The student color wasn’t changed",
+        description: getApiErrorMessage(error, "Please try again."),
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return (
+    <Section
+      title="Student color"
+      description="Everyone except admins sees this color, also on the public website and the sign-in page. Students can’t change it; they only choose light or dark."
+    >
+      <Panel className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {SITE_COLORS.map((key) => (
+          <Option
+            key={key}
+            label={COLOR_SCHEMES[key].name}
+            hint={key === DEFAULT_UI_CONFIG.colorScheme ? "Logo color" : undefined}
+            selected={(saving ?? siteColor) === key}
+            onSelect={() => void choose(key)}
+          >
+            <Swatch color={key} />
+          </Option>
+        ))}
+      </Panel>
+    </Section>
+  );
+}
+
 /** Stays in view wherever the page is scrolled to. */
 function SaveNote() {
   const { saveStatus, retrySave } = useTheme();
@@ -114,16 +177,26 @@ const SettingsPage: React.FC = () => {
   const [changingPassword, setChangingPassword] = useState(false);
 
   const menuOnTop = config.menuLayout === "horizontal";
+  const isAdmin = isAdminUser();
 
   return (
     <PageShell width="narrow">
       <PageHeader
         icon={Settings}
         title="Settings"
-        description="How UScorly looks for you, on every device you sign in on."
+        description={
+          isAdmin
+            ? "The color students see, and how UScorly looks for you."
+            : "How UScorly looks for you, on every device you sign in on."
+        }
       />
 
-      <Section title="Theme">
+      {isAdmin && <StudentColor />}
+
+      <Section
+        title={isAdmin ? "Your theme" : "Theme"}
+        description={isAdmin ? "From here on, only your own account changes." : undefined}
+      >
         <Panel className="grid grid-cols-2 gap-3">
           <Option
             icon={Sun}
@@ -140,90 +213,90 @@ const SettingsPage: React.FC = () => {
         </Panel>
       </Section>
 
-      <Section
-        title="Color"
-        description={
-          config.theme === "dark"
-            ? "Slate and Zinc are only available in the light theme; they are hard to see on dark."
-            : undefined
-        }
-      >
-        <Panel className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {getColorSchemeKeysForTheme(config.theme).map((key) => (
-            <Option
-              key={key}
-              label={COLOR_SCHEMES[key].name}
-              selected={config.colorScheme === key}
-              onSelect={() => setColorScheme(key)}
-            >
-              <span
-                className="h-5 w-5 shrink-0 rounded-full"
-                style={{ backgroundColor: COLOR_SCHEMES[key].primary[600] }}
-                aria-hidden
+      {isAdmin && (
+        <>
+          <Section
+            title="Your color"
+            description={
+              config.theme === "dark"
+                ? "Slate and Zinc are only available in the light theme; they are hard to see on dark."
+                : undefined
+            }
+          >
+            <Panel className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {getColorSchemeKeysForTheme(config.theme).map((key) => (
+                <Option
+                  key={key}
+                  label={COLOR_SCHEMES[key].name}
+                  selected={config.colorScheme === key}
+                  onSelect={() => setColorScheme(key)}
+                >
+                  <Swatch color={key} />
+                </Option>
+              ))}
+            </Panel>
+          </Section>
+
+          <Section
+            title="Your menu"
+            description={
+              isDesktop
+                ? undefined
+                : "This applies to larger screens. On this screen the menu is always on the left."
+            }
+          >
+            <Panel className="grid gap-3 sm:grid-cols-2">
+              <Option
+                icon={PanelLeft}
+                label="On the left"
+                selected={!menuOnTop}
+                onSelect={() => setNavbarPosition("left")}
               />
-            </Option>
-          ))}
-        </Panel>
-      </Section>
+              <Option
+                icon={PanelTop}
+                label="Across the top"
+                selected={menuOnTop}
+                onSelect={() => setNavbarPosition("top")}
+              />
+            </Panel>
+          </Section>
 
-      <Section
-        title="Menu"
-        description={
-          isDesktop
-            ? undefined
-            : "This applies to larger screens. On this screen the menu is always on the left."
-        }
-      >
-        <Panel className="grid gap-3 sm:grid-cols-2">
-          <Option
-            icon={PanelLeft}
-            label="On the left"
-            selected={!menuOnTop}
-            onSelect={() => setNavbarPosition("left")}
-          />
-          <Option
-            icon={PanelTop}
-            label="Across the top"
-            selected={menuOnTop}
-            onSelect={() => setNavbarPosition("top")}
-          />
-        </Panel>
-      </Section>
-
-      <Section title="Text">
-        <Panel className="space-y-5">
-          <div role="group" aria-labelledby="text-size">
-            <p id="text-size" className="mb-2 text-sm font-medium">
-              Size
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(Object.keys(FONT_SIZES) as (keyof typeof FONT_SIZES)[]).map((size) => (
-                <Option
-                  key={size}
-                  label={FONT_SIZES[size]}
-                  selected={config.fontSize === size}
-                  onSelect={() => setFontSize(size)}
-                />
-              ))}
-            </div>
-          </div>
-          <div role="group" aria-labelledby="text-style">
-            <p id="text-style" className="mb-2 text-sm font-medium">
-              Style
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(Object.keys(FONT_STYLES) as (keyof typeof FONT_STYLES)[]).map((style) => (
-                <Option
-                  key={style}
-                  {...FONT_STYLES[style]}
-                  selected={config.typographyPreset === style}
-                  onSelect={() => setTypographyPreset(style)}
-                />
-              ))}
-            </div>
-          </div>
-        </Panel>
-      </Section>
+          <Section title="Your text">
+            <Panel className="space-y-5">
+              <div role="group" aria-labelledby="text-size">
+                <p id="text-size" className="mb-2 text-sm font-medium">
+                  Size
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(Object.keys(FONT_SIZES) as (keyof typeof FONT_SIZES)[]).map((size) => (
+                    <Option
+                      key={size}
+                      label={FONT_SIZES[size]}
+                      selected={config.fontSize === size}
+                      onSelect={() => setFontSize(size)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div role="group" aria-labelledby="text-style">
+                <p id="text-style" className="mb-2 text-sm font-medium">
+                  Style
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(Object.keys(FONT_STYLES) as (keyof typeof FONT_STYLES)[]).map((style) => (
+                    <Option
+                      key={style}
+                      {...FONT_STYLES[style]}
+                      selected={config.typographyPreset === style}
+                      onSelect={() => setTypographyPreset(style)}
+                    />
+                  ))}
+                </div>
+              </div>
+            </Panel>
+          </Section>
+        </>
+      )}
 
       <Section title="Security">
         <Panel className="flex flex-wrap items-center justify-between gap-3">

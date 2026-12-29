@@ -4,7 +4,7 @@ import Head from "next/head";
 import { MenuSystem, authService } from "../src/shared";
 import UserManagementContent from "../src/app/components/Content/UserManagementContent";
 import RoleManagementContent from "../src/app/components/Content/RoleManagementContent";
-import SystemSettingsContent from "../src/app/components/Content/SystemSettingsContent";
+import SettingsPage from "../src/app/components/Launch/SettingsPage";
 import BillingPlanManagement from "../src/app/components/Billing/BillingPlanManagement";
 import PromotionManagement from "../src/app/components/Billing/PromotionManagement";
 import CategoryManagementContent from "../src/app/components/Content/CategoryManagementContent";
@@ -228,8 +228,8 @@ export default function AdminPage() {
       ),
       users: () => <UserManagementContent />,
       roles: () => <RoleManagementContent />,
-      "system-settings": () => <SystemSettingsContent />,
-      reports: () => <SystemSettingsContent />, // Placeholder - ReportsContent not yet implemented
+      "system-settings": () => <SettingsPage />,
+      reports: () => <SettingsPage />, // Placeholder - ReportsContent not yet implemented
       "audit-logs": () => <ActivityLogsManagementContent />,
       "activity-logs": () => <ActivityLogsManagementContent />,
       "billing-plans": () => <BillingPlanManagement />,

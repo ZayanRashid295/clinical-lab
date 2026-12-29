@@ -34,6 +34,7 @@ import { FacultyModule } from "./modules/faculty/faculty.module";
 import { ActivityLogModule } from "./modules/activity-log/activity-log.module";
 import { QuestionReviewModule } from "./modules/question-review/question-review.module";
 import { MarketingModule } from "./modules/marketing/marketing.module";
+import { SiteSettingsModule } from "./modules/site-settings/site-settings.module";
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { MarketingModule } from "./modules/marketing/marketing.module";
     ActivityLogModule,
     QuestionReviewModule,
     MarketingModule,
+    SiteSettingsModule,
   ],
 })
 export class AppModule {}

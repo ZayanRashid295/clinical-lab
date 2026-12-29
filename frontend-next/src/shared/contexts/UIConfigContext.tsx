@@ -9,12 +9,23 @@ import { ThemeService } from "../../app/config/theme.service";
 import { authService } from "../services/auth.service";
 import { applyServerPrefs } from "../utils/ui-preferences-sync";
 import {
+  fetchSiteColor,
+  rememberedSiteColor,
+  rememberSiteColor,
+  shownConfig,
+} from "../utils/site-look";
+import {
   usePersistUiPreferences,
   type SettingsSaveStatus,
 } from "../hooks/usePersistUiPreferences";
 
 interface UIConfigContextType {
+  /** What is shown: for everyone except admins, the colour is the site's. */
   config: UIConfig;
+  /** The colour everyone except admins sees. */
+  siteColor: UIColorScheme;
+  /** Changes it for the whole site; the server only accepts this from admins. */
+  saveSiteColor: (color: UIColorScheme) => Promise<void>;
   updateConfig: (updates: Partial<UIConfig>) => void;
   setMenuLayout: (layout: "vertical" | "horizontal") => void;
   setMenuStyle: (style: "sidebar" | "topbar") => void;
@@ -40,20 +51,37 @@ interface UIConfigProviderProps {
 export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
   children,
 }) => {
-  const [config, setConfig] = React.useState<UIConfig>(() =>
+  const [ownConfig, setOwnConfig] = React.useState<UIConfig>(() =>
     UIConfigService.getInstance().getConfig()
   );
+  const [siteColor, setSiteColor] = React.useState<UIColorScheme>(rememberedSiteColor);
+  // Worked out on every render: who is signed in may have changed with the page.
+  const config = shownConfig(ownConfig, siteColor);
   const themeService = React.useRef(ThemeService.getInstance());
 
   React.useLayoutEffect(() => {
     if (typeof window !== "undefined") {
-      themeService.current.applyTheme(UIConfigService.getInstance().getConfig());
+      themeService.current.applyTheme(shownConfig(UIConfigService.getInstance().getConfig()));
     }
   }, []);
 
   React.useEffect(() => {
-    const unsubscribe = UIConfigService.getInstance().subscribe(setConfig);
+    const unsubscribe = UIConfigService.getInstance().subscribe(setOwnConfig);
     return unsubscribe;
+  }, []);
+
+  React.useEffect(() => {
+    void fetchSiteColor().then((color) => {
+      if (!color) return;
+      rememberSiteColor(color);
+      setSiteColor(color);
+    });
+  }, []);
+
+  const saveSiteColor = React.useCallback(async (color: UIColorScheme) => {
+    await authService.saveSiteColor(color);
+    rememberSiteColor(color);
+    setSiteColor(color);
   }, []);
 
   React.useEffect(() => {
@@ -82,13 +110,14 @@ export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
     };
   }, []);
 
-  const { saveStatus, retrySave } = usePersistUiPreferences(config);
+  const { saveStatus, retrySave } = usePersistUiPreferences(ownConfig);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       themeService.current.applyTheme(config);
     }
-  }, [config]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `config` is a new object on every render
+  }, [config.theme, config.colorScheme, config.fontSize, config.typographyPreset]);
 
   const updateConfig = React.useCallback((updates: Partial<UIConfig>) => {
     UIConfigService.getInstance().updateConfig(updates);
@@ -137,6 +166,8 @@ export const UIConfigProvider: React.FC<UIConfigProviderProps> = ({
 
   const value: UIConfigContextType = {
     config,
+    siteColor,
+    saveSiteColor,
     updateConfig,
     setMenuLayout,
     setMenuStyle,

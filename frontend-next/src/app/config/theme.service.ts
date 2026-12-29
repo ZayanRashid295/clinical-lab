@@ -559,7 +559,7 @@ export class ThemeService {
 
     const colorScheme =
       COLOR_SCHEMES[config.colorScheme as keyof typeof COLOR_SCHEMES] ??
-      COLOR_SCHEMES.emerald;
+      COLOR_SCHEMES.violet;
     if (colorScheme) {
       Object.entries(colorScheme.primary).forEach(([key, value]) => {
         root.style.setProperty(`--color-primary-${key}`, value);

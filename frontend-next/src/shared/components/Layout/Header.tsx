@@ -1,7 +1,8 @@
-import { LogOut, Menu, User } from "lucide-react";
+import { LogOut, Menu, Moon, Sun, User } from "lucide-react";
 import { HeaderProps } from "../../../app/types/ui";
 import { typography, spacing, interactive } from "../../utils/responsive";
 import NotificationBell from "./NotificationBell";
+import { useUIConfigContext } from "../../contexts/UIConfigContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +30,8 @@ export const HeaderUserMenu: React.FC<{
   onLogout?: () => void;
   onBar?: boolean;
 }> = ({ user, onLogout, onBar = false }) => {
+  const { config, setTheme } = useUIConfigContext();
+  const isDark = config.theme === "dark";
   const roleLabel = formatPrimaryRole(user?.roles);
   const initials =
     user?.name?.trim()?.slice(0, 1)?.toUpperCase() ||
@@ -120,6 +123,10 @@ export const HeaderUserMenu: React.FC<{
           >
             <User />
             Profile
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setTheme(isDark ? "light" : "dark")}>
+            {isDark ? <Sun /> : <Moon />}
+            {isDark ? "Light mode" : "Dark mode"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
 

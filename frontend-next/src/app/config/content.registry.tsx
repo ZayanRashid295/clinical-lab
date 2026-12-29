@@ -10,7 +10,6 @@ import NotificationsList from "../components/Notifications/NotificationsList";
 import UserManagementContent from "../components/Content/UserManagementContent";
 import ActivityLogsManagementContent from "../components/Content/ActivityLogsManagementContent";
 import RoleManagementContent from "../components/Content/RoleManagementContent";
-import SystemSettingsContent from "../components/Content/SystemSettingsContent";
 import CategoryManagementContent from "../components/Content/CategoryManagementContent";
 import ProductManagementContent from "../components/Content/ProductManagementContent";
 import SystemManagementContent from "../components/Content/SystemManagementContent";
@@ -127,7 +126,7 @@ export const appContentRegistry: ContentRegistry = {
     "/admin/users": () => <UserManagementContent />,
     "/admin/activity-logs": () => <ActivityLogsManagementContent />,
     "/admin/roles": () => <RoleManagementContent />,
-    "/admin/settings": () => <SystemSettingsContent />,
+    "/admin/settings": () => <SettingsPage />,
 
     // Billing admin routes
     "/admin/billing/plans": () => <BillingPlanManagement />,

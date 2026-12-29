@@ -403,13 +403,8 @@ export const MENU_CONFIG = {
       label: "menu.settings",
       icon: "⚙️",
       path: "/settings",
-      roles: [
-        "SUPERADMIN",
-        "ADMIN",
-        "STUDENT",
-        "FACULTY",
-        "INSTITUTION_MANAGER",
-      ],
+      // Everyone else only chooses light or dark, in the user menu.
+      roles: ["SUPERADMIN", "ADMIN"],
     },
     {
       id: "admin",

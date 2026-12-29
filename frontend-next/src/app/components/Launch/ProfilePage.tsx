@@ -11,6 +11,7 @@ import { EmptyState, MUTED, PageHeader, PageShell, Panel, Section } from "@/shar
 import { useToast } from "@/shared/ui/use-toast";
 import { authService } from "@/shared/services/auth.service";
 import { cn } from "@/shared/utils/cn";
+import { isAdminUser } from "@/app/utils/is-admin-user";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
 import { ChangeEmailDialog } from "./ChangeEmailDialog";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
@@ -279,7 +280,9 @@ export default function ProfilePage() {
           <Section title="More">
             <Panel padded={false} className="divide-y divide-[color:var(--app-border)]">
               {[
-                { href: "/settings", label: "Settings", icon: Settings },
+                ...(isAdminUser()
+                  ? [{ href: "/settings", label: "Settings", icon: Settings }]
+                  : []),
                 { href: "/billing", label: "My subscription", icon: CreditCard },
               ].map(({ href, label, icon: Icon }) => (
                 <Link

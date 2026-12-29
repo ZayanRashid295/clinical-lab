@@ -6,7 +6,7 @@ const MENU_STYLES = ["sidebar", "topbar"] as const;
 const FONT_SIZES = ["small", "medium", "large"] as const;
 const TYPO_PRESETS = ["system", "comfort", "compact"] as const;
 
-const COLOR_SCHEMES = [
+export const COLOR_SCHEMES = [
   "blue",
   "green",
   "purple",

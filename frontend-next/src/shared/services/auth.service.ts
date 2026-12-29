@@ -223,6 +223,11 @@ export class AuthService extends BaseApiService {
     if (service.getConfig().accountId === sent.accountId) service.markSaved(sent);
   }
 
+  /** Changes the colour of the site for everyone except admins. Admins only. */
+  async saveSiteColor(colorScheme: string): Promise<void> {
+    await this.put("/site-settings/appearance", { colorScheme });
+  }
+
   /** Changes the own password. Other devices are signed out; this one gets a new token. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     const { access_token } = await this.post("/auth/change-password", {
