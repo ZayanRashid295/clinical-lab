@@ -16,6 +16,7 @@ import { InstitutionService } from "../institution/institution.service";
 import { StudentActivityType } from "@prisma/client";
 import { PatchUiPreferencesDto } from "./dto/patch-ui-preferences.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
+import { EMAIL_SELF_CHANGED } from "../../common/utils/email-origin.util";
 import { passwordStamp } from "../../common/utils/password-stamp.util";
 
 @Injectable()
@@ -61,7 +62,14 @@ export class AuthService {
 
   private async linkInstitutionForUser(userId: string, email: string) {
     if (!(await this.shouldAutoLinkInstitution(userId))) return;
-    await this.institutionService.resolveMemberForUser(userId, email);
+    const settings = await this.prisma.userSettings.findUnique({
+      where: { userId },
+      select: { privacySettings: true },
+    });
+    const privacy = settings?.privacySettings as Prisma.JsonObject | undefined;
+    if (!privacy?.[EMAIL_SELF_CHANGED]) {
+      await this.institutionService.resolveMemberForUser(userId, email);
+    }
     await this.institutionService.recordActivity(
       userId,
       StudentActivityType.LOGIN,

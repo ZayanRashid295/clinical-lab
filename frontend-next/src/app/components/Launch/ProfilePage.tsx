@@ -1,402 +1,314 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
-import {
-  ArrowLeft,
-  CreditCard,
-  Loader2,
-  Mail,
-  RefreshCw,
-  Settings,
-  Shield,
-  User as UserIcon,
-  Hash,
-} from "lucide-react";
+import { AlertTriangle, ChevronRight, CreditCard, Loader2, Settings, User } from "lucide-react";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
-import { Alert, AlertDescription } from "@/shared/ui/alert";
+import { EmptyState, MUTED, PageHeader, PageShell, Panel, Section } from "@/shared/ui/page";
 import { useToast } from "@/shared/ui/use-toast";
 import { authService } from "@/shared/services/auth.service";
-import { toastApiError } from "@/app/services/base/api-http-error";
+import { cn } from "@/shared/utils/cn";
+import { getApiErrorMessage } from "@/app/services/base/api-http-error";
+import { ChangeEmailDialog } from "./ChangeEmailDialog";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 
-function normalizeRoles(roles: unknown): string[] {
-  if (!Array.isArray(roles)) return [];
-  return roles
-    .map((r) => {
-      if (typeof r === "string") return r.trim();
-      const o = r as { name?: string; role?: { name?: string } };
-      return String(o?.name || o?.role?.name || "").trim();
-    })
-    .filter(Boolean);
-}
-
-function displayNameFromParts(
-  firstName: string,
-  lastName: string,
-  fallback?: Record<string, unknown> | null
-): string {
-  const combined = [firstName, lastName].filter((s) => s.trim()).join(" ").trim();
-  if (combined) return combined;
-  if (!fallback) return "—";
-  const direct = fallback.name;
-  if (typeof direct === "string" && direct.trim()) return direct.trim();
-  const fn = fallback.firstName;
-  const ln = fallback.lastName;
-  const parts = [fn, ln].filter((x) => typeof x === "string" && String(x).trim());
-  if (parts.length) return parts.join(" ");
-  return "—";
-}
-
-type Baseline = {
+type Profile = {
+  id: string;
+  email: string;
   firstName: string;
   lastName: string;
-  email: string;
-  phone: string;
+  phone: string | null;
+  roles?: ({ role?: { name?: string } } | string)[];
 };
 
-export default function ProfilePage() {
-  const router = useRouter();
+const FIELDS = ["firstName", "lastName", "phone"] as const;
+type Field = (typeof FIELDS)[number];
+type Values = Record<Field, string>;
+
+const FIELD_INFO: Record<
+  Field,
+  { label: string; type: string; autoComplete: string; max: number; hint?: string }
+> = {
+  firstName: { label: "First name", type: "text", autoComplete: "given-name", max: 100 },
+  lastName: { label: "Last name", type: "text", autoComplete: "family-name", max: 100 },
+  phone: {
+    label: "Phone (optional)",
+    type: "tel",
+    autoComplete: "tel",
+    max: 40,
+    hint: "Best with the country code, for example +92 300 1234567.",
+  },
+};
+
+const valuesOf = (p: Profile): Values => ({
+  firstName: p.firstName ?? "",
+  lastName: p.lastName ?? "",
+  phone: p.phone ?? "",
+});
+
+function findProblem(field: Field, value: string): string | null {
+  const text = value.trim();
+  if (field === "firstName") return text ? null : "Enter your first name.";
+  if (field === "lastName") return text ? null : "Enter your last name.";
+  if (text && !/^\+?\d{10,15}$/.test(text.replace(/[\s\-().]/g, ""))) {
+    return "Enter a valid phone number, with 10 to 15 digits.";
+  }
+  return null;
+}
+
+function roleNames(roles: Profile["roles"]): string[] {
+  return (roles ?? [])
+    .map((r) => (typeof r === "string" ? r : r.role?.name ?? ""))
+    .filter(Boolean)
+    .map((name) => name.charAt(0) + name.slice(1).toLowerCase().replace(/_/g, " "));
+}
+
+/** One line of the account: what it is, its value, and what can be done with it. */
+function AccountRow({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        <div className={cn("break-words text-sm", MUTED)}>{value}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function DetailsForm({
+  profile,
+  onSaved,
+}: {
+  profile: Profile;
+  onSaved: (changes: Partial<Profile>) => void;
+}) {
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const saved = valuesOf(profile);
+  const [values, setValues] = useState<Values>(saved);
+  const [errors, setErrors] = useState<Partial<Record<Field | "form", string>>>({});
+  const [busy, setBusy] = useState(false);
+
+  const changed = FIELDS.filter((f) => values[f].trim() !== saved[f].trim());
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || changed.length === 0) return;
+    const problems: Partial<Record<Field, string>> = {};
+    for (const field of changed) {
+      const problem = findProblem(field, values[field]);
+      if (problem) problems[field] = problem;
+    }
+    setErrors(problems);
+    const first = changed.find((f) => problems[f]);
+    if (first) {
+      document.getElementById(`profile-${first}`)?.focus();
+      return;
+    }
+
+    setBusy(true);
+    try {
+      // Only what was changed, so nothing newer from another device is overwritten.
+      const updated = await authService.updateProfile(
+        Object.fromEntries(changed.map((f) => [f, values[f].trim() || null]))
+      );
+      setValues(valuesOf(updated));
+      onSaved(updated);
+      toast({ title: "Profile saved" });
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, "Couldn’t save your profile. Please try again.");
+      setErrors(/phone/i.test(message) ? { phone: message } : { form: message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const undo = () => {
+    setValues(saved);
+    setErrors({});
+  };
+
+  return (
+    <form onSubmit={save} noValidate>
+      <Panel className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {FIELDS.map((field) => {
+            const { label, type, autoComplete, max, hint } = FIELD_INFO[field];
+            const error = errors[field];
+            const noteId = `profile-${field}-note`;
+            return (
+              <div key={field} className={cn("space-y-1.5", field === "phone" && "sm:col-span-2")}>
+                <Label htmlFor={`profile-${field}`}>{label}</Label>
+                <Input
+                  id={`profile-${field}`}
+                  type={type}
+                  autoComplete={autoComplete}
+                  maxLength={max}
+                  value={values[field]}
+                  onChange={(e) => {
+                    setValues({ ...values, [field]: e.target.value });
+                    setErrors({ ...errors, [field]: undefined, form: undefined });
+                  }}
+                  aria-invalid={!!error}
+                  aria-describedby={error || hint ? noteId : undefined}
+                />
+                {error ? (
+                  <p id={noteId} role="alert" className="text-sm text-red-600 dark:text-red-400">
+                    {error}
+                  </p>
+                ) : (
+                  hint && (
+                    <p id={noteId} className={cn("text-xs", MUTED)}>
+                      {hint}
+                    </p>
+                  )
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {errors.form && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {errors.form}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={busy || changed.length === 0}>
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+            Save changes
+          </Button>
+          {changed.length > 0 && (
+            <Button type="button" variant="outline" onClick={undo} disabled={busy}>
+              Undo changes
+            </Button>
+          )}
+        </div>
+      </Panel>
+    </form>
+  );
+}
+
+export default function ProfilePage() {
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<Record<string, unknown> | null>(null);
+  const [dialog, setDialog] = useState<"email" | "password" | null>(null);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [emailVal, setEmailVal] = useState("");
-  const [phoneVal, setPhoneVal] = useState("");
-  const [baseline, setBaseline] = useState<Baseline | null>(null);
-
-  const load = useCallback(async (opts?: { silent?: boolean }) => {
-    const silent = opts?.silent;
-    if (!silent) setLoading(true);
-    else setRefreshing(true);
+  const load = useCallback(async () => {
     setError(null);
     try {
-      if (!authService.isAuthenticated()) {
-        router.replace("/");
-        return;
-      }
-      const profile = await authService.getProfile();
-      setUser(profile && typeof profile === "object" ? profile : null);
-    } catch {
-      setError("Could not refresh your profile from the server. Showing saved session data.");
-      setUser(authService.getCurrentUser());
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setProfile(await authService.getProfile());
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Please try again."));
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!user) return;
-    const fn = typeof user.firstName === "string" ? user.firstName : "";
-    const ln = typeof user.lastName === "string" ? user.lastName : "";
-    const em = typeof user.email === "string" ? user.email : "";
-    const ph = typeof user.phone === "string" ? user.phone : "";
-    setFirstName(fn);
-    setLastName(ln);
-    setEmailVal(em);
-    setPhoneVal(ph);
-    setBaseline({
-      firstName: fn,
-      lastName: ln,
-      email: em,
-      phone: ph,
-    });
-  }, [user]);
-
-  const roles = useMemo(() => normalizeRoles(user?.roles), [user]);
-
-  const displayName = useMemo(
-    () => displayNameFromParts(firstName, lastName, user),
-    [firstName, lastName, user]
-  );
-
-  const id = typeof user?.id === "string" ? user.id : "—";
-
-  const initials = useMemo(() => {
-    const fromNames = [firstName, lastName].map((s) => s.trim()).filter(Boolean);
-    if (fromNames.length >= 2) {
-      return `${fromNames[0].slice(0, 1)}${fromNames[1].slice(0, 1)}`.toUpperCase();
-    }
-    if (fromNames.length === 1) return fromNames[0].slice(0, 2).toUpperCase();
-    const n =
-      displayName !== "—"
-        ? displayName
-        : emailVal.trim()
-          ? emailVal
-          : "?";
-    const ch = n.trim().slice(0, 1).toUpperCase();
-    return ch || "?";
-  }, [firstName, lastName, displayName, emailVal]);
-
-  const dirty = useMemo(() => {
-    if (!baseline) return false;
-    return (
-      firstName.trim() !== baseline.firstName.trim() ||
-      lastName.trim() !== baseline.lastName.trim() ||
-      emailVal.trim().toLowerCase() !== baseline.email.trim().toLowerCase() ||
-      phoneVal.trim() !== baseline.phone.trim()
-    );
-  }, [baseline, firstName, lastName, emailVal, phoneVal]);
-
-  const onSave = async () => {
-    if (!baseline) return;
-    setSaving(true);
-    try {
-      await authService.updateProfile({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: emailVal.trim(),
-        phone: phoneVal.trim() === "" ? null : phoneVal.trim(),
-      });
-      toast({
-        title: "Profile updated",
-        description: "Your details have been saved.",
-      });
-      await load({ silent: true });
-    } catch (e) {
-      toastApiError(toast, e, "Could not save profile");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onReset = () => {
-    if (!baseline) return;
-    setFirstName(baseline.firstName);
-    setLastName(baseline.lastName);
-    setEmailVal(baseline.email);
-    setPhoneVal(baseline.phone);
-  };
-
-  if (loading && !user) {
-    return (
-      <div className="flex min-h-[40vh] w-full items-center justify-center px-4 py-16">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary-600" />
-        <span className="text-sm text-muted-foreground">Loading profile…</span>
-      </div>
-    );
-  }
+  const update = (changes: Partial<Profile>) =>
+    setProfile((current) => current && { ...current, ...changes, roles: current.roles });
 
   return (
-    <div className="w-full space-y-8 px-4 pb-12 pt-6 sm:px-6 lg:px-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <Button
-            type="button"
-            variant="ghost"
-            className="-ml-2 mb-2 h-9 w-fit text-muted-foreground"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
-          </Button>
-          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">
-            Profile
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Update how your name, email, and phone appear on your account. Changes apply
-            everywhere you use UScorly.
-          </p>
+    <PageShell width="narrow">
+      <PageHeader
+        icon={User}
+        title="Profile"
+        description="Your name, how you sign in, and how we can reach you."
+      />
+
+      {error && (
+        <EmptyState
+          icon={AlertTriangle}
+          title="Couldn’t load your profile"
+          description={error}
+          action={<Button onClick={() => void load()}>Try again</Button>}
+        />
+      )}
+
+      {!profile && !error && (
+        <div role="status" className={cn("flex items-center gap-2 py-16 text-sm", MUTED)}>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading your profile…
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={refreshing}
-          onClick={() => void load({ silent: true })}
-          className="shrink-0"
-        >
-          {refreshing ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="mr-2 h-4 w-4" />
-          )}
-          Refresh
-        </Button>
-      </div>
+      )}
 
-      {error ? (
-        <Alert variant="default" className="border-amber-200/90 bg-amber-50/90 dark:border-amber-900/40 dark:bg-amber-950/25">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {profile && (
+        <>
+          <Section title="Your details">
+            <DetailsForm profile={profile} onSaved={update} />
+          </Section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
-          <Card className="border-slate-200/90 shadow-sm dark:border-slate-800">
-            <CardHeader className="pb-4">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 text-lg font-semibold text-white shadow-md shadow-primary-500/20"
-                  aria-hidden
-                >
-                  {initials}
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <CardTitle className="text-xl">{displayName}</CardTitle>
-                  <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5 shrink-0" />
-                      {emailVal.trim() || "—"}
-                    </span>
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6 border-t border-slate-100 pt-6 dark:border-slate-800">
-              <div>
-                <h3 className="mb-4 text-sm font-medium text-slate-900 dark:text-slate-100">
-                  Your details
-                </h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="profile-firstName">First name</Label>
-                    <Input
-                      id="profile-firstName"
-                      autoComplete="given-name"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="profile-lastName">Last name</Label>
-                    <Input
-                      id="profile-lastName"
-                      autoComplete="family-name"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="profile-email">Email</Label>
-                    <Input
-                      id="profile-email"
-                      type="email"
-                      autoComplete="email"
-                      value={emailVal}
-                      onChange={(e) => setEmailVal(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="profile-phone">Phone (optional)</Label>
-                    <Input
-                      id="profile-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="Leave blank to clear"
-                      value={phoneVal}
-                      onChange={(e) => setPhoneVal(e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Must be unique if provided. Clear the field to remove your phone number.
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => void onSave()} disabled={saving || !dirty}>
-                    {saving ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving…
-                      </>
-                    ) : (
-                      "Save changes"
-                    )}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={onReset} disabled={!dirty || saving}>
-                    Reset
-                  </Button>
-                </div>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  If you change your email, sign out and sign in again if the app still shows your old
-                  address in other tabs.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/40">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  User ID
-                </p>
-                <p className="mt-1 flex items-center gap-2 font-mono text-sm text-slate-900 dark:text-slate-100">
-                  <Hash className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span className="min-w-0 truncate">{id}</span>
-                </p>
-              </div>
-
-              <div>
-                <p className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  <Shield className="h-3.5 w-3.5" />
-                  Roles
-                </p>
-                {roles.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {roles.map((r) => (
-                      <Badge key={r} variant="secondary" className="font-normal">
-                        {r.replace(/_/g, " ")}
+          <Section title="Sign-in">
+            <Panel padded={false} className="divide-y divide-[color:var(--app-border)]">
+              <AccountRow label="E-mail address" value={profile.email}>
+                <Button variant="outline" size="sm" onClick={() => setDialog("email")}>
+                  Change e-mail
+                </Button>
+              </AccountRow>
+              <AccountRow label="Password" value="Other devices are signed out when you change it.">
+                <Button variant="outline" size="sm" onClick={() => setDialog("password")}>
+                  Change password
+                </Button>
+              </AccountRow>
+              <AccountRow
+                label="Role"
+                value={
+                  <span className="mt-1 flex flex-wrap gap-1.5">
+                    {roleNames(profile.roles).map((name) => (
+                      <Badge key={name} variant="secondary" className="font-normal">
+                        {name}
                       </Badge>
                     ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No roles assigned.</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                  </span>
+                }
+              />
+            </Panel>
+          </Section>
 
-        <div className="space-y-4">
-          <Card className="border-slate-200/90 shadow-sm dark:border-slate-800">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Shortcuts</CardTitle>
-              <CardDescription>Preferences and billing.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <Button variant="outline" className="justify-start" asChild>
-                <Link href="/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
+          <Section title="More">
+            <Panel padded={false} className="divide-y divide-[color:var(--app-border)]">
+              {[
+                { href: "/settings", label: "Settings", icon: Settings },
+                { href: "/billing", label: "My subscription", icon: CreditCard },
+              ].map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex items-center gap-3 px-5 py-4 text-sm font-medium transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-primary-500)]"
+                >
+                  <Icon className={cn("h-4 w-4", MUTED)} aria-hidden />
+                  <span className="flex-1">{label}</span>
+                  <ChevronRight className={cn("h-4 w-4", MUTED)} aria-hidden />
                 </Link>
-              </Button>
-              <Button variant="outline" className="justify-start" asChild>
-                <Link href="/billing">
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  My subscription
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+              ))}
+            </Panel>
+          </Section>
 
-          <Card className="border border-slate-200/90 dark:border-slate-800">
-            <CardContent className="flex gap-3 pt-6 text-sm text-muted-foreground">
-              <UserIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" />
-              <p>
-                Role assignments are managed by administrators. You can change your password in
-                Settings.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+          <p className={cn("break-all text-xs", MUTED)}>
+            If support asks for your user ID: <span className="font-mono">{profile.id}</span>
+          </p>
+
+          {dialog === "email" && (
+            <ChangeEmailDialog
+              current={profile.email}
+              onChanged={(email) => update({ email })}
+              onClose={() => setDialog(null)}
+            />
+          )}
+          {dialog === "password" && <ChangePasswordDialog onClose={() => setDialog(null)} />}
+        </>
+      )}
+    </PageShell>
   );
 }

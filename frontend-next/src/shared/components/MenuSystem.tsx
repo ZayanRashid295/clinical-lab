@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/router";
-import { authService } from "../services/auth.service";
+import { authService, USER_CHANGED_EVENT } from "../services/auth.service";
 import { getMenuItemsForRole, MenuItem } from "../../app/types/menu";
 import { MenuSystemProps } from "../../app/types/ui";
 import { User } from "../../app/types/core";
@@ -61,6 +61,13 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
       setMenuItems(filteredMenuItems);
     }
   }, [customMenuItems]);
+
+  // Show a changed name in the menu right away
+  useEffect(() => {
+    const refresh = () => setUser(authService.getCurrentUser());
+    window.addEventListener(USER_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(USER_CHANGED_EVENT, refresh);
+  }, []);
 
   // Sync activeMenu with current route
   useEffect(() => {

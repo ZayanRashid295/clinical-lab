@@ -2,6 +2,9 @@ import { BaseApiService } from "../../app/services/base/base-api.service";
 import { UIConfigService } from "../../app/config/ui.config";
 import { applyServerPrefs, unsavedPatchBody } from "../utils/ui-preferences-sync";
 
+/** Sent when the signed-in user changed their own details. */
+export const USER_CHANGED_EVENT = "uscorly:user-changed";
+
 export class AuthService extends BaseApiService {
   async login(email: string, password: string): Promise<any> {
     const url = `${this.baseURL}/auth/login`;
@@ -237,29 +240,14 @@ export class AuthService extends BaseApiService {
     firstName?: string;
     lastName?: string;
     email?: string;
+    /** Needed with a new e-mail address. */
+    currentPassword?: string;
     phone?: string | null;
   }): Promise<any> {
     const updated = await this.patch("/auth/profile", patch);
-    if (typeof window !== "undefined" && updated && typeof updated === "object") {
-      const current = this.getCurrentUser() || {};
-      const fn =
-        typeof updated.firstName === "string"
-          ? updated.firstName
-          : current.firstName;
-      const ln =
-        typeof updated.lastName === "string"
-          ? updated.lastName
-          : current.lastName;
-      const combinedName = [fn, ln].filter(Boolean).join(" ").trim();
-      const merged = {
-        ...current,
-        ...updated,
-        name:
-          combinedName ||
-          (typeof current.name === "string" ? current.name : undefined),
-      };
-      localStorage.setItem("userData", JSON.stringify(merged));
-    }
+    const { name: _old, ...current } = this.getCurrentUser() ?? {};
+    localStorage.setItem("userData", JSON.stringify({ ...current, ...updated }));
+    window.dispatchEvent(new Event(USER_CHANGED_EVENT));
     return updated;
   }
 
@@ -307,7 +295,10 @@ export class AuthService extends BaseApiService {
     const userData = localStorage.getItem("userData");
     if (userData) {
       try {
-        return JSON.parse(userData);
+        const user = JSON.parse(userData);
+        // The server keeps first and last name; menus and greetings show the full name.
+        const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
+        return name ? { ...user, name } : user;
       } catch (error) {
         console.error("Failed to parse user data from localStorage:", error);
         return null;

@@ -124,7 +124,7 @@ export class AuthController {
   @ApiOperation({
     summary: "Update own profile",
     description:
-      "Update first name, last name, email, or phone for the authenticated user.",
+      "Update first name, last name, email, or phone for the authenticated user. A new email needs the current password.",
   })
   @ApiResponse({ status: 200, description: "Profile updated" })
   @ApiResponse({ status: 400, description: "Invalid input" })
@@ -143,7 +143,9 @@ export class AuthController {
       eventName: ACTIVITY_EVENTS.PROFILE_UPDATED,
       contextType: "user",
       contextId: req.user.userId,
-      contextLabel: updated?.email ?? req.user.userId,
+      contextLabel: updated.email,
+      // Lets an administrator give an account back to its owner.
+      ...(updated.email !== req.user.email && { metadata: { previousEmail: req.user.email } }),
       ...ctx,
     });
     return updated;

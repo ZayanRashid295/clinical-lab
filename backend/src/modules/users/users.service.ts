@@ -6,6 +6,10 @@ import {
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { QueryUserDto } from "./dto/query-user.dto";
+import { UpdateOwnProfileDto } from "./dto/update-own-profile.dto";
+import { LoginRateLimitGuard } from "../auth/guards/login-rate-limit.guard";
+import { EMAIL_SELF_CHANGED } from "../../common/utils/email-origin.util";
+import { Prisma } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 
 @Injectable()
@@ -175,62 +179,56 @@ export class UsersService {
   /**
    * Self-service profile update (any authenticated user). Restricted fields only.
    */
-  async updateOwnProfile(
-    userId: string,
-    dto: {
-      firstName?: string;
-      lastName?: string;
-      email?: string;
-      phone?: string | null;
-    }
-  ) {
-    const data: Record<string, unknown> = {};
+  /** The own profile. A new e-mail address signs the user in from now on, so it needs the password. */
+  async updateOwnProfile(userId: string, dto: UpdateOwnProfileDto) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { email: true, phone: true, password: true, userSettings: true },
+    });
+    const data: Prisma.UserUpdateInput = {};
 
     if (dto.firstName !== undefined) {
-      const t = dto.firstName.trim();
-      if (!t) throw new BadRequestException("First name cannot be empty");
-      data.firstName = t;
+      data.firstName = dto.firstName.trim();
+      if (!data.firstName) throw new BadRequestException("Enter your first name");
     }
     if (dto.lastName !== undefined) {
-      const t = dto.lastName.trim();
-      if (!t) throw new BadRequestException("Last name cannot be empty");
-      data.lastName = t;
-    }
-    if (dto.email !== undefined) {
-      const email = dto.email.trim().toLowerCase();
-      if (!email) throw new BadRequestException("Email cannot be empty");
-      if (!this.isValidEmail(email)) {
-        throw new BadRequestException("Invalid email format");
-      }
-      const taken = await this.prisma.user.findFirst({
-        where: { email, NOT: { id: userId } },
-      });
-      if (taken) {
-        throw new ConflictException("That email is already in use");
-      }
-      data.email = email;
-    }
-    if (dto.phone !== undefined) {
-      if (dto.phone === null || String(dto.phone).trim() === "") {
-        data.phone = null;
-      } else {
-        const phone = String(dto.phone).trim();
-        if (!this.isValidPhone(phone)) {
-          throw new BadRequestException("Invalid phone format");
-        }
-        const taken = await this.prisma.user.findFirst({
-          where: { phone, NOT: { id: userId } },
-        });
-        if (taken) {
-          throw new ConflictException("That phone number is already in use");
-        }
-        data.phone = phone;
-      }
+      data.lastName = dto.lastName.trim();
+      if (!data.lastName) throw new BadRequestException("Enter your last name");
     }
 
-    if (Object.keys(data).length === 0) {
-      return this.prisma.user.findUnique({
+    const phone = dto.phone?.trim() || null;
+    if (dto.phone !== undefined && phone !== user.phone) {
+      data.phone = phone && (await this.freePhone(phone, userId));
+    }
+
+    const email = dto.email?.trim().toLowerCase();
+    const newEmail = email !== undefined && email !== user.email;
+    if (newEmail) {
+      if (!dto.currentPassword) {
+        throw new BadRequestException("Enter your password to change your e-mail address");
+      }
+      // Shares its count with changing the password: both check the same secret.
+      LoginRateLimitGuard.countAttempt("change-password", userId);
+      if (!(await bcrypt.compare(dto.currentPassword, user.password))) {
+        throw new BadRequestException("Your password isn’t right");
+      }
+      LoginRateLimitGuard.clearEmail("change-password", userId);
+      if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+        throw new ConflictException("That e-mail address is already in use");
+      }
+      data.email = email;
+      // Nobody has confirmed this address, so it must not open an institution's door.
+      const privacySettings = {
+        ...(user.userSettings?.privacySettings as Prisma.JsonObject | undefined),
+        [EMAIL_SELF_CHANGED]: true,
+      };
+      data.userSettings = { upsert: { create: { privacySettings }, update: { privacySettings } } };
+    }
+
+    try {
+      return await this.prisma.user.update({
         where: { id: userId },
+        data,
         select: {
           id: true,
           email: true,
@@ -243,23 +241,31 @@ export class UsersService {
           updatedAt: true,
         },
       });
+    } catch (e) {
+      // Someone else took it at the same moment.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new ConflictException("That e-mail address or phone number is already in use");
+      }
+      throw e;
     }
+  }
 
-    return this.prisma.user.update({
-      where: { id: userId },
-      data,
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        avatar: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+  /** The number without spaces, dashes and brackets, if it is valid and nobody else has it. */
+  private async freePhone(input: string, userId: string): Promise<string> {
+    const phone = input.replace(/[\s\-().]/g, "");
+    if (!/^\+?\d{10,15}$/.test(phone)) {
+      throw new BadRequestException("Enter a valid phone number, with 10 to 15 digits");
+    }
+    // Older numbers are stored the way they were typed.
+    const taken = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM users
+      WHERE id <> ${userId} AND phone IS NOT NULL
+        AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') = ${phone}
+      LIMIT 1`;
+    if (taken.length > 0) {
+      throw new ConflictException("That phone number is already in use");
+    }
+    return phone;
   }
 
   async update(id: string, updateData: any) {
@@ -271,6 +277,19 @@ export class UsersService {
     // Validate phone format if provided
     if (updateData.phone && !this.isValidPhone(updateData.phone)) {
       throw new Error("Invalid phone format");
+    }
+
+    // An address set by an administrator counts as confirmed again.
+    if (updateData.email) {
+      const before = await this.prisma.user.findUnique({
+        where: { id },
+        select: { email: true, userSettings: { select: { privacySettings: true } } },
+      });
+      if (before?.userSettings && before.email !== updateData.email) {
+        const { [EMAIL_SELF_CHANGED]: _self, ...privacySettings } = (before.userSettings
+          .privacySettings ?? {}) as Prisma.JsonObject;
+        await this.prisma.userSettings.update({ where: { userId: id }, data: { privacySettings } });
+      }
     }
 
     return this.prisma.user.update({
