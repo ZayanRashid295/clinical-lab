@@ -4,7 +4,9 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
-        <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/uscorly-icon-32.png" />
+        <link rel="icon" type="image/svg+xml" href="/uscorly-icon.svg" />
+        <link rel="apple-touch-icon" href="/uscorly-icon-180.png" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

@@ -138,28 +138,6 @@ export const PROGRAM_UI_CSS = `
   margin-right:auto;
   letter-spacing:-0.02em;
 }
-.program-ui .brand-name{
-  font-family:var(--font-display);
-  font-weight:800;
-  font-size:1.15rem;
-  color:var(--navy-950);
-  letter-spacing:-0.02em;
-  line-height:1;
-}
-.program-ui .brand-logo{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  flex:none;
-  background:var(--navy-800);
-  overflow:hidden;
-}
-.program-ui .brand-logo img{
-  width:62%;
-  height:62%;
-  object-fit:contain;
-  display:block;
-}
 .program-ui .brand svg{flex:none}
 .program-ui .dropdown-action{
   display:block;
@@ -656,8 +634,6 @@ export const PROGRAM_UI_CSS = `
   align-items:center;
   gap:.55em;
 }
-.program-ui .footer-brand .brand-name{color:#fff}
-.program-ui .footer-brand .brand-logo{background:var(--navy-800)}
 .program-ui .footer-brand p{color:#94a8ba;font-size:.92rem;max-width:36ch}
 .program-ui .footer-col h5{font-family:var(--font-mono);text-transform:uppercase;font-size:.78rem;letter-spacing:.08em;color:var(--teal-300);margin-bottom:14px}
 .program-ui .footer-col li{margin-bottom:9px}
@@ -909,23 +885,6 @@ export const PROGRAM_UI_CSS = `
 }
 
 .program-ui .required { color: #DC2626; }
-.program-ui .brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--mkt-accent, var(--blue-600));
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-.program-ui .brand-mark img {
-  width: 62%;
-  height: 62%;
-  object-fit: contain;
-  display: block;
-}
 @media (max-width:640px){
   .program-ui .field-row { grid-template-columns: 1fr; }
 }

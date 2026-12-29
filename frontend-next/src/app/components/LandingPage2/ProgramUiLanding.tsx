@@ -13,11 +13,11 @@ import {
   type ExamProduct,
   type ExamTrack,
 } from "./landing-v2-data";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { DemoModal } from "./landing-v2-program-ui";
 import { PROGRAM_UI_CSS } from "./program-ui.css";
 import { demoPackForTrack } from "./landing-demo-lead";
 
-const LOGO_ICON = "/images/landing-v2/logo-icon.png";
 
 const IMG = {
   diagram: "/images/landing-v2/program-ui/labeled-diagram.jpeg",
@@ -105,21 +105,6 @@ function initials(name: string): string {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-}
-
-function BrandMark({ size = 32 }: { size?: number }) {
-  return (
-    <span
-      className="brand-logo"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.26,
-      }}
-    >
-      <img src={LOGO_ICON} alt="" width={size} height={size} />
-    </span>
-  );
 }
 
 function Chevron() {
@@ -356,8 +341,7 @@ export function ProgramUiLanding({
       <header className="site-header">
         <div className="container nav-inner">
           <Link href="/landing-page" className="brand" onClick={() => setMobileOpen(false)}>
-            <BrandMark />
-            <span className="brand-name">UScorly</span>
+            <BrandLogo size={40} tone="light" />
           </Link>
 
           <nav className={`main-nav${mobileOpen ? " is-open" : ""}`} id="mainNav">
@@ -663,8 +647,7 @@ export function ProgramUiLanding({
         <div className="container footer-grid">
           <div className="footer-brand">
             <span className="brand">
-              <BrandMark size={28} />
-              <span className="brand-name">UScorly</span>
+              <BrandLogo size={40} tone="dark" />
             </span>
             <p>
               Postgraduate medical examination preparation for FCPS-1 and MDMS. Every option explained. Built for

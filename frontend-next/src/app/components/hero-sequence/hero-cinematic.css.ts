@@ -29,11 +29,6 @@ export const HERO_CINEMATIC_CSS = `
     color: var(--mkt-text-muted);
   }
 
-  .landing-cinematic .landing-cinematic-header a[href="/landing-page"] > div:first-child {
-    background: var(--mkt-accent) !important;
-    box-shadow: none;
-  }
-
   .hero-cinematic {
     position: relative;
     width: 100%;

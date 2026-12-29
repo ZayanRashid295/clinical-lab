@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MenuSystem, authService } from "../src/shared";
 import { appContentRegistry } from "../src/app/config/content.registry";
 import PricingPage from "../src/app/components/Billing/PricingPage";
@@ -26,8 +27,8 @@ export default function Pricing() {
       {signedIn === false && (
         <div className="min-h-screen bg-[color:var(--app-bg)] text-[color:var(--app-text)]">
           <header className="flex items-center justify-between border-b border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-3 sm:px-6 lg:px-8">
-            <Link href="/" className="font-semibold">
-              UScorly
+            <Link href="/">
+              <BrandLogo size={40} />
             </Link>
             <Link href="/auth" className="text-sm font-medium underline-offset-2 hover:underline">
               Sign in

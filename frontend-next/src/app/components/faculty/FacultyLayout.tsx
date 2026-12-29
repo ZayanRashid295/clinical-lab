@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import {
   BarChart3,
   BookOpen,
@@ -54,9 +55,7 @@ export function FacultyLayout({
     <div className={cn(APP_PAGE_SHELL, "flex min-h-screen")}>
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950/80 lg:flex">
         <div className="border-b border-slate-200 px-5 py-6 dark:border-white/10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-            UScorly
-          </p>
+          <BrandLogo size={40} />
           <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
             Faculty Workspace
           </h2>

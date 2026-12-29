@@ -10,6 +10,7 @@ import { CINEMATIC_SECTIONS_CSS } from "../hero-sequence/cinematic-sections.css"
 import { LANDING_TYPOGRAPHY_CSS } from "../hero-sequence/landing-typography.css";
 import { LANDING_SPACING_CSS } from "../hero-sequence/landing-spacing.css";
 import { PROGRAM_SHOWCASE_CSS } from "./program-showcase.css";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MarketingThemeToggle } from "../marketing/marketing-theme";
 import {
   CATEGORIES,
@@ -22,7 +23,6 @@ import {
   type LandingNavProduct,
 } from "./use-landing-categories";
 
-const logoIcon = "/images/landing-v2/logo-icon.png";
 
 /** Hoisted so SSR/client share one string; avoids inline-template drift under HMR. */
 const LANDING_V2_CHROME_CSS = `
@@ -128,25 +128,6 @@ export interface LandingV2ChromeActions {
   primaryCtaLabel: string;
   isAuthenticated: boolean;
   onNavigateToProgram: (program: ExamTrack, product?: ExamProduct) => void;
-}
-
-function LogoBadge({ size = 34 }: { size?: number }) {
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.26,
-        background: "var(--mkt-accent)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-      }}
-    >
-      <img src={logoIcon} alt="UScorly" style={{ width: "62%", height: "62%", objectFit: "contain" }} />
-    </div>
-  );
 }
 
 function ChromeBtn({
@@ -539,7 +520,7 @@ export function LandingV2Chrome({
             onClick={closeMobile}
             style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: "1.0625rem", color: T.ink, textDecoration: "none" }}
           >
-            <LogoBadge size={32} /> UScorly
+            <BrandLogo size={40} />
           </Link>
 
           <div className="nav-desktop" style={{ display: "flex", gap: 28, fontSize: "1rem", alignItems: "center" }}>
@@ -633,8 +614,7 @@ export function LandingV2Chrome({
           <div className="footer-grid lp-footer-grid" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr" }}>
             <div>
               <div className="lp-footer-brand" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, color: "var(--mkt-text)", fontSize: "1.0625rem" }}>
-                <LogoBadge size={28} />
-                UScorly
+                <BrandLogo size={40} />
               </div>
               <p style={{ fontSize: "1rem", maxWidth: 360, color: "var(--mkt-footer-muted)", lineHeight: 1.65 }}>
                 {footerBlurb}

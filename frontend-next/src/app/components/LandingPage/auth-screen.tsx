@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Eye, EyeOff } from "lucide-react";
@@ -14,7 +15,6 @@ import { routeAfterLogin } from "@/lib/auth/post-login-route";
 export type AuthModalView = "login" | "signup";
 
 const isDev = process.env.NODE_ENV === "development";
-const LOGO_ICON = "/images/landing-v2/logo-icon.png";
 
 export const PASSWORD_HINT =
   "Use at least 8 characters with at least one letter and one number.";
@@ -137,10 +137,7 @@ export function AuthScreen({
       <div className={cn("mkt-auth-card", isSignup && "mkt-auth-card--signup")}>
         <div className="mkt-auth-card-header">
           <Link href="/landing-page" className="mkt-auth-brand">
-            <span className="mkt-auth-brand-mark">
-              <img src={LOGO_ICON} alt="" width={22} height={22} />
-            </span>
-            <span className="mkt-auth-brand-name">UScorly</span>
+            <BrandLogo size={52} />
           </Link>
 
           <h1 className="mkt-auth-card-title">

@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { LandingImageLightbox } from "./landing-v2-image-lightbox";
 import { DemoLeadFormFields, type MarketingDemoPackId } from "./landing-demo-lead";
-
-const LOGO_ICON = "/images/landing-v2/logo-icon.png";
 
 export function ProgramIcon({ name, size = 18 }: { name: string; size?: number }) {
   const stroke = {
@@ -454,10 +453,7 @@ export function DemoModal({
           <ProgramIcon name="close" />
         </button>
         <div className="modal-brand">
-          <span className="brand-mark" aria-hidden>
-            <img src={LOGO_ICON} alt="" />
-          </span>
-          <span style={{ fontFamily: "Georgia, serif", fontWeight: 600 }}>UScorly</span>
+          <BrandLogo size={44} tone="light" />
         </div>
         <DemoLeadFormFields
           badge={badge}

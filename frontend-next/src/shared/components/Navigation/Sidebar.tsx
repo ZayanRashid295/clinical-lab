@@ -2,9 +2,9 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronRight as ExpandIcon,
-  Cross,
   Home,
 } from "lucide-react";
+import { BrandLogo, BrandMark } from "@/shared/components/BrandLogo";
 import { MenuItem } from "../../../app/types/menu";
 import { iconMap } from "../Common/IconMap";
 import { useMemo } from "react";
@@ -136,14 +136,11 @@ const Sidebar: React.FC<SidebarProps> = ({
               }`}
               aria-label={`${applicationTitle} - go to dashboard`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white shadow-sm ring-2 ring-[color:var(--color-primary-400)]/35">
-                <Cross className="h-5 w-5" strokeWidth={2.4} aria-hidden />
-              </span>
-              {!isCollapsed && (
+              {isCollapsed ? (
+                <BrandMark size={32} tone="menu" />
+              ) : (
                 <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-bold leading-tight text-[color:var(--sidebar-fg)] truncate">
-                    {applicationTitle}
-                  </span>
+                  <BrandLogo size={40} tone="menu" />
                   <span className="block text-xs mt-0.5 truncate text-[color:var(--sidebar-muted)]">
                     {t(workspaceKey)}
                   </span>

@@ -1014,23 +1014,6 @@ export const LANDING_V2_CSS = `
   }
 
   .medprep-landing-v2 .lp-program .required { color: #DC2626; }
-  .medprep-landing-v2 .lp-program .brand-mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: var(--mkt-accent);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    overflow: hidden;
-  }
-  .medprep-landing-v2 .lp-program .brand-mark img {
-    width: 62%;
-    height: 62%;
-    object-fit: contain;
-    display: block;
-  }
   .medprep-landing-v2 .nav-link-active { color: var(--mkt-text) !important; font-weight: 600; }
 
   @media (max-width: 900px) {

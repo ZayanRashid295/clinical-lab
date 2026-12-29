@@ -136,30 +136,6 @@ export const MARKETING_THEME_CSS = `
     margin-bottom: 1.25rem;
   }
 
-  .mkt-auth-brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 7px;
-    background: var(--mkt-accent);
-    flex-shrink: 0;
-  }
-
-  .mkt-auth-brand-mark img {
-    width: 1.125rem;
-    height: 1.125rem;
-    object-fit: contain;
-  }
-
-  .mkt-auth-brand-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--mkt-text);
-    letter-spacing: -0.02em;
-  }
-
   .mkt-auth-card-title {
     font-size: 1.5rem;
     font-weight: 700;

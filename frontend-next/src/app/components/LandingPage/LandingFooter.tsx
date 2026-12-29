@@ -1,6 +1,6 @@
 "use client";
 
-import { Stethoscope } from "lucide-react";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 
 interface LandingFooterProps {
   onLogin: () => void;
@@ -15,12 +15,7 @@ export function LandingFooter({ onLogin, onSignup }: LandingFooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600">
-                <Stethoscope className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-lg font-bold text-white">UScorly</span>
-            </div>
+            <BrandLogo size={42} tone="dark" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
               AI-powered clinical training for students and institutions. Practice
               safely, learn from expert reasoning, and measure competency with

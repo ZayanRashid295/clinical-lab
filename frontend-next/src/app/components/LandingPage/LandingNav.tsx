@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { useRouter } from "next/router";
 import { Button } from "@/shared/ui/button";
 import {
-  Stethoscope,
   Sun,
   Moon,
   LayoutDashboard,
@@ -108,10 +108,7 @@ export function LandingNav({ onLoginClick, onSignupClick }: LandingNavProps) {
             className="flex items-center gap-2.5"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 shadow-lg shadow-primary-900/40">
-              <Stethoscope className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-lg font-bold text-white">UScorly</span>
+            <BrandLogo size={42} tone="dark" />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">

@@ -6,7 +6,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ChevronDown, Cross, Home, MoreHorizontal } from "lucide-react";
+import { ChevronDown, Home, MoreHorizontal } from "lucide-react";
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MenuItem } from "../../../app/types/menu";
 import { NAV_SIDEBAR_SECTIONS } from "../../../app/config/navSections.config";
 import { iconMap } from "../Common/IconMap";
@@ -211,10 +212,7 @@ const HorizontalMenu: React.FC<HorizontalMenuProps> = ({
           className="flex shrink-0 items-center gap-2.5 rounded-lg"
           aria-label={`${applicationTitle} - go to dashboard`}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--color-primary-500)] text-white">
-            <Cross className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-          </span>
-          <span className="text-base font-bold leading-none">{applicationTitle}</span>
+          <BrandLogo size={38} tone="menu" />
         </button>
 
         {/* Menu items */}
