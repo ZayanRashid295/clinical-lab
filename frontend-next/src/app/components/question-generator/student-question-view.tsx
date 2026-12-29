@@ -17,6 +17,7 @@ import {
 } from "@/shared/ui/alert-dialog"
 import QuestionPanel from "./question-panel"
 import ExplanationPanel from "./explanation-panel"
+import { ReportQuestionButton } from "../Launch/ReportQuestionButton"
 import { ProtectedMcqContent } from "./ProtectedMcqContent"
 import { QuestionsService } from "@/app/services/questions/questions.service"
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service"
@@ -1727,6 +1728,13 @@ export default function StudentQuestionView() {
                 </svg>
                 {markedQuestions.has(currentQuestion.id) ? "Marked" : "Mark"}
               </button>
+              {showAnswer && (
+                <ReportQuestionButton
+                  key={currentQuestion.id}
+                  questionId={currentQuestion.id}
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 text-foreground/70 dark:text-gray-300 hover:text-foreground dark:hover:text-gray-100 bg-secondary/10 dark:bg-gray-700/30 hover:bg-secondary/20 dark:hover:bg-gray-700/50 border-border/40 dark:border-gray-600 disabled:pointer-events-none"
+                />
+              )}
               <button
                 onClick={async () => {
                   setLoading(true)

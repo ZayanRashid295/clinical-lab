@@ -144,3 +144,36 @@ export function ConfirmDialog({
     </AlertDialog>
   );
 }
+
+/** One choice out of a few, as a row of buttons. */
+export function Choice<T extends string>({
+  legend,
+  labels,
+  value,
+  onChange,
+}: {
+  legend: string;
+  labels: Record<T, string>;
+  value: T | null;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(labels) as T[]).map((option) => (
+          <Button
+            key={option}
+            type="button"
+            size="sm"
+            variant={value === option ? "default" : "outline"}
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+          >
+            {labels[option]}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

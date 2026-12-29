@@ -35,7 +35,7 @@ import {
   STATUSES,
 } from "./feedback-options";
 import { FeedbackTicketView } from "./FeedbackTicketView";
-import { FormDialog } from "./FormDialog";
+import { Choice, FormDialog } from "./FormDialog";
 
 const PAGE_SIZE = 30;
 /** The most the server sends at once. */
@@ -355,37 +355,5 @@ function NewTicketDialog({
         onChange={(priority: FeedbackPriority) => onChange({ ...value, priority })}
       />
     </FormDialog>
-  );
-}
-
-function Choice<T extends string>({
-  legend,
-  labels,
-  value,
-  onChange,
-}: {
-  legend: string;
-  labels: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(labels) as T[]).map((option) => (
-          <Button
-            key={option}
-            type="button"
-            size="sm"
-            variant={value === option ? "default" : "outline"}
-            aria-pressed={value === option}
-            onClick={() => onChange(option)}
-          >
-            {labels[option]}
-          </Button>
-        ))}
-      </div>
-    </fieldset>
   );
 }

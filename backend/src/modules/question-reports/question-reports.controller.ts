@@ -1,5 +1,4 @@
 import {
-  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -17,6 +16,7 @@ import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
 import {
   CreateQuestionReportDto,
+  QueryQuestionReportsDto,
   UpdateQuestionReportDto,
 } from "./dto/question-report.dto";
 import { ActivityLogService } from "../activity-log/activity-log.service";
@@ -24,6 +24,7 @@ import {
   ACTIVITY_COMPONENTS,
   ACTIVITY_EVENTS,
 } from "../activity-log/activity-log.constants";
+import { isSupport } from "../../common/utils/moderator.util";
 import { extractRequestContext } from "../../common/utils/request-context.util";
 
 @ApiTags("question-reports")
@@ -38,37 +39,32 @@ export class QuestionReportsController {
 
   @Get("me")
   @ApiOperation({ summary: "List my submitted reports" })
-  myReports(@Request() req) {
-    return this.service.listMy(req.user?.userId);
+  myReports(@Request() req, @Query() query: QueryQuestionReportsDto) {
+    return this.service.list(req.user?.userId, query, false);
   }
 
   @Get()
-  @UseGuards(RolesGuard)
-  @Roles("ADMIN")
-  @ApiOperation({ summary: "List all reports (admin)" })
-  list(
-    @Query("status") status?: string,
-    @Query("questionId") questionId?: string
-  ) {
-    return this.service.listAll({ status, questionId });
+  @ApiOperation({ summary: "List all reports (admin) or my own" })
+  list(@Request() req, @Query() query: QueryQuestionReportsDto) {
+    return this.service.list(req.user?.userId, query, isSupport(req));
+  }
+
+  @Get("counts")
+  @ApiOperation({ summary: "Number of reports per status, all (admin) or my own" })
+  counts(@Request() req) {
+    return this.service.counts(req.user?.userId, isSupport(req));
   }
 
   @Get(":id")
   @ApiOperation({ summary: "Get a report" })
-  async get(@Request() req, @Param("id") id: string) {
-    const report: any = await this.service.findOne(id);
-    const roles: string[] = req.user?.roles ?? [];
-    const isStaff = roles.includes("ADMIN") || roles.includes("SUPERADMIN");
-    if (!isStaff && report?.reporterId !== req.user?.userId) {
-      throw new ForbiddenException("You can only view your own reports");
-    }
-    return report;
+  get(@Request() req, @Param("id") id: string) {
+    return this.service.findOne(req.user?.userId, id, isSupport(req));
   }
 
   @Post()
   @ApiOperation({ summary: "File a question report" })
   async create(@Request() req, @Body() dto: CreateQuestionReportDto) {
-    const report = await this.service.create(req.user?.userId, dto);
+    const report = await this.service.create(req.user?.userId, dto, isSupport(req));
     const ctx = extractRequestContext(req);
     this.activityLogService.logAsync({
       userId: req.user?.userId,

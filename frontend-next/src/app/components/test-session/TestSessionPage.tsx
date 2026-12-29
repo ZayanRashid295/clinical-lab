@@ -42,6 +42,7 @@ import { QuestionPaperQuestionsService } from "@/app/services/assessments/questi
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { authService } from "@/shared/services/auth.service";
 import RichContentRenderer from "@/app/components/question-generator/rich-content-renderer";
+import { ReportQuestionButton } from "@/app/components/Launch/ReportQuestionButton";
 import {
   buildExplanationContent,
   hasExplanation,
@@ -861,6 +862,11 @@ export default function TestSessionPage() {
                 >
                   <div className={paneHeadCls}>
                     <span className="font-semibold text-slate-900 dark:text-white">Explanation</span>
+                    <ReportQuestionButton
+                      key={currentQuestion.id}
+                      questionId={currentQuestion.id}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                    />
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isCorrect ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"}`}
                     >

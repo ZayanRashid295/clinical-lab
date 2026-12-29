@@ -108,6 +108,7 @@ const METRIC_LINK: Partial<Record<AchievementMetric, { label: string; href: stri
   STUDY_TASKS_COMPLETED: { label: "Open study planner", href: "/study-planner" },
   STUDY_GROUP_POSTS: { label: "Open study groups", href: "/study-groups" },
   STUDY_GROUPS_JOINED: { label: "Open study groups", href: "/study-groups" },
+  QUESTION_REPORTS_SUBMITTED: { label: "How to report", href: "/my-reports" },
   FEEDBACK_TICKETS_SUBMITTED: { label: "Send feedback", href: "/feedback" },
   MOCK_EXAMS_COMPLETED: { label: "See mock exams", href: "/mock-exams" },
 };
@@ -123,13 +124,11 @@ function compareBadges(a: AchievementWithProgress, b: AchievementWithProgress): 
   return doneShare(b) - doneShare(a) || a.points - b.points;
 }
 
-/** Drop badges that can't be earned: AI Simulation is off, and questions can't be reported yet. */
+/** Drop badges that can't be earned while AI Simulation is off. */
 function hideDisabledModuleAchievements(o: AchievementsOverview): AchievementsOverview {
   const hidden = (metric?: string) =>
     !AI_SIMULATION_ENABLED && metric === "MEDPREP_CONVERSATIONS";
-  const items = o.items.filter(
-    (i) => !hidden(i.metric) && (i.unlocked || i.metric !== "QUESTION_REPORTS_SUBMITTED")
-  );
+  const items = o.items.filter((i) => !hidden(i.metric));
   return {
     ...o,
     items,

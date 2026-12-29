@@ -385,13 +385,14 @@ export type QuestionReportStatus =
 export interface QuestionReport {
   id: string;
   questionId: string;
+  /** The start of the question; null when it was deleted. */
+  question: { text: string; number: string | null } | null;
   reporterId: string;
   reporter?: UserLite;
   reason: QuestionReportReason;
   details?: string | null;
   status: QuestionReportStatus;
   resolverId?: string | null;
-  resolver?: UserLite | null;
   resolution?: string | null;
   resolvedAt?: string | null;
   createdAt: string;

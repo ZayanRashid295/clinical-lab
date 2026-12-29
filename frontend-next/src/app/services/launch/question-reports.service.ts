@@ -12,26 +12,27 @@ export interface CreateQuestionReportPayload {
 }
 
 export interface UpdateQuestionReportPayload {
-  reason?: QuestionReportReason;
-  details?: string;
   status?: QuestionReportStatus;
+  /** An empty text removes the note. */
   resolution?: string;
-  questionId?: string;
 }
 
 export class QuestionReportsService extends BaseApiService {
   private endpoint = "/question-reports";
 
-  async listMine(): Promise<QuestionReport[]> {
-    return this.get(`${this.endpoint}/me`);
+  /** All reports for support, otherwise the user's own. */
+  async list(opts: {
+    status?: QuestionReportStatus;
+    search?: string;
+    skip: number;
+    take: number;
+  }): Promise<QuestionReport[]> {
+    return this.get(this.endpoint, opts);
   }
 
-  async listAll(opts: { status?: QuestionReportStatus; questionId?: string } = {}): Promise<QuestionReport[]> {
-    return this.get(this.endpoint, opts as Record<string, any>);
-  }
-
-  async findOne(id: string): Promise<QuestionReport> {
-    return this.get(`${this.endpoint}/${id}`);
+  /** Reports per status, regardless of filters; a status without reports is left out. */
+  async counts(): Promise<Partial<Record<QuestionReportStatus, number>>> {
+    return this.get(`${this.endpoint}/counts`);
   }
 
   async create(payload: CreateQuestionReportPayload): Promise<QuestionReport> {
