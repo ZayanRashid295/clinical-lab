@@ -132,7 +132,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onMenuChange("dashboard")}
               className={`flex min-w-0 items-start gap-3 rounded-lg text-left ${
-                isCollapsed ? "" : "flex-1 pr-8"
+                isCollapsed ? "" : "flex-1"
               }`}
               aria-label={`${applicationTitle} - go to dashboard`}
             >
@@ -151,15 +151,16 @@ const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className={`p-1.5 rounded-md text-[color:var(--sidebar-muted)] hover:bg-[color:var(--sidebar-item-hover)] hover:text-[color:var(--sidebar-fg)] transition-colors ${
-                  isCollapsed ? "" : "absolute top-3 right-3"
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[color:var(--sidebar-item-hover)] text-[color:var(--sidebar-fg)] transition-colors hover:bg-[color:var(--sidebar-item-active)] ${
+                  // Level with the logo, which is 40px high.
+                  isCollapsed ? "" : "mt-[calc(20px-0.875rem)]"
                 }`}
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
                 {isCollapsed ? (
-                  <ExpandIcon size={18} />
+                  <ExpandIcon size={16} />
                 ) : (
-                  <ChevronLeft size={22} />
+                  <ChevronLeft size={16} />
                 )}
               </button>
             )}
