@@ -9,6 +9,7 @@ import { LANDING_CINEMATIC_BODY_CSS } from "../hero-sequence/landing-cinematic-b
 import { CINEMATIC_SECTIONS_CSS } from "../hero-sequence/cinematic-sections.css";
 import { LANDING_TYPOGRAPHY_CSS } from "../hero-sequence/landing-typography.css";
 import { LANDING_SPACING_CSS } from "../hero-sequence/landing-spacing.css";
+import { LANDING_READABLE_CSS } from "../hero-sequence/landing-readable.css";
 import { PROGRAM_SHOWCASE_CSS } from "./program-showcase.css";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MarketingThemeToggle } from "../marketing/marketing-theme";
@@ -117,6 +118,7 @@ const LANDING_V2_CHROME_CSS = `
           font-weight: 600;
           color: var(--mkt-accent);
         }
+        ${LANDING_READABLE_CSS}
 `;
 
 const T = {
@@ -495,7 +497,7 @@ export function LandingV2Chrome({
 
   return (
     <div
-      className={cinematicNav ? "landing-cinematic" : undefined}
+      className={cinematicNav ? `landing-cinematic${hideFooter ? "" : " public-text"}` : undefined}
       style={
         hideFooter
           ? { minHeight: "100dvh", height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden" }
@@ -683,8 +685,8 @@ export function LandingV2Chrome({
               justifyContent: "space-between",
               flexWrap: "wrap",
               gap: 10,
-              fontSize: "0.875rem",
-              color: "var(--mkt-footer-dim)",
+              fontSize: "1.0625rem",
+              color: "var(--mkt-footer-text)",
             }}
           >
             <span>© 2026 UScorly. All rights reserved.</span>

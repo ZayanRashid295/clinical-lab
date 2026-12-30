@@ -68,7 +68,6 @@ export function CinematicSection({
     };
   }, [reducedMotion]);
 
-  const opacity = reducedMotion ? 1 : clamp(0.4 + progress * 0.6, 0.4, 1);
   const translateY = reducedMotion ? 0 : (1 - progress) * 20;
 
   return (
@@ -83,7 +82,6 @@ export function CinematicSection({
         <div
           className={`cine-section-inner cine-section-inner--${align}`}
           style={{
-            opacity,
             transform: `translateY(${translateY}px)`,
           }}
         >

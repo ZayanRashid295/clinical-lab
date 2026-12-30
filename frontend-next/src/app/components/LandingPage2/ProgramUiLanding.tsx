@@ -632,7 +632,7 @@ export function ProgramUiLanding({
                     </button>
                     <div
                       className="accordion-panel"
-                      style={{ maxHeight: open ? 240 : 0 }}
+                      style={{ maxHeight: open ? 640 : 0 }}
                     >
                       <p>{item.a}</p>
                     </div>

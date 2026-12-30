@@ -1,5 +1,8 @@
 /** Scoped clinical program-page styles (ported from ui/css/style.css). */
+import { PUBLIC_ROOT_TEXT_CSS } from "../hero-sequence/landing-readable.css";
+
 export const PROGRAM_UI_CSS = `
+${PUBLIC_ROOT_TEXT_CSS}
 /* ============================================================
    UScorly — Design tokens
    A clinical-exam aesthetic: dark bands in the site colour, mono data type.
@@ -19,8 +22,8 @@ export const PROGRAM_UI_CSS = `
   --bg:#f7f7f9;
   --surface:#ffffff;
   --ink-900:#18181b;
-  --ink-700:#3f3f46;
-  --ink-500:#63636e;
+  --ink-700:#27272a;
+  --ink-500:#4b4b55;
   --line:#e4e4e7;
   --line-strong:#cfcfd6;
   --radius-sm:6px;
@@ -62,7 +65,8 @@ export const PROGRAM_UI_CSS = `
   line-height:1.15;
   letter-spacing:-.01em;
 }
-.program-ui p{margin:0 0 1em}
+.program-ui h2{font-size:clamp(2rem,3.4vw,2.75rem)}
+.program-ui p{margin:0 0 1em;font-size:1.1875rem}
 .program-ui a{color:inherit;text-decoration:none}
 .program-ui ul, .program-ui ol{margin:0;padding:0;list-style:none}
 .program-ui img{max-width:100%;display:block}
@@ -74,7 +78,7 @@ export const PROGRAM_UI_CSS = `
  
 .program-ui .eyebrow{
   font-family:var(--font-mono);
-  font-size:.78rem;
+  font-size:1rem;
   font-weight:600;
   letter-spacing:.08em;
   text-transform:uppercase;
@@ -97,7 +101,7 @@ export const PROGRAM_UI_CSS = `
  
 .program-ui .section{padding:96px 0}
 .program-ui .section--muted{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.program-ui .section-lede{max-width:640px;color:var(--ink-700);font-size:1.05rem}
+.program-ui .section-lede{max-width:800px;color:var(--ink-700);font-size:1.25rem}
  
 /* Buttons */
 .program-ui .btn{
@@ -105,7 +109,7 @@ export const PROGRAM_UI_CSS = `
   padding:.85em 1.5em;
   border-radius:999px;
   font-weight:600;
-  font-size:.95rem;
+  font-size:1.1875rem;
   transition:transform .15s ease, box-shadow .15s ease, background .15s ease, color .15s ease;
   white-space:nowrap;
 }
@@ -119,7 +123,7 @@ export const PROGRAM_UI_CSS = `
 .program-ui .btn-ghost-light:hover{border-color:#fff}
 .program-ui .btn-outline{border:1.5px solid var(--brand-700);color:var(--brand-700);padding:.7em 1.3em}
 .program-ui .btn-outline:hover{background:var(--brand-700);color:#fff}
-.program-ui .btn-sm{padding:.6em 1.2em;font-size:.85rem}
+.program-ui .btn-sm{padding:.6em 1.2em;font-size:1.1875rem}
  
 /* ============ Header ============ */
 .program-ui .site-header{
@@ -248,7 +252,7 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .hero-banner-h1 span{color:var(--brand-300)}
 .program-ui .hero-banner-lede{
-  font-size:1.22rem;line-height:1.6;color:#e4e4ec;max-width:58ch;margin-bottom:1.5rem;
+  font-size:1.375rem;line-height:1.6;color:#e4e4ec;max-width:58ch;margin-bottom:1.5rem;
 }
 .program-ui .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
  
@@ -278,7 +282,7 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .exam-mock-bar{
   display:flex;align-items:center;justify-content:space-between;
-  font-family:var(--font-mono);font-size:.78rem;
+  font-family:var(--font-mono);font-size:1rem;
   color:var(--brand-300);
   padding-bottom:14px;margin-bottom:16px;
   border-bottom:1px solid rgba(255,255,255,.12);
@@ -287,7 +291,7 @@ export const PROGRAM_UI_CSS = `
 .program-ui .exam-timer svg circle.ring-bg{stroke:rgba(255,255,255,.15)}
 .program-ui .exam-timer svg circle.ring-fg{stroke:var(--amber-500);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
 .program-ui .exam-mock-q{
-  font-size:.98rem;line-height:1.6;color:#f6f6f9;
+  font-size:1.1875rem;line-height:1.6;color:#f6f6f9;
   margin-bottom:16px;
 }
 .program-ui .exam-mock-options{display:flex;flex-direction:column;gap:8px;position:relative}
@@ -296,12 +300,12 @@ export const PROGRAM_UI_CSS = `
   padding:11px 14px;
   border-radius:10px;
   border:1px solid rgba(255,255,255,.14);
-  font-size:.9rem;
+  font-size:1.1875rem;
   color:#dedee6;
   position:relative;
 }
 .program-ui .opt-letter{
-  font-family:var(--font-mono);font-weight:600;font-size:.8rem;
+  font-family:var(--font-mono);font-weight:600;font-size:1rem;
   width:20px;height:20px;border-radius:6px;
   background:rgba(255,255,255,.08);
   display:flex;align-items:center;justify-content:center;flex:none;
@@ -318,7 +322,7 @@ export const PROGRAM_UI_CSS = `
   flex-basis:100%;
   margin-top:8px;padding-top:8px;
   border-top:1px dashed rgba(255,255,255,.18);
-  font-size:.82rem;color:var(--correct-300);
+  font-size:1rem;color:var(--correct-300);
   line-height:1.5;
 }
  
@@ -332,13 +336,13 @@ export const PROGRAM_UI_CSS = `
 .program-ui .stat:first-child{border-left:none;padding-left:0}
 .program-ui .stat-num{
   display:block;font-family:var(--font-mono);font-weight:600;
-  font-size:1.9rem;color:var(--brand-300);letter-spacing:-.01em;
+  font-size:2.128rem;color:var(--brand-300);letter-spacing:-.01em;
 }
-.program-ui .stat-label{display:block;margin-top:6px;font-size:.85rem;color:#cbcbd6;line-height:1.4}
+.program-ui .stat-label{display:block;margin-top:6px;font-size:1.1875rem;color:#cbcbd6;line-height:1.4}
  
 /* ============ Feature cards ============ */
 .program-ui .subsection-head{margin-top:56px;padding-top:40px;border-top:1px solid var(--line)}
-.program-ui .subsection-head h3{font-size:1.5rem}
+.program-ui .subsection-head h3{font-size:1.68rem}
  
 .program-ui .feature-grid{
   margin-top:32px;
@@ -359,8 +363,8 @@ export const PROGRAM_UI_CSS = `
   overflow:hidden;
 }
 .program-ui .feature-icon img{width:100%;height:100%;object-fit:cover;border-radius:10px}
-.program-ui .feature-card h4{font-size:1.08rem;margin-bottom:.4em}
-.program-ui .feature-card p{color:var(--ink-700);font-size:.94rem;margin:0}
+.program-ui .feature-card h4{font-size:1.25rem;margin-bottom:.4em}
+.program-ui .feature-card p{color:var(--ink-700);font-size:1.1875rem;margin:0}
  
 /* ============ Bento grid ============ */
 .program-ui .bento-grid{
@@ -402,16 +406,16 @@ export const PROGRAM_UI_CSS = `
   display:flex;align-items:center;justify-content:center;
   margin-bottom:16px;position:relative;
 }
-.program-ui .bento-card--lg .bento-num{font-family:var(--font-mono);font-size:2.4rem;color:var(--brand-300);font-weight:600;line-height:1;position:relative}
-.program-ui .bento-card--lg h4{color:#fff;margin-top:.45em;font-size:1.15rem;position:relative}
-.program-ui .bento-card--lg p{color:#cbcbd6;font-size:.94rem;margin:0;max-width:40ch;position:relative}
+.program-ui .bento-card--lg .bento-num{font-family:var(--font-mono);font-size:2.688rem;color:var(--brand-300);font-weight:600;line-height:1;position:relative}
+.program-ui .bento-card--lg h4{color:#fff;margin-top:.45em;font-size:1.375rem;position:relative}
+.program-ui .bento-card--lg p{color:#cbcbd6;font-size:1.1875rem;margin:0;max-width:40ch;position:relative}
 .program-ui .bento-card .feature-icon{
   width:46px;height:46px;border-radius:12px;
   margin-bottom:16px;
   box-shadow:0 6px 16px -8px color-mix(in srgb, var(--brand-600) 55%, transparent);
 }
-.program-ui .bento-card h4{font-size:1.05rem;margin-bottom:.45em;color:var(--brand-950)}
-.program-ui .bento-card p{color:var(--ink-700);font-size:.92rem;margin:0;line-height:1.55}
+.program-ui .bento-card h4{font-size:1.25rem;margin-bottom:.45em;color:var(--brand-950)}
+.program-ui .bento-card p{color:var(--ink-700);font-size:1.1875rem;margin:0;line-height:1.55}
 
 /* Circular icon badge — used for the refreshed bento cards */
 .program-ui .icon-badge{
@@ -431,7 +435,7 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .bento-card--lg:hover .icon-badge{background:rgba(255,255,255,.08);color:var(--brand-300);border-color:rgba(255,255,255,.18)}
 .program-ui .bento-tag{
-  font-family:var(--font-mono);font-size:.72rem;font-weight:600;
+  font-family:var(--font-mono);font-size:1rem;font-weight:600;
   letter-spacing:.06em;text-transform:uppercase;
   color:var(--brand-700);margin-bottom:8px;display:block;
 }
@@ -467,10 +471,10 @@ export const PROGRAM_UI_CSS = `
   border-bottom:1px solid rgba(255,255,255,.12);
 }
 .program-ui .included-tag{
-  font-family:var(--font-mono);font-size:.78rem;font-weight:600;
+  font-family:var(--font-mono);font-size:1rem;font-weight:600;
   letter-spacing:.08em;text-transform:uppercase;color:var(--brand-300);
 }
-.program-ui .included-count{font-family:var(--font-mono);font-weight:600;font-size:1.3rem;color:#fff}
+.program-ui .included-count{font-family:var(--font-mono);font-weight:600;font-size:1.456rem;color:#fff}
 .program-ui .included-list{
   position:relative;
   display:grid;grid-template-columns:repeat(2,1fr);gap:28px 44px;
@@ -484,8 +488,8 @@ export const PROGRAM_UI_CSS = `
   color:var(--brand-300);
   display:flex;align-items:center;justify-content:center;
 }
-.program-ui .included-list h4{color:#fff;font-size:1rem;margin-bottom:.3em}
-.program-ui .included-list p{color:#cbcbd6;font-size:.88rem;margin:0;line-height:1.55}
+.program-ui .included-list h4{color:#fff;font-size:1.25rem;margin-bottom:.3em}
+.program-ui .included-list p{color:#cbcbd6;font-size:1.1875rem;margin:0;line-height:1.55}
 @media (max-width:700px){
 .program-ui .included-panel{padding:28px 24px}
 .program-ui .included-list{grid-template-columns:1fr}
@@ -522,8 +526,8 @@ export const PROGRAM_UI_CSS = `
   font-family:var(--font-mono);font-weight:600;
   margin-bottom:18px;position:relative;z-index:1;
 }
-.program-ui .step h4{font-size:1.02rem}
-.program-ui .step p{color:var(--ink-700);font-size:.9rem}
+.program-ui .step h4{font-size:1.25rem}
+.program-ui .step p{color:var(--ink-700);font-size:1.1875rem}
  
 @media (max-width:860px){
 .program-ui .steps{grid-template-columns:1fr;gap:28px}
@@ -539,7 +543,7 @@ export const PROGRAM_UI_CSS = `
   padding:26px;
 }
 .program-ui .testimonial p{
-  font-size:1rem;color:var(--brand-950);
+  font-size:1.25rem;color:var(--brand-950);
   position:relative;padding-left:22px;
 }
 .program-ui .testimonial p::before{
@@ -548,12 +552,12 @@ export const PROGRAM_UI_CSS = `
   border-left:2px solid var(--brand-700);
   border-bottom:2px solid var(--brand-700);
 }
-.program-ui .testimonial footer{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:.88rem;color:var(--ink-500)}
+.program-ui .testimonial footer{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:1.1875rem;color:var(--ink-500)}
 .program-ui .avatar{
   width:36px;height:36px;border-radius:50%;
   background:var(--brand-900);color:var(--brand-300);
   display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-mono);font-weight:600;font-size:.8rem;flex:none;
+  font-family:var(--font-mono);font-weight:600;font-size:1rem;flex:none;
 }
  
 /* ============ CTA band ============ */
@@ -583,7 +587,7 @@ export const PROGRAM_UI_CSS = `
   color:#fff;font-size:clamp(2rem,4.2vw,2.85rem);letter-spacing:-.02em;margin-bottom:.35em;
   text-shadow:0 0 48px color-mix(in srgb, var(--color-primary-500) 28%, transparent);
 }
-.program-ui .cta-band .cta-lead{color:#e6e6ee;font-size:1.12rem;margin-bottom:28px}
+.program-ui .cta-band .cta-lead{color:#e6e6ee;font-size:1.375rem;margin-bottom:28px}
 .program-ui .cta-band .pill-row{margin-bottom:32px}
 .program-ui .cta-band .pill{
   background:rgba(255,255,255,.08);
@@ -614,11 +618,11 @@ export const PROGRAM_UI_CSS = `
 .program-ui .accordion-trigger{
   width:100%;display:flex;align-items:center;justify-content:space-between;
   padding:20px 4px;text-align:left;
-  font-family:var(--font-display);font-weight:700;font-size:1.02rem;
+  font-family:var(--font-display);font-weight:700;font-size:1.25rem;
   color:var(--brand-950);
 }
 .program-ui .accordion-icon{
-  font-family:var(--font-mono);color:var(--brand-600);font-size:1.2rem;
+  font-family:var(--font-mono);color:var(--brand-600);font-size:1.375rem;
   transition:transform .2s ease;flex:none;margin-left:16px;
 }
 .program-ui .accordion-item.is-open .accordion-icon{transform:rotate(45deg)}
@@ -638,12 +642,12 @@ export const PROGRAM_UI_CSS = `
   align-items:center;
   gap:.55em;
 }
-.program-ui .footer-brand p{color:#a3a3b2;font-size:.92rem;max-width:36ch}
-.program-ui .footer-col h5{font-family:var(--font-mono);text-transform:uppercase;font-size:.78rem;letter-spacing:.08em;color:var(--brand-300);margin-bottom:14px}
+.program-ui .footer-brand p{color:#cbcbd6;font-size:1.1875rem;max-width:36ch}
+.program-ui .footer-col h5{font-family:var(--font-mono);text-transform:uppercase;font-size:1rem;letter-spacing:.08em;color:var(--brand-300);margin-bottom:14px}
 .program-ui .footer-col li{margin-bottom:9px}
-.program-ui .footer-col a{font-size:.92rem;color:#cbcbd6}
+.program-ui .footer-col a{font-size:1.1875rem;color:#cbcbd6}
 .program-ui .footer-col a:hover{color:#fff}
-.program-ui .footer-bottom{border-top:1px solid rgba(255,255,255,.12);padding:20px 24px;font-size:.82rem;color:#9393a3}
+.program-ui .footer-bottom{border-top:1px solid rgba(255,255,255,.12);padding:20px 24px;font-size:1.0625rem;color:#cbcbd6}
  
 /* ============ Home hero (two-column, no photo) ============ */
 .program-ui .home-hero{padding:64px 0 0}
@@ -652,24 +656,24 @@ export const PROGRAM_UI_CSS = `
   align-items:center;padding-bottom:64px;
 }
 .program-ui .home-hero h1{font-size:clamp(2.3rem,4.3vw,3.2rem)}
-.program-ui .home-hero-sub{font-family:var(--font-display);font-weight:600;font-size:1.15rem;color:var(--ink-700);margin-bottom:18px}
+.program-ui .home-hero-sub{font-family:var(--font-display);font-weight:600;font-size:1.375rem;color:var(--ink-700);margin-bottom:18px}
 .program-ui .pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
 .program-ui .pill{
   display:inline-flex;align-items:center;gap:6px;
   padding:.45em .95em;border-radius:999px;
   border:1px solid var(--line-strong);
   background:var(--surface);
-  font-size:.82rem;font-weight:600;color:var(--brand-900);
+  font-size:1rem;font-weight:600;color:var(--brand-900);
 }
 .program-ui .pill svg{color:var(--brand-700);flex:none}
 .program-ui .pill-row--center{justify-content:center}
-.program-ui .hero-fineprint{margin-top:10px;font-size:.85rem;color:var(--ink-500)}
+.program-ui .hero-fineprint{margin-top:10px;font-size:1.1875rem;color:var(--ink-500)}
  
 /* ============ Trust stat + star ratings ============ */
 .program-ui .trust-stat{max-width:640px;margin:8px auto 44px;text-align:center}
-.program-ui .star-row{color:var(--amber-500);font-size:1.3rem;letter-spacing:.15em;margin-bottom:12px}
+.program-ui .star-row{color:var(--amber-500);font-size:1.456rem;letter-spacing:.15em;margin-bottom:12px}
 .program-ui .trust-stat .mission-statement{font-size:clamp(1.2rem,2.2vw,1.5rem)}
-.program-ui .testimonial .stars{display:block;color:var(--amber-500);font-size:.8rem;letter-spacing:.2em;margin-bottom:10px}
+.program-ui .testimonial .stars{display:block;color:var(--amber-500);font-size:1rem;letter-spacing:.2em;margin-bottom:10px}
  
 /* Product mockup card used in home hero */
 .program-ui .platform-mock{
@@ -684,7 +688,7 @@ export const PROGRAM_UI_CSS = `
   padding:16px;
 }
 .program-ui .mock-panel-label{
-  font-family:var(--font-mono);font-size:.72rem;color:var(--brand-300);
+  font-family:var(--font-mono);font-size:1rem;color:var(--brand-300);
   text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:block;
 }
  
@@ -720,17 +724,17 @@ export const PROGRAM_UI_CSS = `
 .program-ui .section-lede + .feature-row{margin-top:16px}
 .program-ui .feature-row + .feature-row{border-top:1px solid var(--line)}
 .program-ui .feature-row.reverse .feature-row-media{order:2}
-.program-ui .feature-row-text h3{font-size:1.6rem}
-.program-ui .feature-row-text p{color:var(--ink-700);font-size:1.02rem;max-width:48ch}
+.program-ui .feature-row-text h3{font-size:1.792rem}
+.program-ui .feature-row-text p{color:var(--ink-700);font-size:1.25rem;max-width:48ch}
  
 /* Mini MCQ visual (reuses exam-mock look at smaller scale) */
 .program-ui .mini-mcq{background:var(--brand-950);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow-card)}
-.program-ui .mini-mcq p{color:#f6f6f9;font-size:.92rem;margin-bottom:14px}
+.program-ui .mini-mcq p{color:#f6f6f9;font-size:1.1875rem;margin-bottom:14px}
 .program-ui .mini-mcq ul{display:flex;flex-direction:column;gap:8px}
 .program-ui .mini-mcq li{
   display:flex;align-items:flex-start;gap:10px;padding:10px 13px;
   border-radius:10px;border:1px solid rgba(255,255,255,.14);
-  font-size:.87rem;color:#dedee6;
+  font-size:1.1875rem;color:#dedee6;
 }
 .program-ui .mini-mcq li.is-correct{border-color:rgba(134,239,172,.55);background:rgba(34,197,94,.16);flex-wrap:wrap}
 .program-ui .mini-mcq li.is-wrong{border-color:rgba(229,161,58,.4)}
@@ -739,7 +743,7 @@ export const PROGRAM_UI_CSS = `
 .program-ui .mini-mcq .opt-explain{
   flex-basis:100%;margin-top:8px;padding-top:8px;
   border-top:1px dashed rgba(255,255,255,.18);
-  font-size:.8rem;color:var(--correct-300);line-height:1.5;
+  font-size:1rem;color:var(--correct-300);line-height:1.5;
 }
  
 /* Labeled diagram photo */
@@ -749,8 +753,8 @@ export const PROGRAM_UI_CSS = `
 /* Mini analytics chart visual */
 .program-ui .mini-chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:26px;box-shadow:var(--shadow-card)}
 .program-ui .mini-chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
-.program-ui .mini-chart-head span:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-500);text-transform:uppercase;letter-spacing:.06em}
-.program-ui .mini-chart-score{font-family:var(--font-mono);font-weight:600;color:var(--brand-700);font-size:1.1rem}
+.program-ui .mini-chart-head span:first-child{font-family:var(--font-mono);font-size:1rem;color:var(--ink-500);text-transform:uppercase;letter-spacing:.06em}
+.program-ui .mini-chart-score{font-family:var(--font-mono);font-weight:600;color:var(--brand-700);font-size:1.375rem}
 .program-ui .mini-chart-bars{display:flex;align-items:flex-end;gap:14px;height:150px}
 .program-ui .mini-chart-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px}
 .program-ui .mini-chart-bar span.bar{
@@ -758,7 +762,7 @@ export const PROGRAM_UI_CSS = `
   background:linear-gradient(180deg, var(--color-primary-400), var(--brand-600));
 }
 .program-ui .mini-chart-bar.is-low span.bar{background:linear-gradient(180deg, var(--amber-500), #d98e2a)}
-.program-ui .mini-chart-bar label{font-size:.72rem;color:var(--ink-500);text-align:center}
+.program-ui .mini-chart-bar label{font-size:1rem;color:var(--ink-500);text-align:center}
  
 @media (max-width:900px){
 .program-ui .home-hero-grid{grid-template-columns:1fr}
@@ -779,7 +783,7 @@ export const PROGRAM_UI_CSS = `
 }
 @media (max-width:600px){
 .program-ui .section{padding:64px 0}
-.program-ui h1{font-size:2rem !important}
+.program-ui h1{font-size:2.24rem !important}
 }
 
 /* Demo modal (shared DemoModal component) */
@@ -819,7 +823,7 @@ export const PROGRAM_UI_CSS = `
   margin-bottom: 22px;
 }
 .program-ui .modal-title {
-  font-size: 1.15rem;
+  font-size: 1.375rem;
   text-align: center;
   margin-bottom: 24px;
   line-height: 1.4;
@@ -834,7 +838,7 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .field {
   display: block;
-  font-size: 0.82rem;
+  font-size: 1rem;
   color: var(--ink-500);
   font-weight: 500;
 }
@@ -845,7 +849,7 @@ export const PROGRAM_UI_CSS = `
   border-radius: 8px;
   border: 1px solid var(--line);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 1.1875rem;
   color: var(--ink-900);
   background: var(--surface);
   margin-top: 6px;
@@ -862,8 +866,8 @@ export const PROGRAM_UI_CSS = `
   color: #0f172a !important;
 }
 .program-ui .demo-lead-modal .modal-title {
-  white-space: nowrap;
-  font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+  text-wrap: balance;
+  font-size: 1.375rem;
   line-height: 1.35;
 }
 .program-ui .demo-lead-modal {

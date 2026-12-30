@@ -971,8 +971,8 @@ export const LANDING_V2_CSS = `
   }
   .medprep-landing-v2 .lp-program .demo-lead-modal .modal-title,
   .program-ui .demo-lead-modal .modal-title {
-    white-space: nowrap;
-    font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+    text-wrap: balance;
+    font-size: 1.375rem;
     line-height: 1.35;
   }
   .medprep-landing-v2 .lp-program .demo-lead-modal,
