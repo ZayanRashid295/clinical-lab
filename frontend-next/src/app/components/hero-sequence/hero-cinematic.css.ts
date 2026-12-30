@@ -24,9 +24,21 @@ export const HERO_CINEMATIC_CSS = `
     color: var(--mkt-accent) !important;
   }
 
+  /* The plain accent is too dark to read on the dark bar. */
+  .dark .landing-cinematic .landing-cinematic-header .nav-link-active {
+    color: color-mix(in srgb, var(--mkt-accent) 55%, #fff) !important;
+  }
+
   .landing-cinematic .landing-cinematic-header .mkt-theme-toggle {
+    width: 2.875rem;
+    height: 2.875rem;
     border-color: var(--mkt-border);
     color: var(--mkt-text-muted);
+  }
+
+  .landing-cinematic .landing-cinematic-header .mkt-theme-toggle svg {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .hero-cinematic {
@@ -654,6 +666,10 @@ export const HERO_CINEMATIC_CSS = `
     text-transform: uppercase;
     color: var(--cine-accent-muted, var(--mkt-accent-muted)) !important;
     margin-bottom: 1.25rem;
+  }
+
+  html.dark .hero-cinematic .hero-brand-kicker {
+    color: color-mix(in srgb, var(--mkt-accent) 55%, #fff) !important;
   }
 
   .hero-cinematic .hero-brand-kicker-dot {

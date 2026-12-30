@@ -96,7 +96,7 @@ export function TopicSelector({ systems, error, selection, onSelectionChange }: 
           </div>
           <button 
             onClick={toggleExpandAll}
-            className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors"
+            className="flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
           >
             <span className="font-medium">{hasExpanded ? "-" : "+"}</span>
             <span>{hasExpanded ? "Collapse All" : "Expand All"}</span>
@@ -165,7 +165,7 @@ export function TopicSelector({ systems, error, selection, onSelectionChange }: 
                         }}
                         className={`p-1 rounded-md transition-colors ${
                           topicExpanded
-                            ? "bg-primary/20 dark:bg-primary/30 text-primary"
+                            ? "bg-primary/20 dark:bg-primary/30 text-primary-600 dark:text-primary-300"
                             : "hover:bg-muted dark:hover:bg-gray-700/50 text-muted-foreground dark:text-gray-400 hover:text-foreground dark:hover:text-gray-100"
                         }`}
                       >
@@ -232,7 +232,7 @@ export function TopicSelector({ systems, error, selection, onSelectionChange }: 
             <span className="ml-1">(all topics are included)</span>
           )}
           {selectedSubtopics.length > 0 && (
-            <span className="ml-2 text-primary dark:text-blue-400">
+            <span className="ml-2 text-primary-600 dark:text-primary-400">
               ({selectedSubtopics.length} subtopic{selectedSubtopics.length === 1 ? "" : "s"})
             </span>
           )}

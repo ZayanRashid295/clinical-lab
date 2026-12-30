@@ -582,7 +582,7 @@ export function AchievementsCatalogSection({
                       <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                         {row.total.toLocaleString()}
                       </p>
-                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground dark:text-slate-500">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
                         pts
                       </p>
                     </div>

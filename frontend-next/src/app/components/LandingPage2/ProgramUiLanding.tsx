@@ -341,7 +341,7 @@ export function ProgramUiLanding({
       <header className="site-header">
         <div className="container nav-inner">
           <Link href="/landing-page" className="brand" onClick={() => setMobileOpen(false)}>
-            <BrandLogo size={40} tone="light" />
+            <BrandLogo size={50} tone="light" />
           </Link>
 
           <nav className={`main-nav${mobileOpen ? " is-open" : ""}`} id="mainNav">

@@ -97,8 +97,9 @@ export const LANDING_CINEMATIC_BODY_CSS = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.625rem 1.25rem;
-    font-size: 0.9375rem;
+    padding: 0.75rem 1.625rem;
+    font-size: 1.125rem;
+    white-space: nowrap;
     font-weight: 600;
     font-family: inherit;
     color: var(--cine-on-accent) !important;
@@ -125,6 +126,14 @@ export const LANDING_CINEMATIC_BODY_CSS = `
   .landing-cinematic .lp-step-num,
   .landing-cinematic .lp-highlight-kicker {
     color: var(--cine-accent) !important;
+  }
+
+  /* The plain accent is too dark for small text on the dark page. */
+  html.dark .landing-cinematic .lp-kicker,
+  html.dark .landing-cinematic .lp-program .eyebrow,
+  html.dark .landing-cinematic .lp-step-num,
+  html.dark .landing-cinematic .lp-highlight-kicker {
+    color: color-mix(in srgb, var(--cine-accent) 55%, #fff) !important;
   }
 
   .landing-cinematic .lp-section-title,

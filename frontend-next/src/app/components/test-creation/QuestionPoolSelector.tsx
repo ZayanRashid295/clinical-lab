@@ -25,7 +25,7 @@ export function QuestionPoolSelector({ selectedPool, onPoolChange, stats }: Ques
       description: "Selects questions from a set of new/unseen questions",
       count: stats?.unused ?? 0,
       icon: <Sparkles className="h-3.5 w-3.5" />,
-      color: "text-blue-400 dark:text-blue-400 bg-blue-500/10 dark:bg-blue-500/20",
+      color: "text-primary-600 dark:text-primary-400 bg-[rgba(var(--color-primary-500-rgb),0.14)]",
     },
     {
       id: "incorrect",
@@ -72,7 +72,7 @@ export function QuestionPoolSelector({ selectedPool, onPoolChange, stats }: Ques
                 className={`flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-lg text-center transition-all ${
                   isSelected
                     ? pool.id === "unused"
-                      ? "bg-blue-500 dark:bg-blue-600 text-white shadow-sm"
+                      ? "bg-primary-600 text-white shadow-sm"
                       : pool.id === "correct"
                         ? "bg-emerald-500 dark:bg-emerald-600 text-white shadow-sm"
                         : pool.id === "incorrect"

@@ -37,6 +37,12 @@ const LANDING_V2_CHROME_CSS = `
         ${LANDING_TYPOGRAPHY_CSS}
         ${LANDING_SPACING_CSS}
         ${PROGRAM_SHOWCASE_CSS}
+        /* The full menu needs about 940px, more with a longer button ("Go to dashboard"). */
+        @media (min-width: 769px) and (max-width: 940px) {
+          .nav-desktop { display: none !important; }
+          .nav-mobile-toggle { display: flex !important; }
+          .mobile-menu-overlay { display: block !important; }
+        }
         .nav-cat-dropdown { position: relative; }
         .nav-cat-menu {
           position: absolute;
@@ -62,10 +68,10 @@ const LANDING_V2_CHROME_CSS = `
           border: none;
           background: transparent;
           border-radius: 8px;
-          padding: 10px 12px;
+          padding: 10px 14px;
           cursor: pointer;
           font-family: inherit;
-          font-size: 0.9375rem;
+          font-size: 1.0625rem;
           font-weight: 600;
           color: var(--mkt-text);
           transition: background .15s ease;
@@ -176,8 +182,8 @@ function ChromeBtn({
         border: isPrimary ? "none" : `1px solid ${hovered ? T.teal : T.line}`,
         background: isPrimary ? (hovered ? T.tealDeep : T.teal) : "transparent",
         color: isPrimary ? "#fff" : T.ink,
-        padding: "10px 20px",
-        fontSize: "0.9375rem",
+        padding: "12px 26px",
+        fontSize: "1.0625rem",
         fontFamily: "inherit",
         width: fullWidth ? "100%" : "auto",
         transition: "background .15s ease, border-color .15s ease",
@@ -203,7 +209,7 @@ const Icon = {
     </svg>
   ),
   chevron: (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <polyline points="6 9 12 15 18 9" />
     </svg>
   ),
@@ -229,11 +235,12 @@ function NavLink({
       style={{
         color: active || hov ? T.ink : T.slate,
         textDecoration: "none",
-        fontSize: "1rem",
-        fontWeight: active ? 600 : 400,
+        fontSize: "1.1875rem",
+        fontWeight: active ? 600 : 500,
         transition: "color .15s",
         cursor: "pointer",
         padding: "4px 0",
+        whiteSpace: "nowrap",
       }}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
@@ -314,10 +321,11 @@ function CategoryNavDropdown({
           border: "none",
           cursor: "pointer",
           fontFamily: "inherit",
-          fontSize: "1rem",
-          fontWeight: active ? 600 : 400,
+          fontSize: "1.1875rem",
+          fontWeight: active ? 600 : 500,
           color: active || open ? T.ink : T.slate,
           padding: "4px 0",
+          whiteSpace: "nowrap",
           display: "inline-flex",
           alignItems: "center",
           gap: 6,
@@ -375,8 +383,8 @@ function MobileCategoryBlock({
           border: "none",
           cursor: "pointer",
           fontFamily: "inherit",
-          fontSize: "1rem",
-          fontWeight: active ? 600 : 400,
+          fontSize: "1.1875rem",
+          fontWeight: active ? 600 : 500,
           color: active ? T.ink : T.slate,
           padding: 0,
           width: "100%",
@@ -403,7 +411,7 @@ function MobileCategoryBlock({
                 border: "none",
                 cursor: "pointer",
                 fontFamily: "inherit",
-                fontSize: "0.9375rem",
+                fontSize: "1.0625rem",
                 color: T.ink,
                 padding: "6px 0",
                 textAlign: "left",
@@ -514,16 +522,16 @@ export function LandingV2Chrome({
               }),
         }}
       >
-        <Container style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 18, paddingBottom: 18 }}>
+        <Container style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 16, paddingBottom: 16 }}>
           <Link
             href="/landing-page"
             onClick={closeMobile}
             style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, fontSize: "1.0625rem", color: T.ink, textDecoration: "none" }}
           >
-            <BrandLogo size={40} />
+            <BrandLogo size={50} />
           </Link>
 
-          <div className="nav-desktop" style={{ display: "flex", gap: 28, fontSize: "1rem", alignItems: "center" }}>
+          <div className="nav-desktop" style={{ display: "flex", gap: "clamp(16px, 2.6vw, 36px)", alignItems: "center" }}>
             <NavLink href={homeHref} active={activePage === "home"} onClick={activePage === "home" ? closeMobile : undefined}>
               Home
             </NavLink>

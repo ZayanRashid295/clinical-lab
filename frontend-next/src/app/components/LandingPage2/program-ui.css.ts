@@ -127,7 +127,7 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .nav-inner{
   display:flex;align-items:center;gap:28px;
-  height:72px;
+  height:82px;
 }
 .program-ui .brand{
   display:flex;align-items:center;gap:.55em;
@@ -160,7 +160,7 @@ export const PROGRAM_UI_CSS = `
   padding:.6em .9em;
   border-radius:8px;
   font-weight:600;
-  font-size:.95rem;
+  font-size:1.125rem;
   color:var(--ink-700);
 }
 .program-ui .nav-link:hover, .program-ui .nav-item.is-open .nav-link{color:var(--navy-950);background:rgba(28,111,201,.08)}
@@ -187,16 +187,17 @@ export const PROGRAM_UI_CSS = `
 }
 .program-ui .dropdown a,
 .program-ui .dropdown .dropdown-action{
-  display:block;width:100%;padding:.65em .85em;border-radius:6px;font-size:.92rem;font-weight:600;color:var(--ink-900);text-align:left
+  display:block;width:100%;padding:.65em .85em;border-radius:6px;font-size:1.0625rem;font-weight:600;color:var(--ink-900);text-align:left
 }
 .program-ui .dropdown a:hover,
 .program-ui .dropdown .dropdown-action:hover{background:var(--bg);color:var(--blue-600)}
+.program-ui .site-header .nav-cta{padding:.7em 1.4em;font-size:1.0625rem}
 .program-ui .nav-toggle{display:none;padding:8px}
 .program-ui .nav-toggle span{display:block;width:22px;height:2px;background:var(--navy-950);margin:5px 0;transition:transform .2s ease, opacity .2s ease}
  
 @media (max-width:860px){
 .program-ui .main-nav{
-    position:fixed;inset:72px 0 0 0;
+    position:fixed;inset:82px 0 0 0;
     background:var(--surface);
     flex-direction:column;align-items:stretch;
     padding:16px;gap:2px;
@@ -208,7 +209,7 @@ export const PROGRAM_UI_CSS = `
 .program-ui .dropdown{position:static;box-shadow:none;border:none;opacity:1;visibility:visible;transform:none;display:none;padding:0 0 0 12px;background:transparent}
 .program-ui .nav-item.is-open .dropdown{display:block}
 .program-ui .dropdown-panel{box-shadow:none;border:none;background:transparent;padding:0}
-.program-ui .nav-cta{display:none}
+.program-ui .site-header .nav-cta{display:none}
 .program-ui .nav-toggle{display:block}
 }
  

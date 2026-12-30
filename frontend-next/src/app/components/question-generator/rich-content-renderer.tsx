@@ -1884,7 +1884,7 @@ function renderPerAnswerExplanations(
                     </span>
                   </span>
                   {isSelected && (
-                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary border border-primary/20 dark:border-primary/30">
+                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-primary/10 dark:bg-primary/20 text-primary-700 dark:text-primary-300 border border-primary/20 dark:border-primary/30">
                       You selected
                     </span>
                   )}

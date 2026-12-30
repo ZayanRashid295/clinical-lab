@@ -59,7 +59,7 @@ export const HeaderUserMenu: React.FC<{
               ${
                 onBar
                   ? "hover:bg-[color:var(--sidebar-item-hover)]"
-                  : "border border-slate-200 bg-white/70 shadow-sm hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-900"
+                  : "border border-slate-200 bg-white/70 shadow-sm hover:bg-white dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:bg-zinc-900"
               }
             `}
             aria-label="Open user menu"
@@ -68,14 +68,14 @@ export const HeaderUserMenu: React.FC<{
             <span className="hidden md:block text-right leading-tight">
               <span
                 className={`${typography.ui.regular} block ${
-                  onBar ? "text-white" : "text-slate-900 dark:text-slate-50"
+                  onBar ? "text-white" : "text-slate-900 dark:text-zinc-50"
                 }`}
               >
                 {user?.name || "User"}
               </span>
               <span
                 className={`block text-[10px] font-medium uppercase tracking-wide ${
-                  onBar ? "text-white/70" : "text-slate-500 dark:text-slate-400"
+                  onBar ? "text-white/70" : "text-slate-500 dark:text-zinc-400"
                 }`}
               >
                 {roleLabel}
@@ -85,7 +85,7 @@ export const HeaderUserMenu: React.FC<{
               className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${
                 onBar
                   ? "h-8 w-8 bg-[color:var(--color-primary-500)] text-sm"
-                  : "h-9 w-9 bg-gradient-to-br from-primary-500 to-primary-700 shadow-sm ring-2 ring-white/70 dark:ring-slate-800/80"
+                  : "h-9 w-9 bg-gradient-to-br from-primary-500 to-primary-700 shadow-sm ring-2 ring-white/70 dark:ring-zinc-800/80"
               }`}
             >
               {initials}
@@ -97,7 +97,7 @@ export const HeaderUserMenu: React.FC<{
           className={`
             w-64 rounded-xl p-1.5
             bg-white text-slate-900 border border-slate-200/80 shadow-xl
-            dark:bg-slate-950 dark:text-slate-50 dark:border-slate-800/80
+            dark:bg-zinc-900 dark:text-zinc-50 dark:border-zinc-800/80
           `}
         >
           <DropdownMenuLabel className="px-2 py-2">
@@ -105,7 +105,7 @@ export const HeaderUserMenu: React.FC<{
               <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                 {user?.name || "User"}
               </p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
                 {user?.email || roleLabel}
               </p>
             </div>

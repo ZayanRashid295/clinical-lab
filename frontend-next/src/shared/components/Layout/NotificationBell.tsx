@@ -168,21 +168,21 @@ export default function NotificationBell({
         onClick={() => setOpen((v) => !v)}
         className={`relative h-9 w-9 inline-flex items-center justify-center rounded-md transition-colors ${
           buttonClassName ??
-          "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-900"
+          "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800"
         }`}
         title="Notifications"
         aria-label="Notifications"
       >
         <Bell size={18} className="sm:w-5 sm:h-5" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 rounded-full bg-rose-600 text-white text-[10px] leading-none min-w-[18px] h-[18px] px-1 flex items-center justify-center font-semibold shadow-sm ring-2 ring-white dark:ring-slate-950">
+          <span className="absolute -top-1 -right-1 rounded-full bg-rose-600 text-white text-[10px] leading-none min-w-[18px] h-[18px] px-1 flex items-center justify-center font-semibold shadow-sm ring-2 ring-white dark:ring-zinc-950">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(420px,calc(100vw-1rem))] bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 rounded-xl shadow-xl z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40">
+        <div className="fixed inset-x-2 top-14 mt-2 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-[420px] bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800/80 rounded-xl shadow-xl z-50 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/40">
             <div>
               <p className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</p>
               {unread > 0 && (
@@ -195,14 +195,14 @@ export default function NotificationBell({
               {unread > 0 && (
                 <button
                   onClick={onMarkAll}
-                  className="text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline px-2 py-1"
+                  className="text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline px-2 py-1"
                 >
                   Mark all read
                 </button>
               )}
               <button
                 onClick={() => setOpen(false)}
-                className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500"
                 aria-label="Close"
               >
                 <X size={14} />
@@ -210,7 +210,7 @@ export default function NotificationBell({
             </div>
           </div>
 
-          <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800">
             {loading ? (
               <div className="p-6 text-sm text-muted-foreground text-center">
                 Loading…
@@ -218,13 +218,13 @@ export default function NotificationBell({
             ) : failed ? (
               <div className="p-8 text-center text-sm text-muted-foreground" role="alert">
                 Couldn&apos;t load your notifications.
-                <button onClick={fetchList} className="mt-2 block w-full font-medium text-teal-700 hover:underline dark:text-teal-300">
+                <button onClick={fetchList} className="mt-2 block w-full font-medium text-primary-700 hover:underline dark:text-primary-300">
                   Try again
                 </button>
               </div>
             ) : items.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">
-                <Bell className="mx-auto mb-2 text-slate-300 dark:text-slate-700" size={26} />
+                <Bell className="mx-auto mb-2 text-slate-300 dark:text-zinc-700" size={26} />
                 You&apos;re all caught up.
               </div>
             ) : (
@@ -233,14 +233,14 @@ export default function NotificationBell({
                   key={n.id}
                   className={`group px-4 py-3 cursor-pointer transition-colors ${
                     n.isRead
-                      ? "bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-900/50"
-                      : "bg-teal-50/60 dark:bg-teal-900/15 hover:bg-teal-50 dark:hover:bg-teal-900/25"
+                      ? "bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                      : "bg-[rgba(var(--color-primary-500-rgb),0.07)] hover:bg-[rgba(var(--color-primary-500-rgb),0.12)] dark:bg-[rgba(var(--color-primary-500-rgb),0.12)] dark:hover:bg-[rgba(var(--color-primary-500-rgb),0.18)]"
                   }`}
                   onClick={() => onItemClick(n)}
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className="mt-1 w-2 h-2 rounded-full bg-teal-500"
+                      className="mt-1 w-2 h-2 rounded-full bg-primary-500"
                       style={{ visibility: n.isRead ? "hidden" : "visible" }}
                     />
                     <div className="flex-1 min-w-0">
@@ -252,7 +252,7 @@ export default function NotificationBell({
                           {timeAgo(n.createdAt)}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">
+                      <p className="text-xs text-slate-600 dark:text-zinc-300 line-clamp-2 mt-0.5">
                         {plainPreview(n.message)}
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export default function NotificationBell({
                             e.stopPropagation();
                             onMarkRead(n.id);
                           }}
-                          className="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+                          className="p-1 rounded-md text-slate-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-[rgba(var(--color-primary-500-rgb),0.12)]"
                           title="Mark as read"
                           aria-label={`Mark as read: ${n.title}`}
                         >
@@ -293,7 +293,7 @@ export default function NotificationBell({
               router.push("/notifications");
               setOpen(false);
             }}
-            className="w-full text-center py-2.5 text-xs font-medium text-teal-700 dark:text-teal-300 hover:bg-slate-50 dark:hover:bg-slate-900 border-t border-slate-100 dark:border-slate-800"
+            className="w-full text-center py-2.5 text-xs font-medium text-primary-700 dark:text-primary-300 hover:bg-slate-50 dark:hover:bg-zinc-800 border-t border-slate-100 dark:border-zinc-800"
           >
             View all notifications
           </button>
