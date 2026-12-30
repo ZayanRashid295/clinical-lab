@@ -16,7 +16,7 @@ export const PUBLIC_ROOT_TEXT_CSS = `
   /* The sample questions form */
   .demo-lead-modal .modal-title {
     font-family: "Montserrat", "Source Sans 3", sans-serif !important;
-    font-size: 1.25rem !important;
+    font-size: 1.125rem !important;
     font-weight: 600 !important;
   }
 
@@ -43,15 +43,37 @@ export const PUBLIC_ROOT_TEXT_CSS = `
     }
   }
 
+  .public-text .demo-lead-modal {
+    max-width: min(480px, calc(100vw - 2rem)) !important;
+  }
+
   .public-text .demo-lead-modal .field{
-    font-size: 1.125rem !important;
+    font-size: 0.875rem !important;
     color: #1f2937 !important;
   }
 
   .public-text .demo-lead-modal .field input,
-  .public-text .demo-lead-modal .field select,
+  .public-text .demo-lead-modal .field select{
+    height: 2.5rem;
+    margin-top: 0.25rem;
+    padding: 0 0.75rem !important;
+    font-size: 0.9375rem !important;
+  }
+
   .public-text .demo-lead-modal button[type="submit"]{
-    font-size: 1.1875rem !important;
+    min-height: 0 !important;
+    height: 2.5rem;
+    padding: 0 1.5rem !important;
+    font-size: 0.9375rem !important;
+    box-shadow: none !important;
+  }
+
+  /* Phones zoom into a field whose text is smaller than 16px. */
+  @media (max-width: 640px) {
+    .public-text .demo-lead-modal .field input,
+    .public-text .demo-lead-modal .field select{
+      font-size: 1rem !important;
+    }
   }
 `;
 

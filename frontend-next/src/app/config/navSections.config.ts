@@ -29,7 +29,7 @@ export const NAV_SIDEBAR_SECTIONS: readonly NavSidebarSectionDef[] = [
   {
     id: "content",
     labelKey: "nav.section.content",
-    menuItemIds: ["content", "billing-admin", "subscriptions"],
+    menuItemIds: ["content", "sample-visitors", "billing-admin", "subscriptions"],
   },
   {
     id: "learning",

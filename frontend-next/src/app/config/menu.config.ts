@@ -115,6 +115,13 @@ export const MENU_CONFIG = {
       ],
     },
     {
+      id: "sample-visitors",
+      label: "Sample Visitors",
+      icon: "👥",
+      path: "/admin/sample-visitors",
+      roles: ["SUPERADMIN", "ADMIN"],
+    },
+    {
       id: "billing-admin",
       label: "Billing",
       icon: "💳",

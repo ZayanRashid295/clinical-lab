@@ -66,6 +66,7 @@ export type DemoLeadPayload = {
   firstName: string;
   lastName: string;
   email: string;
+  phone: string;
   graduatingYear?: string;
   country?: string;
   pack?: string;
@@ -108,6 +109,28 @@ export function fetchMarketingDemoPack(
   return getDemo(`${encodeURIComponent(pack)}?${query}`, token);
 }
 
+export type DemoProgressAnswer = { questionId: string; selected: string; seconds: number };
+
+/** Tells the server what the visitor did. `keepalive` lets it finish when the page is closed. */
+export async function sendMarketingDemoProgress(
+  pack: string,
+  token: string,
+  answers: DemoProgressAnswer[],
+  finished: boolean,
+): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/marketing/demo/packs/${encodeURIComponent(pack)}/progress`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ answers, ...(finished ? { finished } : {}) }),
+      keepalive: true,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function getDemo(path: string, token: string) {
   const res = await fetch(`${API_BASE}/marketing/demo/packs/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -139,6 +162,7 @@ export function DemoLeadFormFields({
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [graduatingYear, setGraduatingYear] = useState("");
   const [country, setCountry] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -147,8 +171,13 @@ export function DemoLeadFormFields({
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !graduatingYear) {
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || !graduatingYear) {
       setError("Please complete all required fields.");
+      return;
+    }
+    const digits = phone.replace(/\D/g, "").length;
+    if (!/^\+?[\d\s().-]+$/.test(phone.trim()) || digits < 7 || digits > 15) {
+      setError("Please enter a valid contact number, for example 0300 1234567.");
       return;
     }
     setSubmitting(true);
@@ -157,6 +186,7 @@ export function DemoLeadFormFields({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
+        phone: phone.trim(),
         graduatingYear,
         country: country || undefined,
         pack,
@@ -200,6 +230,19 @@ export function DemoLeadFormFields({
           />
         </label>
         <label className="field">
+          Contact Number <span className="required">*</span>
+          <input
+            type="tel"
+            autoComplete="tel"
+            maxLength={25}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
+        </label>
+      </div>
+      <div className="field-row" style={{ marginBottom: 20 }}>
+        <label className="field">
           Graduating Year <span className="required">*</span>
           <select
             value={graduatingYear}
@@ -216,17 +259,17 @@ export function DemoLeadFormFields({
             <option>Already Graduated</option>
           </select>
         </label>
+        <label className="field">
+          Country
+          <select value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="" disabled>
+              Please select...
+            </option>
+            <option>Pakistan</option>
+            <option>Other</option>
+          </select>
+        </label>
       </div>
-      <label className="field" style={{ marginBottom: 22, display: "block" }}>
-        Country
-        <select value={country} onChange={(e) => setCountry(e.target.value)}>
-          <option value="" disabled>
-            Please select...
-          </option>
-          <option>Pakistan</option>
-          <option>Other</option>
-        </select>
-      </label>
       {submitSlot ? (
         submitSlot({ submitting })
       ) : (

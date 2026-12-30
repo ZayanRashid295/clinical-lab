@@ -3,10 +3,12 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { PHONE_PATTERN } from "../sample-visitor.util";
 
 export const MARKETING_DEMO_PACKS = [
   "fcps-medicine-and-allied",
@@ -36,6 +38,14 @@ export class CreateMarketingDemoLeadDto {
   @IsEmail()
   @MaxLength(320)
   email!: string;
+
+  /** The form requires it. Optional here for pages opened before the form asked for it. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(25)
+  @Matches(PHONE_PATTERN, { message: "Please enter a valid contact number" })
+  phone?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

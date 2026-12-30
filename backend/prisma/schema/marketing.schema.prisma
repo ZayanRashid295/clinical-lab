@@ -1,18 +1,48 @@
 // Marketing lead capture for landing-page sample / demo packs.
 
 model MarketingDemoLead {
-  id             String   @id @default(cuid())
-  email          String   @db.VarChar(320)
-  firstName      String   @db.VarChar(120)
-  lastName       String   @db.VarChar(120)
-  graduatingYear String?  @db.VarChar(40)
-  country        String?  @db.VarChar(120)
-  pack           String   @db.VarChar(80)
-  ipHash         String?  @db.VarChar(64)
-  userAgent      String?  @db.VarChar(512)
-  createdAt      DateTime @default(now())
+  id             String    @id @default(cuid())
+  email          String    @db.VarChar(320)
+  firstName      String    @db.VarChar(120)
+  lastName       String    @db.VarChar(120)
+  /// Digits with an optional leading +. Empty for leads from before the form asked for it.
+  phone          String?   @db.VarChar(25)
+  graduatingYear String?   @db.VarChar(40)
+  country        String?   @db.VarChar(120)
+  pack           String    @db.VarChar(80)
+  ipHash         String?   @db.VarChar(64)
+  userAgent      String?   @db.VarChar(512)
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  lastActiveAt   DateTime?
+  finishedAt     DateTime?
+  /// Totals of this lead's MarketingDemoAnswer rows, so lists need no counting.
+  questionCount  Int       @default(0)
+  answeredCount  Int       @default(0)
+  correctCount   Int       @default(0)
 
   @@index([email, pack])
   @@index([createdAt])
   @@map("marketing_demo_leads")
+}
+
+/// One question a sample visitor was shown, with their first answer.
+/// Names and the right answer are copied on purpose: the record must stay
+/// true when the question is changed or removed later.
+model MarketingDemoAnswer {
+  id           String    @id @default(cuid())
+  leadId       String
+  questionId   String
+  questionCode String?   @db.VarChar(64)
+  systemName   String?   @db.VarChar(191)
+  topicName    String?   @db.VarChar(255)
+  correctLabel String?   @db.VarChar(4)
+  selected     String?   @db.VarChar(4)
+  isCorrect    Boolean?
+  seconds      Int?
+  answeredAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([leadId, questionId])
+  @@map("marketing_demo_answers")
 }

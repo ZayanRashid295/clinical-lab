@@ -15,6 +15,7 @@ import {
   MARKETING_DEMO_SAMPLE_PATHS,
   type MarketingDemoPack,
 } from "./dto/create-marketing-demo-lead.dto";
+import { normalizePhone } from "./sample-visitor.util";
 
 const TOKEN_TYP = "marketing-demo";
 /** Stands in for a topic id: the questions of a system that have no topic. */
@@ -72,6 +73,7 @@ export class MarketingDemoService {
         email,
         firstName: dto.firstName.trim().slice(0, 120),
         lastName: dto.lastName.trim().slice(0, 120),
+        phone: normalizePhone(dto.phone),
         graduatingYear: dto.graduatingYear?.trim().slice(0, 40) || null,
         country: dto.country?.trim().slice(0, 120) || null,
         pack: dto.pack,

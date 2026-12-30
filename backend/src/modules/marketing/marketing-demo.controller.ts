@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  HttpCode,
   Param,
   Post,
   Query,
@@ -16,12 +17,17 @@ import {
   MARKETING_DEMO_PACKS,
   type MarketingDemoPack,
 } from "./dto/create-marketing-demo-lead.dto";
+import { SampleProgressDto } from "./dto/sample-visitors.dto";
 import { MarketingDemoService } from "./marketing-demo.service";
+import { SampleVisitorsService } from "./sample-visitors.service";
 
 @ApiTags("marketing-demo")
 @Controller("marketing/demo")
 export class MarketingDemoController {
-  constructor(private readonly marketingDemo: MarketingDemoService) {}
+  constructor(
+    private readonly marketingDemo: MarketingDemoService,
+    private readonly visitors: SampleVisitorsService,
+  ) {}
 
   @Post("leads")
   @ApiOperation({
@@ -47,7 +53,7 @@ export class MarketingDemoController {
     @Param("pack") pack: string,
     @Headers("authorization") authorization?: string,
   ) {
-    return this.marketingDemo.getDemoSystems(this.authorizePack(pack, authorization));
+    return this.marketingDemo.getDemoSystems(this.authorize(pack, authorization).pack);
   }
 
   @Get("packs/:pack")
@@ -62,16 +68,30 @@ export class MarketingDemoController {
     @Query("topics") topics?: string,
   ) {
     const ids = (list?: string) => String(list ?? "").split(",").filter(Boolean);
-    return this.marketingDemo.getDemoPack(this.authorizePack(pack, authorization), ids(systems), ids(topics));
+    const visitor = this.authorize(pack, authorization);
+    const sample = await this.marketingDemo.getDemoPack(visitor.pack, ids(systems), ids(topics));
+    await this.visitors.recordStart(visitor.sub, sample.questions);
+    return sample;
   }
 
-  private authorizePack(pack: string, authorization?: string): MarketingDemoPack {
+  @Post("packs/:pack/progress")
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Record a visitor's answers and whether they finished (requires demo token)" })
+  async recordProgress(
+    @Param("pack") pack: string,
+    @Body() dto: SampleProgressDto,
+    @Headers("authorization") authorization?: string,
+  ) {
+    return this.visitors.recordProgress(this.authorize(pack, authorization).sub, dto);
+  }
+
+  private authorize(pack: string, authorization?: string) {
     if (!MARKETING_DEMO_PACKS.includes(pack as MarketingDemoPack)) {
       throw new UnauthorizedException("Unknown demo pack");
     }
     const token = authorization?.replace(/^Bearer\s+/i, "").trim();
     if (!token) throw new UnauthorizedException("Demo token required");
-    this.marketingDemo.verifyDemoToken(token, pack as MarketingDemoPack);
-    return pack as MarketingDemoPack;
+    return this.marketingDemo.verifyDemoToken(token, pack as MarketingDemoPack);
   }
 }

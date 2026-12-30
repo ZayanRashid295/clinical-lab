@@ -21,6 +21,7 @@ import QuestionPaperQuestionManagementContent from "../components/Content/Questi
 import QuestionManagementContent from "../components/Content/QuestionManagementContent";
 import QuestionInventoryContent from "../components/Content/QuestionInventoryContent";
 import UploadHistoryContent from "../components/Content/UploadHistoryContent";
+import SampleVisitorsContent from "../components/Content/SampleVisitorsContent";
 import QuestionChoiceManagementContent from "../components/Content/QuestionChoiceManagementContent";
 import { adminDashboardConfig } from "./dashboard.configs";
 
@@ -163,6 +164,7 @@ export const appContentRegistry: ContentRegistry = {
     "/admin/content/questions": () => <QuestionManagementContent />,
     "/admin/content/question-inventory": () => <QuestionInventoryContent />,
     "/admin/content/upload-history": () => <UploadHistoryContent />,
+    "/admin/sample-visitors": () => <SampleVisitorsContent />,
     "/admin/content/question-choices": () => (
       <QuestionChoiceManagementContent />
     ),

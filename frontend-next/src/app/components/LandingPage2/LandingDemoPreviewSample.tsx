@@ -13,6 +13,8 @@ import {
   DEMO_TOKEN_KEY,
   fetchMarketingDemoPack,
   fetchMarketingDemoSystems,
+  sendMarketingDemoProgress,
+  type DemoProgressAnswer,
   productPathForDemoPack,
   type DemoFetchErrorKind,
   type DemoSystem,
@@ -259,6 +261,24 @@ export function LandingDemoPreviewSample({
   /** Seconds spent on each question before it was answered. */
   const seconds = useRef<Record<string, number>>({});
 
+  /** What the server has not confirmed yet. Sent again with the next answer. */
+  const unsent = useRef<{ answers: DemoProgressAnswer[]; finished: boolean }>({ answers: [], finished: false });
+  const report = async (answer: DemoProgressAnswer | null, done = false) => {
+    const queue = unsent.current;
+    if (answer) queue.answers.push(answer);
+    if (done) queue.finished = true;
+    const batch = queue.answers.slice(0, 200);
+    const finishing = queue.finished;
+    const token = sessionStorage.getItem(DEMO_TOKEN_KEY);
+    if (!token || !(await sendMarketingDemoProgress(pack, token, batch, finishing))) return;
+    queue.answers = queue.answers.filter((a) => !batch.includes(a));
+    if (finishing) queue.finished = false;
+  };
+  const showResults = () => {
+    setFinished(true);
+    void report(null, true);
+  };
+
   // Time stops while the browser tab is hidden and once a question is answered.
   const currentId = items[index]?.id;
   const timing = !picking && !finished && Boolean(currentId) && !answers[currentId ?? ""];
@@ -452,7 +472,7 @@ export function LandingDemoPreviewSample({
 
   const goNext = () => {
     if (index + 1 < items.length) setIndex((i) => i + 1);
-    else if (hasAnswers) setFinished(true);
+    else if (hasAnswers) showResults();
   };
 
   return (
@@ -463,7 +483,8 @@ export function LandingDemoPreviewSample({
         index={index}
         answers={answers}
         onAnswer={(id, a) => {
-          if (!a) delete seconds.current[id];
+          if (a) void report({ questionId: id, selected: a.selected, seconds: seconds.current[id] ?? 0 });
+          else delete seconds.current[id];
           setAnswers((prev) => {
             const next = { ...prev };
             if (a) next[id] = { ...a, seconds: seconds.current[id] ?? 0 };
@@ -473,7 +494,7 @@ export function LandingDemoPreviewSample({
         }}
         onGoTo={setIndex}
         onNext={goNext}
-        onShowResults={hasAnswers ? () => setFinished(true) : undefined}
+        onShowResults={hasAnswers ? showResults : undefined}
         onChangeSystems={() => setPicking(true)}
         onBeginPrep={onBeginPrep}
       />
