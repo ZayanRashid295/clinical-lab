@@ -15,10 +15,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog"
-import QuestionPanel from "./question-panel"
-import ExplanationPanel from "./explanation-panel"
-import { ReportQuestionButton } from "../Launch/ReportQuestionButton"
-import { ProtectedMcqContent } from "./ProtectedMcqContent"
+import { ChevronRight } from "lucide-react"
+import { PRIMARY_BUTTON, TestQuestionView } from "../test-session/TestQuestionView"
+import { toTestQuestion, type TestQuestion } from "../test-session/test-question"
 import { QuestionsService } from "@/app/services/questions/questions.service"
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service"
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service"
@@ -36,40 +35,14 @@ import {
 import { isSubscriptionUpgradeRequiredError } from "@/app/services/base/api-http-error"
 import Link from "next/link"
 
-function parseQuestionTags(tags: unknown): {
-  storedQuestionId: string | null
-  storedMcqTitle: string | null
-  filteredTags: string[]
-} {
-  let storedQuestionId: string | null = null
-  let storedMcqTitle: string | null = null
-  const filteredTags: string[] = []
-  const tagList = Array.isArray(tags) ? tags : []
-
-  for (const tag of tagList) {
-    if (typeof tag !== "string") continue
-    if (tag.startsWith("__questionId:")) {
-      storedQuestionId = tag.replace("__questionId:", "")
-    } else if (tag.startsWith("__mcqTitle:")) {
-      storedMcqTitle = tag.replace("__mcqTitle:", "").trim()
-    } else if (!tag.startsWith("__")) {
-      filteredTags.push(tag)
-    }
-  }
-
-  return { storedQuestionId, storedMcqTitle, filteredTags }
-}
-
 /** Tests being created right now, by the address that asked for them. */
 const testsBeingCreated = new Map<string, Promise<void>>()
 
 export default function StudentQuestionView() {
   const { toast } = useToast()
   const router = useRouter()
-  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null)
-  const [answered, setAnswered] = useState(false)
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
-  const [questions, setQuestions] = useState<any[]>([])
+  const [questions, setQuestions] = useState<TestQuestion[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showEndTestDialog, setShowEndTestDialog] = useState(false)
@@ -82,6 +55,9 @@ export default function StudentQuestionView() {
   const timeUpHandled = useRef(false)
   const [accessBlocked, setAccessBlocked] = useState(false)
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  /** Options chosen but not submitted yet. */
+  const [picks, setPicks] = useState<Record<string, number>>({})
+  const [testName, setTestName] = useState("")
   const [markedQuestions, setMarkedQuestions] = useState<Set<string>>(new Set())
   const [questionPaperQuestionIds, setQuestionPaperQuestionIds] = useState<Record<string, string>>({})
   const questionsService = new QuestionsService()
@@ -132,293 +108,6 @@ export default function StudentQuestionView() {
       description: poolDescription(params.get("pool"), params.get("marked") === "true"),
     }
   }
-
-  // Transform backend question to frontend format
-  const transformBackendToFrontend = (backendQuestion: any) => {
-    if (!backendQuestion) {
-      throw new Error("Backend question is null or undefined")
-    }
-
-    const choices = Array.isArray(backendQuestion.choices) ? backendQuestion.choices : []
-    
-    if (choices.length === 0) {
-      console.warn(`⚠️ Question ${backendQuestion.id} has no choices`)
-    }
-    
-    const options = choices.map((choice: any, index: number) => ({
-      label: String.fromCharCode(65 + index), // A, B, C, D, E
-      value: String.fromCharCode(65 + index),
-      text: choice.text || "",
-      correct: choice.isCorrect || false,
-    }))
-
-    // Transform explanation blocks
-    const explanationBlocks = Array.isArray(backendQuestion.explanationBlocks) 
-      ? backendQuestion.explanationBlocks 
-      : []
-    
-    const explanation = explanationBlocks.map((block: any) => {
-      if (!block) return null
-      
-      // Check for per-answer-explanation placeholder FIRST, before processing TEXT blocks
-      // This handles blocks saved as TEXT with placeholder marker
-      if (block.type === "PER_ANSWER_EXPLANATION" || (block.data && (block.data.placeholder === true || block.data.isPerAnswerExplanation === true))) {
-        // Handle PER-ANSWER-EXPLANATION placeholder blocks
-        return {
-          id: block.id || `per-answer-${Math.random()}`,
-          type: "per-answer-explanation",
-          data: { placeholder: true },
-        }
-      }
-      
-      if (block.type === "TEXT") {
-        // Handle TEXT blocks - preserve both HTML and markdown for backward compatibility
-        const blockData = block.data || {}
-        
-        return {
-          id: block.id || `text-${Math.random()}`,
-          type: "text",
-          data: {
-            // Preserve HTML if it exists
-            html: blockData.html || "",
-            // Preserve markdown as fallback (for old questions or conversion)
-            markdown: blockData.markdown || blockData.content || (typeof blockData === "string" ? blockData : ""),
-            // Keep other fields for backward compatibility
-            ...blockData,
-          },
-        }
-      } else if (block.type === "TABLE") {
-        // Handle TABLE blocks
-        return {
-          id: block.id || `table-${Math.random()}`,
-          type: "table",
-          data: block.data || {},
-        }
-      } else if (block.type === "IMAGES") {
-        // Handle IMAGES blocks
-        return {
-          id: block.id || `images-${Math.random()}`,
-          type: "images",
-          data: block.data || {},
-        }
-      } else {
-        // Default to text
-        return {
-          id: block.id || `block-${Math.random()}`,
-          type: "text",
-          data: block.data || {},
-        }
-      }
-    }).filter((block: any) => block !== null)
-
-    // Transform per-answer explanations - preserve block structure for rich content
-    const perAnswerExplanations: Record<string, string | any[]> = {}
-    if (backendQuestion.perAnswerExplanations && Array.isArray(backendQuestion.perAnswerExplanations)) {
-      for (const pae of backendQuestion.perAnswerExplanations) {
-        if (!pae || !pae.choiceLabel) continue
-        
-        const blocks = Array.isArray(pae.blocks) ? pae.blocks : []
-        
-        // Check if we have rich content blocks (TABLE, IMAGES) or just TEXT
-        const hasRichContent = blocks.some((b: any) => b && (b.type === "TABLE" || b.type === "IMAGES"))
-        
-        if (hasRichContent) {
-          // Transform to frontend block format
-          const transformedBlocks = blocks
-            .filter((b: any) => b != null)
-            .map((b: any) => {
-              if (b.type === "TEXT") {
-                // Preserve HTML and markdown from block data
-                const blockData = b.data || {}
-                return {
-                  id: b.id || `text-${Math.random()}`,
-                  type: "text",
-                  data: {
-                    html: blockData.html || "",
-                    markdown: blockData.markdown || "",
-                    ...blockData,
-                  },
-                }
-              } else if (b.type === "TABLE") {
-                // Handle TABLE blocks - ensure tableHtml is present
-                const blockData = b.data || {}
-                // Use tableHtml if available, otherwise use html
-                if (!blockData.tableHtml && blockData.html) {
-                  blockData.tableHtml = blockData.html
-                }
-                return {
-                  id: b.id || `table-${Math.random()}`,
-                  type: "table",
-                  data: blockData,
-                }
-              } else if (b.type === "IMAGES") {
-                return {
-                  id: b.id || `images-${Math.random()}`,
-                  type: "images",
-                  data: b.data || {},
-                }
-              }
-              return null
-            })
-            .filter((b: any) => b !== null)
-          
-          if (transformedBlocks.length > 0) {
-            perAnswerExplanations[pae.choiceLabel] = transformedBlocks
-          }
-        } else {
-          // Simple text explanation - preserve as blocks with HTML
-          const transformedBlocks = blocks
-            .filter((b: any) => b != null && b.type === "TEXT")
-            .map((b: any) => {
-              const blockData = b.data || {}
-              return {
-                id: b.id || `text-${Math.random()}`,
-                type: "text",
-                data: {
-                  html: blockData.html || "",
-                  markdown: blockData.markdown || "",
-                  ...blockData,
-                },
-              }
-            })
-          
-          if (transformedBlocks.length > 0) {
-            perAnswerExplanations[pae.choiceLabel] = transformedBlocks
-          }
-        }
-      }
-    }
-
-    // Transform question stem blocks from backend format to frontend format
-    // Match the logic from admin-dashboard.tsx for consistency
-    const questionStemBlocks = Array.isArray(backendQuestion.questionStemBlocks) && backendQuestion.questionStemBlocks.length > 0
-      ? backendQuestion.questionStemBlocks
-          .filter((block: any) => block != null) // Filter out null/undefined first
-          .map((block: any, index: number) => {
-            // Determine the type - handle both uppercase and lowercase
-            let blockType = "text"
-            if (block.type === "TEXT" || block.type === "text") {
-              blockType = "text"
-            } else if (block.type === "TABLE" || block.type === "table") {
-              blockType = "table"
-            } else if (block.type === "IMAGES" || block.type === "image" || block.type === "images" || block.type === "IMAGE") {
-              blockType = "image" // Frontend uses "image" not "images"
-            } else if (block.type) {
-              blockType = block.type.toLowerCase()
-            }
-            
-            // Preserve block data - ensure it's an object
-            let blockData: any = {}
-            if (block.data && typeof block.data === "object" && block.data !== null) {
-              blockData = { ...block.data }
-            } else if (block.data) {
-              blockData = { content: block.data }
-            }
-            
-            // Handle image blocks - ensure images array is properly formatted
-            if (blockType === "image" && blockData.images) {
-              // Ensure images is an array
-              if (!Array.isArray(blockData.images)) {
-                blockData.images = []
-              }
-              // Convert to object format with url property (frontend expects objects)
-              blockData.images = blockData.images.map((img: any, imgIdx: number) => {
-                if (typeof img === "object" && img !== null && img.url) {
-                  // Already in object format with url
-                  return {
-                    url: img.url,
-                    alt: img.alt || `Image ${imgIdx + 1}`,
-                    id: img.id || `img-${Date.now()}-${imgIdx}`,
-                  }
-                }
-                if (typeof img === "string" && img.trim()) {
-                  // String URL - convert to object
-                  return {
-                    url: img,
-                    alt: `Image ${imgIdx + 1}`,
-                    id: `img-${Date.now()}-${imgIdx}`,
-                  }
-                }
-                return null
-              }).filter((img: any) => img !== null)
-              
-              // Ensure count matches
-              if (!blockData.count || blockData.count < blockData.images.length) {
-                blockData.count = Math.max(blockData.images.length, 2)
-              }
-            }
-            
-            return {
-              id: block.id || `block-${Date.now()}-${index}`,
-              type: blockType,
-              data: blockData,
-              order: typeof block.order === "number" ? block.order : index, // Preserve order
-            }
-          })
-          .sort((a: any, b: any) => {
-            // Sort by order to maintain block sequence
-            const orderA = typeof a.order === "number" ? a.order : 999
-            const orderB = typeof b.order === "number" ? b.order : 999
-            return orderA - orderB
-          })
-      : []
-
-    const { storedQuestionId, storedMcqTitle, filteredTags } = parseQuestionTags(
-      backendQuestion.tags,
-    )
-    
-    // Generate questionId based on system and topic (same logic as edit mode)
-    // Only generate if not stored in tags
-    const generateQuestionId = () => {
-      const system = backendQuestion.system?.name || backendQuestion.system || ""
-      const topicId = backendQuestion.topicId || backendQuestion.topic?.id || ""
-      
-      if (!system && !topicId) {
-        return null
-      }
-
-      // Get abbreviations from names
-      const systemAbbr = system
-        ? system
-            .split(" ")
-            .map((word: string) => word.charAt(0).toUpperCase())
-            .join("")
-            .substring(0, 4)
-        : "SYS"
-      
-      // Use last 4 characters of topic ID as unique identifier
-      const topicAbbr = topicId ? topicId.slice(-4).toUpperCase() : "TOP"
-
-      return `Q-${systemAbbr}-${topicAbbr}`
-    }
-
-    return {
-      id: backendQuestion.id,
-      questionId: storedQuestionId || generateQuestionId(),
-      stem: backendQuestion.question || "",
-      questionStemBlocks,
-      system: backendQuestion.system?.name || backendQuestion.system || "",
-      topic: backendQuestion.topic,
-      topicId: backendQuestion.topicId,
-      mcqTitle: storedMcqTitle || backendQuestion.title || "",
-      options,
-      explanation,
-      perAnswerExplanations,
-      tags: filteredTags, // Return tags without the questionId marker
-    }
-  }
-
-  // Restore selected answer when question changes
-  useEffect(() => {
-    if (questions.length > 0 && currentQuestionIndex < questions.length) {
-      const currentQuestion = questions[currentQuestionIndex]
-      if (currentQuestion) {
-        const savedAnswer = answers[currentQuestion.id]
-        setSelectedAnswer(savedAnswer || null)
-        setAnswered(!!savedAnswer)
-      }
-    }
-  }, [currentQuestionIndex, questions, answers])
 
   useEffect(() => {
     void loadQuestions().catch(() => {})
@@ -500,6 +189,7 @@ export default function StudentQuestionView() {
             return
           }
           setTestType(paper.type)
+          setTestName(paper.name)
           setExamEndsAt(paper.remainingSeconds ? Date.now() + paper.remainingSeconds * 1000 : null)
         }
         
@@ -682,7 +372,7 @@ export default function StudentQuestionView() {
       
       const transformedQuestions = allQuestions.map((q, idx) => {
         try {
-          return transformBackendToFrontend(q)
+          return toTestQuestion(q)
         } catch (transformErr: any) {
           console.error(`❌ Failed to transform question ${idx}:`, transformErr)
           return null
@@ -884,6 +574,7 @@ export default function StudentQuestionView() {
                 const currentUrl = new URL(window.location.href)
                 currentUrl.searchParams.set("questionPaperId", newQuestionPaperId)
                 window.history.replaceState({}, "", currentUrl.toString())
+                if ("name" in questionPaper) setTestName(questionPaper.name)
                 if (settings.timeLimit) setExamEndsAt(Date.now() + settings.timeLimit * 60_000)
                 
                 // Get current marked questions state (including previously marked ones)
@@ -1066,21 +757,21 @@ export default function StudentQuestionView() {
     }
   }
 
-  const handleSelectAnswer = (option: string) => {
-    if (!answered || answersHidden) {
-      setSelectedAnswer(option)
-      setAnswered(true)
-      // Save answer
-      const currentQuestion = questions[currentQuestionIndex]
-      if (currentQuestion) {
-        setAnswers((prev) => ({
-          ...prev,
-          [currentQuestion.id]: option,
-        }))
-        // Save answer to database if question paper exists
-        saveAnswerToDatabase(currentQuestion.id, option)
-      }
-    }
+  const saveAnswer = (question: TestQuestion, option: number) => {
+    const letter = String.fromCharCode(65 + option)
+    setAnswers((prev) => ({ ...prev, [question.id]: letter }))
+    // Save answer to database if question paper exists
+    void saveAnswerToDatabase(question.id, letter)
+  }
+
+  /**
+   * An answer that opens the explanation is submitted with a button. While answers stay
+   * hidden it can be changed until the end, so choosing an option already saves it.
+   */
+  const handlePick = (option: number) => {
+    const question = questions[currentQuestionIndex]
+    if (answersHidden) saveAnswer(question, option)
+    else setPicks((prev) => ({ ...prev, [question.id]: option }))
   }
 
   const handleToggleMark = async () => {
@@ -1264,31 +955,18 @@ export default function StudentQuestionView() {
     }
   }
 
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      const nextIndex = currentQuestionIndex + 1
-      setCurrentQuestionIndex(nextIndex)
-      const nextQuestion = questions[nextIndex]
-      const savedAnswer = nextQuestion ? answers[nextQuestion.id] : null
-      setSelectedAnswer(savedAnswer || null)
-      setAnswered(!!savedAnswer)
-    }
-  }
-
-  const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      const prevIndex = currentQuestionIndex - 1
-      setCurrentQuestionIndex(prevIndex)
-      const prevQuestion = questions[prevIndex]
-      const savedAnswer = prevQuestion ? answers[prevQuestion.id] : null
-      setSelectedAnswer(savedAnswer || null)
-      setAnswered(!!savedAnswer)
-    }
-  }
-
   /** Saves the test. `finish` also closes and scores it; otherwise it can be resumed. */
-  const handleEndTest = async (finish: boolean) => {
+  const handleEndTest = async (finish: boolean, timeUp = false) => {
     setIsEndingTest(true)
+    // When the time runs out, a chosen option counts even if it wasn't submitted yet.
+    const answersToSave: Record<string, string> = timeUp
+      ? {
+          ...Object.fromEntries(
+            Object.entries(picks).map(([id, option]) => [id, String.fromCharCode(65 + option)])
+          ),
+          ...answers,
+        }
+      : answers
     try {
       const user = authService.getCurrentUser()
       if (!user || !user.id) {
@@ -1365,7 +1043,7 @@ export default function StudentQuestionView() {
             
             if (existingQPQ) {
               // Update existing question paper question
-              const userAnswer = answers[question.id] || null
+              const userAnswer = answersToSave[question.id] || null
 
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
@@ -1396,7 +1074,7 @@ export default function StudentQuestionView() {
                 
                 if (existingQPQFromCheck && existingQPQFromCheck.id) {
                   // It actually exists, update it instead
-                  const userAnswer = answers[question.id] || null
+                  const userAnswer = answersToSave[question.id] || null
                   const isMarked = markedQuestions.has(question.id)
                   const timeSpent = questionTimer.seconds(question.id)
                   
@@ -1421,7 +1099,7 @@ export default function StudentQuestionView() {
                 })
                 const id = (created as any)?.id || (created as any)?.data?.id || created?.id
                 
-                const userAnswer = answers[question.id] || null
+                const userAnswer = answersToSave[question.id] || null
 
               // Explicitly set markedForReview to true or false (not undefined)
               const isMarked = markedQuestions.has(question.id)
@@ -1453,7 +1131,7 @@ export default function StudentQuestionView() {
                     
                     if (existingQPQ && existingQPQ.id) {
                       // Update the existing question paper question
-                      const userAnswer = answers[question.id] || null
+                      const userAnswer = answersToSave[question.id] || null
                       const isMarked = markedQuestions.has(question.id)
                       const timeSpent = questionTimer.seconds(question.id)
                       
@@ -1547,7 +1225,7 @@ export default function StudentQuestionView() {
           createdQuestions
             .filter((item) => item.success && item.id)
             .map(async ({ id, question }) => {
-              const userAnswer = answers[question.id] || null
+              const userAnswer = answersToSave[question.id] || null
 
               // Get time spent for this question
               const timeSpent = questionTimer.seconds(question.id)
@@ -1616,7 +1294,7 @@ export default function StudentQuestionView() {
     if (timeUpHandled.current || isEndingTest) return
     timeUpHandled.current = true
     toast({ title: "Time is up", description: "Your test is being scored." })
-    void handleEndTest(true)
+    void handleEndTest(true, true)
   }
 
   if (accessBlocked) {
@@ -1643,7 +1321,7 @@ export default function StudentQuestionView() {
 
   if (loading) {
     return (
-      <div className="h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-background dark:bg-gray-900">
+      <div className="flex min-h-[60vh] items-center justify-center p-4 sm:p-6 lg:p-8">
         <Card className="p-8 sm:p-12 text-center w-full max-w-md bg-card/50 dark:bg-gray-800/50 backdrop-blur-sm border-border dark:border-gray-700">
           <p className="text-foreground/70 dark:text-gray-300">Loading questions from database...</p>
           {error && (
@@ -1656,7 +1334,7 @@ export default function StudentQuestionView() {
 
   if (questions.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-background dark:bg-gray-900">
+      <div className="flex min-h-[60vh] items-center justify-center p-4 sm:p-6 lg:p-8">
         <Card className="p-8 sm:p-12 text-center w-full max-w-md bg-card/50 dark:bg-gray-800/50 backdrop-blur-sm border-border dark:border-gray-700">
           <p className="text-foreground/70 dark:text-gray-300 mb-4">
             {error ? "Failed to load questions" : "No questions available"}
@@ -1672,119 +1350,66 @@ export default function StudentQuestionView() {
   }
 
   const currentQuestion = questions[currentQuestionIndex]
-  if (!currentQuestion) {
-    return (
-      <div className="h-full flex items-center justify-center bg-background dark:bg-gray-900">
-        <Card className="p-8 text-center bg-card dark:bg-gray-800 border-border dark:border-gray-700">
-          <p className="text-foreground/70 dark:text-gray-300">No question available</p>
-        </Card>
-      </div>
-    )
-  }
-
-  const correctOption = currentQuestion.options.find((o: any) => o.correct)
-  const isCorrect = selectedAnswer === correctOption?.value
-  const correctAnswerLabel = correctOption?.label
-  const correctAnswerText = correctOption?.text
-  const showAnswer = answered && !answersHidden
+  const isAnswered = Boolean(answers[currentQuestion.id])
+  const showAnswer = isAnswered && !answersHidden
   /** The clock keeps running, so a timed test can't be put aside. */
   const canSaveForLater = !isMockExam && examEndsAt === null
   const testWord = isMockExam ? "exam" : "test"
   const unansweredCount = questions.filter((q) => !answers[q.id]).length
-
+  const isLastQuestion = currentQuestionIndex === questions.length - 1
 
   return (
-    <div className="h-full bg-background dark:bg-gray-900 flex flex-col" data-testid="student-question-view">
-      <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 py-2 border-b border-border/40 dark:border-gray-700/50 bg-card/20 dark:bg-gray-800/50 backdrop-blur-sm" data-testid="student-question-header">
-        <div className="max-w-full">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3 flex-wrap flex-1">
-              <div className="text-sm text-foreground/60 dark:text-gray-300 bg-primary/10 dark:bg-primary/20 px-3 py-1.5 rounded-lg w-fit border border-primary/20 dark:border-primary/30 font-semibold tracking-wide uppercase">
-                Question {currentQuestionIndex + 1} of {questions.length}
-              </div>
-              {currentQuestion.questionId && (
-                <span className="text-sm font-mono font-bold text-foreground dark:text-gray-100 bg-card dark:bg-gray-700 px-3 py-1.5 rounded border border-border dark:border-gray-600">
-                  {currentQuestion.questionId}
-                </span>
-              )}
-              <button
-                onClick={handleToggleMark}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 ${
-                  markedQuestions.has(currentQuestion.id)
-                    ? "text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700"
-                    : "text-foreground/70 dark:text-gray-300 hover:text-foreground dark:hover:text-gray-100 bg-secondary/10 dark:bg-gray-700/30 hover:bg-secondary/20 dark:hover:bg-gray-700/50 border-border/40 dark:border-gray-600"
-                }`}
-                title={markedQuestions.has(currentQuestion.id) ? "Unmark question" : "Mark question for review"}
-              >
-                <svg
-                  className={`w-4 h-4 ${markedQuestions.has(currentQuestion.id) ? "fill-current" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-                  />
-                </svg>
-                {markedQuestions.has(currentQuestion.id) ? "Marked" : "Mark"}
-              </button>
-              {showAnswer && (
-                <ReportQuestionButton
-                  key={currentQuestion.id}
-                  questionId={currentQuestion.id}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 text-foreground/70 dark:text-gray-300 hover:text-foreground dark:hover:text-gray-100 bg-secondary/10 dark:bg-gray-700/30 hover:bg-secondary/20 dark:hover:bg-gray-700/50 border-border/40 dark:border-gray-600 disabled:pointer-events-none"
-                />
-              )}
-              <button
-                onClick={async () => {
-                  setLoading(true)
-                  // Small delay to ensure any pending database updates are committed
-                  await new Promise(resolve => setTimeout(resolve, 200))
-                  // Force reload by clearing any cached state
-                  setMarkedQuestions(new Set())
-                  setAnswers({})
-                  await loadQuestions()
-                }}
-                disabled={loading}
-                className="px-3 py-1.5 text-xs font-medium text-foreground/70 dark:text-gray-300 hover:text-foreground dark:hover:text-gray-100 bg-secondary/10 dark:bg-gray-700/30 hover:bg-secondary/20 dark:hover:bg-gray-700/50 border border-border/40 dark:border-gray-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Refresh questions"
-              >
-                {loading ? "⏳ Loading..." : "↻ Refresh"}
-              </button>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
-              {examEndsAt !== null && <ExamCountdown endsAt={examEndsAt} onTimeUp={handleTimeUp} />}
-              <button
-                onClick={handlePrevious}
-                disabled={currentQuestionIndex === 0}
-                className="px-3 py-2 rounded-lg border border-border/50 dark:border-gray-600 text-foreground/80 dark:text-gray-300 hover:text-primary dark:hover:text-blue-400 hover:border-primary/30 dark:hover:border-blue-500/30 hover:bg-primary/5 dark:hover:bg-blue-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 font-semibold text-sm whitespace-nowrap"
-              >
-                ← Previous
-              </button>
-              <button
-                onClick={handleNext}
-                disabled={currentQuestionIndex === questions.length - 1}
-                className="px-3 py-2 rounded-lg border border-border/50 dark:border-gray-600 text-foreground/80 dark:text-gray-300 hover:text-primary dark:hover:text-blue-400 hover:border-primary/30 dark:hover:border-blue-500/30 hover:bg-primary/5 dark:hover:bg-blue-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 font-semibold text-sm whitespace-nowrap"
-              >
-                Next →
-              </button>
-              <Button
-                onClick={() => setShowEndTestDialog(true)}
-                variant="destructive"
-                size="lg"
-                className="whitespace-nowrap font-semibold shadow-lg hover:shadow-xl transition-all text-white bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
-              >
-                {isMockExam ? "End Exam" : "End Test"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div data-testid="student-question-view">
+      <TestQuestionView
+        modeLabel={isMockExam ? "Mock exam" : testType === "exam" ? "Exam mode" : testType === "timed" ? "Timed mode" : "Tutor mode"}
+        title={testName || "Practice Test"}
+        clock={examEndsAt !== null ? <ExamCountdown endsAt={examEndsAt} onTimeUp={handleTimeUp} /> : null}
+        headerAction={
+          <Button variant="outline" onClick={() => setShowEndTestDialog(true)} data-testid="button-end-test">
+            {isMockExam ? "End Exam" : "End Test"}
+          </Button>
+        }
+        questions={questions}
+        index={currentQuestionIndex}
+        answers={questions.map((q) => (answers[q.id] ? answers[q.id].charCodeAt(0) - 65 : undefined))}
+        picked={picks[currentQuestion.id]}
+        marked={new Set(questions.flatMap((q, i) => (markedQuestions.has(q.id) ? [i] : [])))}
+        showResults={!answersHidden}
+        explanationOpen={showAnswer}
+        locked={showAnswer}
+        lockedMessage={
+          !answersHidden
+            ? "Choose an answer and press Submit to see the explanation"
+            : isAnswered
+              ? `Answer saved. You can change it until you finish the ${testWord}.`
+              : `Choose an answer. Explanations open when you finish the ${testWord}.`
+        }
+        onPick={handlePick}
+        onSubmitAnswer={answersHidden ? undefined : () => saveAnswer(currentQuestion, picks[currentQuestion.id])}
+        onToggleMark={() => void handleToggleMark()}
+        onGoTo={setCurrentQuestionIndex}
+        nextAction={
+          isLastQuestion ? (
+            <Button
+              onClick={() => setShowEndTestDialog(true)}
+              className={PRIMARY_BUTTON}
+              data-testid="button-submit-test"
+            >
+              {isMockExam ? "Submit Exam" : "Submit Test"}
+            </Button>
+          ) : (
+            <Button
+              onClick={() => setCurrentQuestionIndex(currentQuestionIndex + 1)}
+              className={PRIMARY_BUTTON}
+              data-testid="button-next"
+            >
+              {isAnswered ? "Next question" : "Next"}
+              <ChevronRight className="ml-1.5 h-4 w-4" />
+            </Button>
+          )
+        }
+      />
 
-      {/* End Test Confirmation Dialog */}
       <AlertDialog open={showEndTestDialog} onOpenChange={setShowEndTestDialog}>
         <AlertDialogContent className="bg-card dark:bg-gray-800 border-border dark:border-gray-700">
           <AlertDialogHeader>
@@ -1828,104 +1453,6 @@ export default function StudentQuestionView() {
       </AlertDialog>
 
       {UpgradeModal}
-
-      <div className="flex-1 min-h-0 overflow-hidden" data-testid="student-question-content">
-        <ProtectedMcqContent className="h-full min-h-0" mode="strict">
-        <div className="h-full min-h-0 grid grid-cols-1 lg:grid-cols-5 gap-2 p-2 lg:p-3" data-testid="student-question-grid">
-          {/* Left column - Questions */}
-          <div className="lg:col-span-2 flex flex-col overflow-hidden min-h-0" data-testid="student-question-left">
-            {/* Question Panel - Scrollable (includes clinical case, options, and feedback) */}
-            <div className="flex-1 min-h-0 overflow-y-auto pr-2">
-              <div className="space-y-2">
-                <div className="animate-fade-in">
-                  <QuestionPanel
-                    question={currentQuestion}
-                    selectedAnswer={selectedAnswer}
-                    answered={showAnswer}
-                    examMode={answersHidden}
-                    onSelectAnswer={handleSelectAnswer}
-                  />
-                </div>
-                
-                {/* Feedback Box - Inside scrollable area, moved up */}
-                {showAnswer && (
-                  <div className="animate-slide-in-up">
-                    <div
-                      className={`p-3 rounded-xl border-l-4 backdrop-blur-sm shadow-md transition-all ${
-                        isCorrect
-                          ? "border-success/70 bg-success/12 dark:bg-success/8"
-                          : "border-destructive/70 bg-destructive/12 dark:bg-destructive/8"
-                      }`}
-                    >
-                      <div className="flex items-start gap-2">
-                        <div className={`text-xl flex-shrink-0 ${isCorrect ? "text-success" : "text-destructive"}`}>
-                          {isCorrect ? "✓" : "✕"}
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <p className={`font-bold text-sm ${isCorrect ? "text-success" : "text-destructive"}`}>
-                            {isCorrect ? "Correct!" : "Incorrect"}
-                          </p>
-                          <p className="text-foreground/70 dark:text-gray-300 text-xs">
-                            Correct Answer:{" "}
-                            <span className="font-semibold text-foreground dark:text-gray-100">
-                              {correctAnswerLabel}. {correctAnswerText}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Right column - Explanation */}
-          <div className="lg:col-span-3 flex flex-col overflow-hidden min-h-0">
-            {showAnswer ? (
-              <div className="flex-1 min-h-0 pr-2">
-                <ExplanationPanel
-                  correct={isCorrect}
-                  selectedAnswer={selectedAnswer}
-                  explanation={currentQuestion.explanation}
-                  correctAnswerLabel={correctAnswerLabel}
-                  options={currentQuestion.options}
-                  perAnswerExplanations={currentQuestion.perAnswerExplanations}
-                  chapter={currentQuestion.system}
-                  chapterLabel="System"
-                  topic={currentQuestion.topic}
-                  mcqTitle={currentQuestion.mcqTitle}
-                />
-              </div>
-            ) : (
-              <div className="flex-1 flex items-center justify-center px-4">
-                <Card className="p-8 sm:p-12 text-center w-full bg-gradient-to-br from-primary/8 dark:from-primary/10 to-secondary/8 dark:to-secondary/10 backdrop-blur-sm border border-border/40 dark:border-gray-700/50 animate-fade-in shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 dark:from-primary/30 to-secondary/20 dark:to-secondary/30 flex items-center justify-center animate-pulse border border-primary/30 dark:border-primary/40">
-                      <svg className="w-7 h-7 text-primary dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                    </div>
-                    <p className="text-sm text-foreground/70 dark:text-gray-300 font-semibold tracking-wide">
-                      {!answersHidden
-                        ? "Select an answer to unlock the detailed explanation"
-                        : answered
-                          ? `Answer saved. You can change it until you finish the ${testWord}.`
-                          : `Choose an answer. Explanations open when you finish the ${testWord}.`}
-                    </p>
-                  </div>
-                </Card>
-              </div>
-            )}
-          </div>
-        </div>
-        </ProtectedMcqContent>
-      </div>
     </div>
   )
 }

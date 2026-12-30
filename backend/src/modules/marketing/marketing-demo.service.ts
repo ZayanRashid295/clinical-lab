@@ -17,6 +17,8 @@ import {
 } from "./dto/create-marketing-demo-lead.dto";
 
 const TOKEN_TYP = "marketing-demo";
+/** Stands in for a topic id: the questions of a system that have no topic. */
+const NO_TOPIC = "no-topic:";
 
 type RateBucket = { count: number; resetAt: number };
 
@@ -119,27 +121,46 @@ export class MarketingDemoService {
     }
   }
 
-  /** The systems a visitor can choose from, with the number of sample questions in each. */
+  /** The systems and topics a visitor can choose from, with their number of sample questions. */
   async getDemoSystems(pack: MarketingDemoPack) {
     const inPack = { isDemo: true, isActive: true, demoPack: pack };
-    const systems = await this.prisma.system.findMany({
-      where: { questions: { some: inPack } },
-      select: {
-        id: true,
-        name: true,
-        _count: { select: { questions: { where: inPack } } },
-      },
-      orderBy: { name: "asc" },
+    const [systems, groups] = await Promise.all([
+      this.prisma.system.findMany({
+        where: { questions: { some: inPack } },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+      this.prisma.question.groupBy({
+        by: ["systemId", "topicId"],
+        where: inPack,
+        _count: { _all: true },
+      }),
+    ]);
+    const topics = await this.prisma.topic.findMany({
+      where: { id: { in: groups.flatMap((g) => g.topicId ?? []) } },
+      select: { id: true, name: true },
     });
-    return systems.map((s) => ({ id: s.id, name: s.name, questionCount: s._count.questions }));
+    const names = new Map(topics.map((t) => [t.id, t.name]));
+
+    return systems.map((system) => {
+      const own = groups
+        .filter((g) => g.systemId === system.id)
+        .map((g) => ({
+          id: g.topicId ?? `${NO_TOPIC}${system.id}`,
+          name: names.get(g.topicId ?? "") ?? "Other questions",
+          questionCount: g._count._all,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return { ...system, questionCount: own.reduce((sum, t) => sum + t.questionCount, 0), topics: own };
+    });
   }
 
   /**
    * Returns only admin-marked demo questions for a landing pack,
-   * limited to the given systems when there are any.
+   * limited to the given systems and topics when there are any.
    * Shape matches what UnifiedQuestionPreview / QuestionCreatorData expects.
    */
-  async getDemoPack(pack: MarketingDemoPack, systemIds: string[] = []) {
+  async getDemoPack(pack: MarketingDemoPack, systemIds: string[] = [], topicIds: string[] = []) {
     if (!MARKETING_DEMO_PACKS.includes(pack)) {
       throw new BadRequestException("Unknown demo pack");
     }
@@ -150,6 +171,19 @@ export class MarketingDemoService {
         isActive: true,
         demoPack: pack,
         ...(systemIds.length ? { systemId: { in: systemIds } } : {}),
+        ...(topicIds.length
+          ? {
+              OR: [
+                { topicId: { in: topicIds } },
+                {
+                  topicId: null,
+                  systemId: {
+                    in: topicIds.flatMap((id) => (id.startsWith(NO_TOPIC) ? id.slice(NO_TOPIC.length) : [])),
+                  },
+                },
+              ],
+            }
+          : {}),
       },
       include: {
         choices: { orderBy: { order: "asc" } },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Lock, RotateCcw, X } from "lucide-react";
@@ -89,6 +89,9 @@ const DEMO_QV_CSS = `
   .dqv-letter { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--dqv-soft); color: var(--mkt-text-muted); margin-top: -1px; }
   .dqv-opt-text { flex: 1; min-width: 0; padding-top: 1px; }
   .dqv-opt-mark { flex: none; margin-top: 3px; }
+  .dqv-opt.is-picked { border-color: var(--mkt-accent); background: color-mix(in srgb, var(--mkt-accent) 9%, transparent); }
+  .dqv-opt.is-picked .dqv-letter { background: var(--mkt-accent); color: #fff; }
+  .dqv-submit { width: 100%; justify-content: center; margin-top: 12px; }
   .dqv-opt.is-ok { border: 1.5px solid var(--dqv-ok); background: var(--dqv-ok-bg); }
   .dqv-opt.is-ok .dqv-letter { background: var(--dqv-ok); color: #fff; }
   .dqv-opt.is-bad { border: 1.5px solid var(--dqv-bad); background: var(--dqv-bad-bg); }
@@ -173,6 +176,9 @@ export function DemoQuestionView({
   const data = current.data;
   const answer = answers[current.id] || null;
   const answered = Boolean(answer);
+  /** Options chosen but not submitted yet, by question. */
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const picked = answered ? undefined : picks[current.id];
   const isLast = index + 1 >= questions.length;
   const explanationRef = useRef<HTMLDivElement>(null);
   const chipsRef = useRef<HTMLElement>(null);
@@ -203,9 +209,14 @@ export function DemoQuestionView({
   );
 
   const select = (value: string) => {
-    if (answered) return;
-    const choice = choices.find((c) => (c.value || c.label) === value);
-    onAnswer(current.id, { selected: value, correct: Boolean(choice?.correct) });
+    if (!answered) setPicks((prev) => ({ ...prev, [current.id]: value }));
+  };
+
+  const submit = () => {
+    if (!picked) return;
+    const choice = choices.find((c) => (c.value || c.label) === picked);
+    onAnswer(current.id, { selected: picked, correct: Boolean(choice?.correct) });
+    setPicks(({ [current.id]: _submitted, ...rest }) => rest);
   };
 
   useEffect(() => {
@@ -220,9 +231,12 @@ export function DemoQuestionView({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (e.key === "Enter" && answered) {
+      if (e.key === "Enter" && (answered || picked)) {
+        // Enter on any other button does what that button says.
+        if (target?.closest("button, a") && !target.closest(".dqv-opt")) return;
         e.preventDefault();
-        onNext();
+        if (answered) onNext();
+        else submit();
         return;
       }
       const key = e.key.toUpperCase();
@@ -326,9 +340,11 @@ export function DemoQuestionView({
             </div>
             <div className="dqv-opts" role="radiogroup" aria-label="Answer options">
               {choices.map((c) => {
-                const isPicked = answer?.selected === (c.value || c.label);
+                const isPicked = (answer?.selected ?? picked) === (c.value || c.label);
                 const state = !answered
-                  ? ""
+                  ? isPicked
+                    ? "is-picked"
+                    : ""
                   : c.correct
                     ? "is-ok"
                     : isPicked
@@ -355,6 +371,11 @@ export function DemoQuestionView({
                 );
               })}
             </div>
+            {!answered ? (
+              <button type="button" className="dqv-btn is-primary dqv-submit" disabled={!picked} onClick={submit}>
+                Submit
+              </button>
+            ) : null}
           </div>
         </section>
 
@@ -393,7 +414,7 @@ export function DemoQuestionView({
                 <div className="dqv-lock-icon">
                   <Lock size={20} />
                 </div>
-                <h3>Choose an answer to see why</h3>
+                <h3>Choose an answer and press Submit to see why</h3>
                 <p>Every option is explained, not just the right one.</p>
               </div>
             </div>
@@ -456,7 +477,7 @@ export function DemoQuestionView({
           <ArrowLeft size={16} /> Previous
         </button>
         <span className="dqv-hint">
-          <kbd>A</kbd>–<kbd>E</kbd> to answer · <kbd>Enter</kbd> for next
+          <kbd>A</kbd>–<kbd>E</kbd> to choose · <kbd>Enter</kbd> to {answered ? "continue" : "submit"}
         </span>
         <button
           type="button"

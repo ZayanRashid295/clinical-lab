@@ -1,4 +1,5 @@
 import { hideOpenExamQuestions, withoutAnswer } from "../../common/utils/hide-answers.util";
+import { withoutQuestionIdInText } from "../../common/utils/question-id-text.util";
 import { randomBytes } from "crypto";
 import { ConflictException, HttpException, Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -131,6 +132,7 @@ export class QuestionsService {
         where.OR = [
           { question: { contains: search } },
           { explanation: { contains: search } },
+          { tags: { array_contains: `__questionId:${search.trim()}` } },
         ];
       }
 
@@ -552,7 +554,7 @@ export class QuestionsService {
         choices,
         additionalCategoryIds,
         ...questionCore
-      } = createQuestionDto as any;
+      } = withoutQuestionIdInText(createQuestionDto as any);
 
       let finalTopicId = topicId;
 
@@ -847,7 +849,10 @@ export class QuestionsService {
       subtopicId,
       additionalCategoryIds,
       ...questionCore
-    } = updateQuestionDto as any;
+    } = withoutQuestionIdInText({
+      ...(updateQuestionDto as any),
+      tags: (updateQuestionDto as any).tags ?? question.tags,
+    });
 
     let finalTopicId = topicId;
 

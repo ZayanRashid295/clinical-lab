@@ -249,7 +249,7 @@ export function LandingDemoPreviewSample({
     Array<{ id: string; displayQuestionId: string | null; data: QuestionCreatorData }>
   >([]);
   const [systems, setSystems] = useState<DemoSystem[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<{ systems: string[]; topics: string[] }>({ systems: [], topics: [] });
   const [picking, setPicking] = useState(true);
   const [starting, setStarting] = useState(false);
   const [index, setIndex] = useState(0);
@@ -284,11 +284,11 @@ export function LandingDemoPreviewSample({
     setError(e?.message || "Failed to load demo");
   };
 
-  const start = async (systemIds: string[]) => {
+  const start = async (systemIds: string[], topicIds: string[]) => {
     setStarting(true);
     try {
       const token = sessionStorage.getItem(DEMO_TOKEN_KEY) || "";
-      const data = await fetchMarketingDemoPack(pack, token, systemIds);
+      const data = await fetchMarketingDemoPack(pack, token, systemIds, topicIds);
       setItems(
         (data.questions || []).map((q: any) => ({
           id: q.id,
@@ -296,7 +296,7 @@ export function LandingDemoPreviewSample({
           data: mapPackQuestionToCreatorData(q, pack),
         })),
       );
-      setSelected(systemIds);
+      setSelected({ systems: systemIds, topics: topicIds });
       setIndex(0);
       setFinished(false);
       setPicking(false);
@@ -415,9 +415,10 @@ export function LandingDemoPreviewSample({
       <DemoSystemPicker
         trackLabel={trackLabel}
         systems={systems}
-        initialSelected={selected}
+        initialSystems={selected.systems}
+        initialTopics={selected.topics}
         starting={starting}
-        onStart={(ids) => void start(ids)}
+        onStart={(systemIds, topicIds) => void start(systemIds, topicIds)}
       />
     );
   }

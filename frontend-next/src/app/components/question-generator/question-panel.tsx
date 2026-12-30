@@ -19,10 +19,9 @@ interface QuestionPanelProps {
   onSelectAnswer: (option: string) => void
   isPreviewMode?: boolean
   /** Mock exam or tutor mode off: the choice is shown without saying whether it is right. */
-  examMode?: boolean
 }
 
-export default function QuestionPanel({ question, selectedAnswer, answered, onSelectAnswer, isPreviewMode = false, examMode = false }: QuestionPanelProps) {
+export default function QuestionPanel({ question, selectedAnswer, answered, onSelectAnswer, isPreviewMode = false }: QuestionPanelProps) {
   if (!question) {
     return (
       <Card className="p-7 shadow-xl border border-border/30 dark:border-gray-700 bg-card/50 dark:bg-gray-800/50 backdrop-blur-sm sticky top-6 rounded-xl">
@@ -136,9 +135,7 @@ export default function QuestionPanel({ question, selectedAnswer, answered, onSe
               onClick={() => onSelectAnswer(optionValue)}
               disabled={answered}
               className={`w-full text-left p-2 rounded-lg border-2 transition-all duration-300 flex items-center gap-1.5 group ${
-                isSelected && examMode
-                  ? "border-primary bg-primary/10 dark:border-blue-400 dark:bg-blue-500/10 shadow-md"
-                  : isSelected
+                isSelected
                   ? isCorrect
                     ? "border-green-500 bg-green-50 dark:bg-green-900/20 shadow-md"
                     : "border-red-500 bg-red-50 dark:bg-red-900/20 shadow-md"
@@ -149,9 +146,7 @@ export default function QuestionPanel({ question, selectedAnswer, answered, onSe
             >
               <div
                 className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
-                  isSelected && examMode
-                    ? "border-primary dark:border-blue-400"
-                    : isSelected
+                  isSelected
                     ? isCorrect
                       ? "border-green-500 bg-green-100 dark:bg-green-900/30"
                       : "border-red-500 bg-red-100 dark:bg-red-900/30"
@@ -162,9 +157,9 @@ export default function QuestionPanel({ question, selectedAnswer, answered, onSe
               >
                 {isSelected && (
                   <Check 
-                    className={`w-3.5 h-3.5 animate-scale-in ${examMode ? "text-primary dark:text-blue-400" : ""}`}
+                    className="w-3.5 h-3.5 animate-scale-in"
                     strokeWidth={3}
-                    style={examMode ? undefined : { color: isCorrect ? '#22c55e' : '#ef4444' }}
+                    style={{ color: isCorrect ? '#22c55e' : '#ef4444' }}
                     />
                 )}
               </div>

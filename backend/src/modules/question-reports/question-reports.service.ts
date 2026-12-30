@@ -123,7 +123,13 @@ export class QuestionReportsService {
       select: { questionId: true },
     });
     const questions = await this.prisma.question.findMany({
-      where: { id: { in: reported.map((r) => r.questionId) }, question: { contains: search } },
+      where: {
+        id: { in: reported.map((r) => r.questionId) },
+        OR: [
+          { question: { contains: search } },
+          { tags: { array_contains: `${NUMBER_TAG}${search.trim()}` } },
+        ],
+      },
       select: { id: true },
     });
     return questions.map((q) => q.id);

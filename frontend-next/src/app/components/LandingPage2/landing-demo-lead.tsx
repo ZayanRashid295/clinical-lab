@@ -91,15 +91,21 @@ export async function submitMarketingDemoLead(payload: DemoLeadPayload) {
   }>;
 }
 
-export type DemoSystem = { id: string; name: string; questionCount: number };
+export type DemoTopic = { id: string; name: string; questionCount: number };
+export type DemoSystem = DemoTopic & { topics: DemoTopic[] };
 
 export function fetchMarketingDemoSystems(pack: string, token: string): Promise<DemoSystem[]> {
   return getDemo(`${encodeURIComponent(pack)}/systems`, token);
 }
 
-export function fetchMarketingDemoPack(pack: string, token: string, systemIds: string[]) {
-  const systems = encodeURIComponent(systemIds.join(","));
-  return getDemo(`${encodeURIComponent(pack)}?systems=${systems}`, token);
+export function fetchMarketingDemoPack(
+  pack: string,
+  token: string,
+  systemIds: string[],
+  topicIds: string[],
+) {
+  const query = new URLSearchParams({ systems: systemIds.join(","), topics: topicIds.join(",") });
+  return getDemo(`${encodeURIComponent(pack)}?${query}`, token);
 }
 
 async function getDemo(path: string, token: string) {

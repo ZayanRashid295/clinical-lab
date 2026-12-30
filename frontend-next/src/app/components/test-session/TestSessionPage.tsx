@@ -18,16 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Progress } from "@/shared/ui/progress";
-import {
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  Flag,
-  CheckCircle,
-  Bookmark,
-  ShieldAlert,
-  Lock,
-} from "lucide-react";
+import { ChevronRight, Clock, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import {
   ApiHttpError,
@@ -37,79 +28,32 @@ import {
 } from "@/app/services/base/api-http-error";
 import { withRetry } from "@/app/services/base/with-retry";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { ProtectedMcqContent } from "@/app/components/question-generator/ProtectedMcqContent";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
 import { QuestionPaperQuestionsService } from "@/app/services/assessments/question-paper-questions.service";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { authService } from "@/shared/services/auth.service";
-import RichContentRenderer from "@/app/components/question-generator/rich-content-renderer";
-import { ReportQuestionButton } from "@/app/components/Launch/ReportQuestionButton";
-import {
-  buildExplanationContent,
-  hasExplanation,
-  type ExplanationContent,
-} from "./explanation-content";
+import { PRIMARY_BUTTON, TestQuestionView } from "./TestQuestionView";
+import { toTestQuestion, type TestQuestion } from "./test-question";
 
 interface Test {
   id: string;
   name: string;
   mode: "tutor" | "timed";
   isTimed: boolean;
-  questionPool: string;
-  subjects: string[];
   systems: string[];
   questionCount: number;
   duration?: number;
   questions: string[];
-  answers: Record<string, string>;
   markedQuestions: string[];
   status?: string;
   createdAt: string;
-}
-
-interface Question {
-  id: string;
-  text: string;
-  options: string[];
-  correctAnswer: string;
-  explanation: string;
-  explanationContent?: ExplanationContent;
-  subject: string;
-  system: string;
-  topic: string;
-  mcqTitle: string;
-  difficulty: "Easy" | "Medium" | "Hard";
-  imageUrl?: string;
-}
-
-function parseMcqTitleFromTags(tags: unknown, fallbackTitle?: string | null): string {
-  const tagList = Array.isArray(tags) ? tags : [];
-  for (const tag of tagList) {
-    if (typeof tag === "string" && tag.startsWith("__mcqTitle:")) {
-      return tag.replace("__mcqTitle:", "").trim();
-    }
-  }
-  return fallbackTitle?.trim() || "";
-}
-
-function formatQuestionContextLabel(question: {
-  system?: string;
-  topic?: string;
-  mcqTitle?: string;
-}): string | null {
-  const parts = [
-    question.system?.trim() || "",
-    question.topic?.trim() || "",
-    question.mcqTitle?.trim() || "",
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : null;
 }
 
 export default function TestSessionPage() {
   const router = useRouter();
   const { id } = router.query;
   const [test, setTest] = useState<Test | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [questions, setQuestions] = useState<TestQuestion[]>([]);
   const [qpqIds, setQpqIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   /** Requests being repeated because the server didn't answer. */
@@ -117,7 +61,10 @@ export default function TestSessionPage() {
   /** Raised by "Try again" to load the test once more. */
   const [attempt, setAttempt] = useState(0);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
+  /** Chosen option of each question, by position in the test. */
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  /** Options chosen but not submitted yet. */
+  const [picks, setPicks] = useState<Record<number, number>>({});
   const [markedQuestions, setMarkedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
   const [startTime] = useState(Date.now());
@@ -205,13 +152,10 @@ export default function TestSessionPage() {
           name: questionPaper.name,
           mode: questionPaper.timeLimit ? "timed" : "tutor",
           isTimed: !!questionPaper.timeLimit,
-          questionPool: "Custom",
-          subjects: [],
           systems: [],
           questionCount: questionPaperQuestions.length,
           duration: questionPaper.timeLimit,
           questions: [],
-          answers: {},
           markedQuestions: [],
           status: "in-progress",
           createdAt: questionPaper.createdAt,
@@ -221,7 +165,6 @@ export default function TestSessionPage() {
         if (questionPaperQuestions.length > 0) {
           const questionIds: string[] = [];
           const orderedQpqIds: string[] = [];
-          const answers: Record<string, string> = {};
           const markedQuestions: string[] = [];
 
           // Sort by order to maintain question sequence
@@ -231,41 +174,20 @@ export default function TestSessionPage() {
             questionIds.push(qpq.questionId);
             orderedQpqIds.push(qpq.id);
             questionTimer.restore(qpq.id, qpq.timeSpent);
-            if (qpq.userAnswer) {
-              answers[qpq.questionId] = qpq.userAnswer;
-            }
             if (qpq.markedForReview) {
               markedQuestions.push(qpq.questionId);
             }
           });
 
           testData.questions = questionIds;
-          testData.answers = answers;
           testData.markedQuestions = markedQuestions;
           setQpqIds(orderedQpqIds);
 
           const loadedById = new Map((await questionsRequest).map((question) => [question.id, question]));
-          const fetchedQuestions = questionIds.map((questionId): Question => {
+          const fetchedQuestions = questionIds.map((questionId) => {
             const question = loadedById.get(questionId);
             if (!question) throw new Error("We couldn’t load one or more questions.");
-            const q = question as any;
-            const systemName = q.system?.name || "General";
-            const topicName = q.topic?.name || "General";
-            return {
-              id: question.id,
-              text: q.stem || question.question,
-              options: (question.choices || []).map((c: any) => c.text),
-              correctAnswer:
-                (question.choices || []).find((c: any) => c.isCorrect)?.text || "",
-              explanation: question.explanation || "",
-              explanationContent: buildExplanationContent(q),
-              subject: q.category?.name || systemName,
-              system: systemName,
-              topic: topicName,
-              mcqTitle: parseMcqTitleFromTags(q.tags, q.title),
-              difficulty: "Medium" as const,
-              imageUrl: q.imageUrl,
-            };
+            return toTestQuestion(question);
           });
           setQuestions(fetchedQuestions);
 
@@ -277,19 +199,17 @@ export default function TestSessionPage() {
           }
 
           // Restore answers and marked questions by index
-          const restoredAnswers: Record<number, string> = {};
+          const restoredAnswers: Record<number, number> = {};
           const restoredMarked = new Set<number>();
 
           sortedQuestions.forEach((qpq: any, index: number) => {
-            // Restore answers as option text, however they were saved
-            const question = fetchedQuestions[index];
             const chosen = savedAnswerIndex(
               qpq.userAnswer,
-              question.options.map((text) => ({ text, isCorrect: text === question.correctAnswer })),
+              fetchedQuestions[index].options.map((o) => ({ text: o.text, isCorrect: o.correct })),
               qpq.isCorrect
             );
             if (chosen >= 0) {
-              restoredAnswers[index] = question.options[chosen];
+              restoredAnswers[index] = chosen;
             }
             if (qpq.markedForReview) {
               restoredMarked.add(index);
@@ -319,50 +239,30 @@ export default function TestSessionPage() {
     fetchTest();
   }, [id, attempt]);
 
-  const handleAnswerSelect = (answer: string) => {
+  /** Tutor mode: an answer opens the explanation, so it is submitted with a button. */
+  const submitsAnswers = !test?.isTimed;
+
+  const saveAnswer = (option: number) => {
     if (isEnded) return;
-    const newAnswers = {
-      ...selectedAnswers,
-      [currentQuestionIndex]: answer,
-    };
-    setSelectedAnswers(newAnswers);
+    setSelectedAnswers((prev) => ({ ...prev, [currentQuestionIndex]: option }));
+    const { options } = questions[currentQuestionIndex];
+    const qpqId = qpqIds[currentQuestionIndex];
+    if (!qpqId) return;
+    questionPaperQuestionsService
+      .updateQuestionPaperQuestion(qpqId, {
+        userAnswer: answerToSave(options[option].text, options.map((o) => o.text)),
+        isCorrect: options[option].correct,
+        timeSpent: questionTimer.seconds(qpqId),
+      })
+      .catch((err) => {
+        console.error("Failed to persist answer:", err);
+      });
+  };
 
-    if (test && test.questions && test.questions[currentQuestionIndex]) {
-      const questionId = test.questions[currentQuestionIndex];
-      const updatedAnswers = {
-        ...(test.answers || {}),
-        [questionId]: answer,
-      };
-      setTest({ ...test, answers: updatedAnswers });
-
-      const qpqId = qpqIds[currentQuestionIndex];
-      const isCorrect =
-        questions[currentQuestionIndex]?.correctAnswer === answer;
-
-      if (qpqId) {
-        questionPaperQuestionsService
-          .updateQuestionPaperQuestion(qpqId, {
-            userAnswer: answerToSave(answer, questions[currentQuestionIndex].options),
-            isCorrect,
-            timeSpent: questionTimer.seconds(qpqId),
-          })
-          .catch((err) => {
-            console.error("Failed to persist answer:", err);
-          });
-      }
-    }
-
-    if (!test?.isTimed) {
-      setShowExplanation(true);
-      // On phones the explanation sits below the options: bring it into view.
-      if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
-        window.setTimeout(() => {
-          document
-            .querySelector('[data-testid="explanation-panel"]')
-            ?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 80);
-      }
-    }
+  /** Choosing only selects the option; the answer counts once it is submitted. */
+  const handlePick = (option: number) => {
+    if (submitsAnswers) setPicks((prev) => ({ ...prev, [currentQuestionIndex]: option }));
+    else saveAnswer(option);
   };
 
   const handleToggleMark = () => {
@@ -392,20 +292,6 @@ export default function TestSessionPage() {
     }
   };
 
-  const handleNext = () => {
-    setShowExplanation(false);
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    }
-  };
-
-  const handlePrevious = () => {
-    setShowExplanation(false);
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex((prev) => prev - 1);
-    }
-  };
-
   const handleGoTo = (index: number) => {
     if (index === currentQuestionIndex || index < 0 || index >= questions.length) return;
     setShowExplanation(false);
@@ -430,7 +316,7 @@ export default function TestSessionPage() {
         if (!qpqId || userAnswer === undefined) return null;
         return {
           questionPaperQuestionId: qpqId,
-          userAnswer: answerToSave(userAnswer, questions[idx].options),
+          userAnswer: answerToSave(questions[idx].options[userAnswer].text, questions[idx].options.map((o) => o.text)),
           timeSpent: questionTimer.seconds(qpqId),
           markedForReview: markedQuestions.has(idx),
         };
@@ -659,387 +545,129 @@ export default function TestSessionPage() {
     );
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
-  const questionContextLabel = currentQuestion
-    ? formatQuestionContextLabel(currentQuestion)
-    : null;
-  const selectedAnswer = selectedAnswers[currentQuestionIndex];
-  const isAnswered = selectedAnswer !== undefined;
+  if (questions.length === 0) {
+    return (
+      <div className="px-4 py-12 text-center text-slate-600 dark:text-slate-400">This test has no questions.</div>
+    );
+  }
+
+  const isAnswered = selectedAnswers[currentQuestionIndex] !== undefined;
   // Tutor mode: an answered question always shows its explanation (also after
   // navigating back or reloading). Timed mode keeps the manual toggle.
-  const explanationVisible = isEnded || showExplanation || (!test.isTimed && isAnswered);
-  const totalAnswered = Object.keys(selectedAnswers).length;
-  const unansweredCount = Math.max(0, questions.length - totalAnswered);
-  const progressPercent = questions.length > 0 ? (totalAnswered / questions.length) * 100 : 0;
-
-  const isCorrect = isAnswered && selectedAnswer === currentQuestion?.correctAnswer;
-  const isIncorrect = isAnswered && selectedAnswer !== currentQuestion?.correctAnswer;
-
-  const totalQuestions = questions.length || test.questionCount;
+  const explanationVisible = isEnded || (submitsAnswers ? isAnswered : showExplanation);
+  const unansweredCount = questions.filter((_, i) => selectedAnswers[i] === undefined).length;
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
-  const correctIdx = currentQuestion ? currentQuestion.options.indexOf(currentQuestion.correctAnswer) : -1;
-  const correctLetter = correctIdx >= 0 ? String.fromCharCode(65 + correctIdx) : "";
 
-  const cardCls =
-    "rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-md";
-  const paneHeadCls =
-    "flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-3 text-sm dark:border-white/10";
+  const nextAction = !isLastQuestion ? (
+    <Button
+      onClick={() => handleGoTo(currentQuestionIndex + 1)}
+      className={PRIMARY_BUTTON}
+      data-testid="button-next"
+    >
+      {isAnswered ? "Next question" : "Next"}
+      <ChevronRight className="ml-1.5 h-4 w-4" />
+    </Button>
+  ) : isEnded ? (
+    <Button
+      onClick={() => router.push(`/test-results/${id}`)}
+      className={PRIMARY_BUTTON}
+      data-testid="button-see-results"
+    >
+      See results
+    </Button>
+  ) : (
+    <Button
+      onClick={() => (unansweredCount > 0 ? setShowSubmitDialog(true) : void handleSubmitTest())}
+      disabled={isSubmitting}
+      className={PRIMARY_BUTTON}
+      data-testid="button-submit-test"
+    >
+      {isSubmitting ? "Submitting…" : "Submit Test"}
+    </Button>
+  );
 
   return (
-    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-4" data-testid="page-test-session">
-        {error && (
-          <div
-            className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
-            data-testid="test-session-error"
-          >
-            <span>{error}</span>
-            <Button variant="ghost" size="sm" onClick={() => setError(null)} data-testid="button-dismiss-error">
-              Dismiss
-            </Button>
-          </div>
-        )}
-
-        {/* Session bar */}
-        <header className={`${cardCls} px-5 py-3.5`}>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-                {test.isTimed ? "Timed mode" : "Tutor mode"}
-              </p>
-              <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-                {test.name}
-              </h1>
-            </div>
-            <div className="flex items-center gap-3">
-              {test.isTimed && test.duration && (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-300">
-                  <Clock className="h-3.5 w-3.5" />
-                  {test.duration} min
-                </span>
-              )}
-              <span className="text-sm text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-900 dark:text-white">{totalAnswered}</span> / {totalQuestions} answered
-              </span>
-            </div>
-          </div>
-          {questions.length > 0 && (
-            <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Questions in this test">
-              {questions.map((q, i) => {
-                const ans = selectedAnswers[i];
-                const answered = ans !== undefined;
-                const right = answered && ans === q.correctAnswer;
-                const showResult = answered && !test.isTimed;
-                const current = i === currentQuestionIndex;
-                let tone =
-                  "border-slate-200 text-slate-500 hover:border-primary-300 hover:text-slate-900 dark:border-white/10 dark:text-slate-400 dark:hover:text-white";
-                if (answered && !showResult)
-                  tone = "border-primary-200 bg-primary-50 text-primary-700 dark:border-[rgba(var(--color-primary-500-rgb),0.3)] dark:bg-[rgba(var(--color-primary-500-rgb),0.15)] dark:text-primary-300";
-                if (showResult && right)
-                  tone = "border-green-300 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/15 dark:text-green-300";
-                if (showResult && !right)
-                  tone = "border-red-300 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300";
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => handleGoTo(i)}
-                    aria-current={current ? "step" : undefined}
-                    aria-label={`Question ${i + 1}${answered ? ", answered" : ""}${markedQuestions.has(i) ? ", marked" : ""}`}
-                    className={`relative grid h-8 w-8 place-items-center rounded-lg border text-xs font-semibold tabular-nums transition ${tone} ${current ? "ring-2 ring-primary-500 ring-offset-1 ring-offset-white dark:ring-offset-transparent" : ""}`}
-                  >
-                    {i + 1}
-                    {markedQuestions.has(i) && (
-                      <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-400 dark:border-slate-900" />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-          <div
-            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progressPercent)}
-            aria-label="Test progress"
-          >
+    <>
+      <TestQuestionView
+        modeLabel={test.isTimed ? "Timed mode" : "Tutor mode"}
+        title={test.name}
+        clock={
+          test.isTimed && test.duration ? (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-300">
+              <Clock className="h-3.5 w-3.5" />
+              {test.duration} min
+            </span>
+          ) : null
+        }
+        notice={
+          error ? (
             <div
-              className="h-full rounded-full bg-primary-600 transition-all"
-              style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
-            />
-          </div>
-        </header>
-
-        {questions.length === 0 ? (
-          <div className={`${cardCls} px-6 py-12 text-center`}>
-            <p className="mb-4 text-slate-600 dark:text-slate-400">
-              Test created successfully! Questions will be loaded from the question bank.
-            </p>
-            <p className="text-sm text-slate-500">Selected Subjects: {test.subjects.join(", ")}</p>
-            <p className="text-sm text-slate-500">Selected Systems: {test.systems.join(", ")}</p>
-            <p className="text-sm text-slate-500">Question Count: {test.questionCount}</p>
-          </div>
-        ) : currentQuestion ? (
-          <ProtectedMcqContent mode="strict">
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-              {/* Question pane */}
-              <section className={`${cardCls} overflow-hidden`} data-testid={`question-card-${currentQuestionIndex}`}>
-                <div className={paneHeadCls}>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-900 dark:text-white">Question {currentQuestionIndex + 1}</span> of {totalQuestions}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                      {currentQuestion.difficulty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleToggleMark}
-                      className={`grid h-8 w-8 place-items-center rounded-lg transition hover:bg-slate-100 dark:hover:bg-white/10 ${markedQuestions.has(currentQuestionIndex) ? "text-amber-500" : "text-slate-400"}`}
-                      title={markedQuestions.has(currentQuestionIndex) ? "Unmark question" : "Mark question"}
-                      aria-label={markedQuestions.has(currentQuestionIndex) ? "Unmark question" : "Mark question"}
-                    >
-                      <Bookmark className={`h-4 w-4 ${markedQuestions.has(currentQuestionIndex) ? "fill-current" : ""}`} />
-                    </button>
-                  </div>
-                </div>
-                <div className="space-y-4 p-5">
-                  {questionContextLabel && (
-                    <p className="text-xs font-medium leading-relaxed text-primary-700 dark:text-primary-300">
-                      {questionContextLabel}
-                    </p>
-                  )}
-                  <p className="text-[0.95rem] leading-relaxed text-slate-900 dark:text-slate-100">
-                    {currentQuestion.text}
-                  </p>
-                  <div className="space-y-2" role="radiogroup" aria-label="Answer options">
-                    {currentQuestion.options.map((option, idx) => {
-                      const letter = String.fromCharCode(65 + idx);
-                      const isThisCorrect = option === currentQuestion.correctAnswer;
-                      const isSelected = selectedAnswer === option;
-                      const locked = isEnded || (explanationVisible && !test.isTimed);
-                      let state =
-                        "border-slate-200 hover:border-primary-300 hover:bg-[rgba(var(--color-primary-50-rgb),0.5)] dark:border-white/10 dark:hover:border-[rgba(var(--color-primary-500-rgb),0.4)] dark:hover:bg-white/5";
-                      let badge = "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300";
-                      if (isSelected && !explanationVisible) {
-                        state = "border-primary-500 bg-[rgba(var(--color-primary-50-rgb),0.6)] dark:border-[rgba(var(--color-primary-500-rgb),0.6)] dark:bg-[rgba(var(--color-primary-500-rgb),0.1)]";
-                        badge = "bg-primary-600 text-white";
-                      }
-                      if (explanationVisible) {
-                        if (isThisCorrect) {
-                          state = "border-green-500 bg-green-50 dark:border-green-500/60 dark:bg-green-500/10";
-                          badge = "bg-green-600 text-white";
-                        } else if (isSelected) {
-                          state = "border-red-500 bg-red-50 dark:border-red-500/60 dark:bg-red-500/10";
-                          badge = "bg-red-600 text-white";
-                        } else {
-                          state = "border-slate-200 opacity-60 dark:border-white/10";
-                        }
-                      }
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          disabled={locked}
-                          onClick={() => handleAnswerSelect(option)}
-                          className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left text-sm leading-relaxed text-slate-900 transition disabled:cursor-default dark:text-slate-100 ${state}`}
-                          data-testid={`option-${idx}`}
-                        >
-                          <span className={`grid h-6 w-6 flex-none place-items-center rounded-md text-xs font-semibold ${badge}`}>
-                            {letter}
-                          </span>
-                          <span className="min-w-0 flex-1 pt-0.5">{option}</span>
-                          {explanationVisible && isThisCorrect && <CheckCircle className="mt-0.5 h-5 w-5 flex-none text-green-600" />}
-                          {explanationVisible && isSelected && !isThisCorrect && <Flag className="mt-0.5 h-5 w-5 flex-none text-red-600" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {test.isTimed && isAnswered && !isEnded && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowExplanation(!showExplanation)}
-                      data-testid="button-toggle-explanation"
-                    >
-                      {showExplanation ? "Hide" : "Show"} Explanation
-                    </Button>
-                  )}
-                </div>
-              </section>
-
-              {/* Explanation pane */}
-              {explanationVisible ? (
-                <section
-                  className={`${cardCls} flex flex-col overflow-hidden lg:max-h-[max(22rem,calc(100vh-25rem))]`}
-                  data-testid="explanation-panel"
-                >
-                  <div className={paneHeadCls}>
-                    <span className="font-semibold text-slate-900 dark:text-white">Explanation</span>
-                    <ReportQuestionButton
-                      key={currentQuestion.id}
-                      questionId={currentQuestion.id}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-                    />
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isCorrect ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"}`}
-                    >
-                      {isCorrect ? "Correct" : isAnswered ? "Review" : "Not answered"}
-                    </span>
-                  </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                    {isAnswered && (
-                      <div
-                        className={`mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold ${isCorrect ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"}`}
-                      >
-                        {isCorrect ? <CheckCircle className="h-4 w-4" /> : <Flag className="h-4 w-4" />}
-                        {isCorrect ? "Correct" : "Incorrect"}
-                        {!isCorrect && correctLetter && (
-                          <span className="font-normal text-slate-700 dark:text-slate-300">
-                            · correct answer is {correctLetter}. {currentQuestion.correctAnswer}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {hasExplanation(currentQuestion.explanationContent) ? (
-                      <div className="text-sm text-slate-700 dark:text-slate-300">
-                        <RichContentRenderer
-                          content={currentQuestion.explanationContent!.blocks}
-                          perAnswerExplanations={currentQuestion.explanationContent!.perAnswer}
-                          options={currentQuestion.options.map((text, idx) => ({
-                            label: String.fromCharCode(65 + idx),
-                            text,
-                            correct: text === currentQuestion.correctAnswer,
-                          }))}
-                          selectedAnswer={
-                            selectedAnswer !== undefined && currentQuestion.options.includes(selectedAnswer)
-                              ? String.fromCharCode(65 + currentQuestion.options.indexOf(selectedAnswer))
-                              : null
-                          }
-                        />
-                      </div>
-                    ) : currentQuestion.explanation ? (
-                      <p className="text-sm text-slate-700 dark:text-slate-300">{currentQuestion.explanation}</p>
-                    ) : (
-                      <p className="text-sm italic text-slate-500 dark:text-slate-400">
-                        No explanation is available for this question yet.
-                      </p>
-                    )}
-                  </div>
-                </section>
-              ) : (
-                <section
-                  className={`${cardCls} hidden min-h-[18rem] flex-col overflow-hidden lg:flex`}
-                  data-testid="explanation-placeholder"
-                >
-                  <div className={paneHeadCls}>
-                    <span className="font-semibold text-slate-900 dark:text-white">Explanation</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">
-                      <Lock className="h-3 w-3" /> Locked
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <div aria-hidden="true" className="space-y-2.5">
-                      <div className="h-3 w-2/5 rounded bg-slate-100 dark:bg-white/10" />
-                      <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-white/10" />
-                      <div className="h-2.5 w-11/12 rounded bg-slate-100 dark:bg-white/10" />
-                      <div className="h-2.5 w-4/5 rounded bg-slate-100 dark:bg-white/10" />
-                    </div>
-                    <div className="m-auto py-8 text-center">
-                      <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-[rgba(var(--color-primary-500-rgb),0.15)] dark:text-primary-300">
-                        <Lock className="h-5 w-5" />
-                      </div>
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {test.isTimed
-                          ? isAnswered
-                            ? "Use Show Explanation to review this answer"
-                            : "Answer to unlock the explanation"
-                          : "Choose an answer to see the explanation"}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Every option is explained, not just the right one.
-                      </p>
-                    </div>
-                  </div>
-                </section>
-              )}
+              className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+              data-testid="test-session-error"
+            >
+              <span>{error}</span>
+              <Button variant="ghost" size="sm" onClick={() => setError(null)} data-testid="button-dismiss-error">
+                Dismiss
+              </Button>
             </div>
-          </ProtectedMcqContent>
-        ) : null}
-
-        {/* Action bar */}
-        {questions.length > 0 && (
-          <div className={`${cardCls} sticky bottom-2 z-20 flex items-center justify-between gap-3 px-3 py-2.5 max-lg:shadow-lg max-lg:dark:bg-zinc-900 lg:static`}>
+          ) : null
+        }
+        questions={questions}
+        index={currentQuestionIndex}
+        answers={questions.map((_, i) => selectedAnswers[i])}
+        picked={picks[currentQuestionIndex]}
+        marked={markedQuestions}
+        showResults={isEnded || !test.isTimed}
+        explanationOpen={explanationVisible}
+        locked={isEnded || (submitsAnswers && isAnswered)}
+        lockedMessage={
+          submitsAnswers
+            ? "Choose an answer and press Submit to see the explanation"
+            : isAnswered
+              ? "Use Show Explanation to review this answer"
+              : "Answer to unlock the explanation"
+        }
+        onPick={handlePick}
+        onSubmitAnswer={submitsAnswers ? () => saveAnswer(picks[currentQuestionIndex]) : undefined}
+        onToggleMark={handleToggleMark}
+        onGoTo={handleGoTo}
+        questionAction={
+          test.isTimed && isAnswered && !isEnded ? (
             <Button
               variant="outline"
-              onClick={handlePrevious}
-              disabled={currentQuestionIndex === 0}
-              data-testid="button-previous"
+              onClick={() => setShowExplanation(!showExplanation)}
+              data-testid="button-toggle-explanation"
             >
-              <ChevronLeft className="mr-1.5 h-4 w-4" />
-              Previous
+              {showExplanation ? "Hide" : "Show"} Explanation
             </Button>
-            <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
-              {markedQuestions.size > 0 ? `${markedQuestions.size} marked for review` : "Use the numbers above to jump between questions"}
-            </span>
-            {isLastQuestion && isEnded ? (
-              <Button
-                onClick={() => router.push(`/test-results/${id}`)}
-                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
-                data-testid="button-see-results"
-              >
-                See results
-              </Button>
-            ) : isLastQuestion ? (
-              <Button
-                onClick={() => (unansweredCount > 0 ? setShowSubmitDialog(true) : void handleSubmitTest())}
-                disabled={isSubmitting}
-                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
-                data-testid="button-submit-test"
-              >
-                {isSubmitting ? "Submitting…" : "Submit Test"}
-              </Button>
-            ) : (
-              <Button
-                onClick={handleNext}
-                className="bg-primary-600 text-white shadow-sm hover:bg-primary-700"
-                data-testid="button-next"
-              >
-                {isAnswered ? "Next question" : "Next"}
-                <ChevronRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        )}
+          ) : null
+        }
+        nextAction={nextAction}
+      />
 
-        <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
-          <AlertDialogContent className="border-border bg-card dark:border-gray-700 dark:bg-gray-800">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-foreground dark:text-white">Submit this test?</AlertDialogTitle>
-              <AlertDialogDescription className="text-muted-foreground dark:text-gray-300">
-                {unansweredCount === 1 ? "1 question has no answer" : `${unansweredCount} questions have no answer`}.
-                Skipped questions count as wrong, and you can&apos;t change your answers after submitting.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
-                Keep working
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => void handleSubmitTest()}
-                className="bg-primary-600 text-white hover:bg-primary-700"
-                data-testid="button-confirm-submit"
-              >
-                Submit test
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </div>
+      <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
+        <AlertDialogContent className="border-border bg-card dark:border-gray-700 dark:bg-gray-800">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground dark:text-white">Submit this test?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground dark:text-gray-300">
+              {unansweredCount === 1 ? "1 question has no answer" : `${unansweredCount} questions have no answer`}.
+              Skipped questions count as wrong, and you can&apos;t change your answers after submitting.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+              Keep working
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleSubmitTest()}
+              className="bg-primary-600 text-white hover:bg-primary-700"
+              data-testid="button-confirm-submit"
+            >
+              Submit test
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
-

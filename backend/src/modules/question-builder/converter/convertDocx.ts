@@ -1,3 +1,4 @@
+import { removeQuestionId } from "../../../common/utils/question-id-text.util";
 import { mkdir, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -242,7 +243,7 @@ function parseQuestionBlock(entries: FormattedParagraphEntry[]) {
     const html = singleParagraphHtml(entry.formatted);
     if (html) stemHtmlParts.push(html.startsWith("<") ? html : `<p>${html}</p>`);
   }
-  const stemHtml = stemHtmlParts.length ? stemHtmlParts.join("") : undefined;
+  const stemHtml = removeQuestionId(stemHtmlParts.join("")) || undefined;
   const stemTextParts = [
     normalizeStemText(stemMatch[2]),
     ...stemContinuationEntries.map((entry) => entry.formatted.text.trim()),
@@ -257,7 +258,7 @@ function parseQuestionBlock(entries: FormattedParagraphEntry[]) {
   return {
     questionId,
     questionNumber: stemMatch[1],
-    stem: stemTextParts.join("\n"),
+    stem: removeQuestionId(stemTextParts.join("\n")),
     stemHtml,
     options,
     optionsHtml,

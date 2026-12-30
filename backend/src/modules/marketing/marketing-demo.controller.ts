@@ -41,7 +41,7 @@ export class MarketingDemoController {
   @Get("packs/:pack/systems")
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Systems in a sample pack with their question counts (requires demo token)",
+    summary: "Systems and topics in a sample pack with their question counts (requires demo token)",
   })
   async getPackSystems(
     @Param("pack") pack: string,
@@ -59,9 +59,10 @@ export class MarketingDemoController {
     @Param("pack") pack: string,
     @Headers("authorization") authorization?: string,
     @Query("systems") systems?: string,
+    @Query("topics") topics?: string,
   ) {
-    const systemIds = String(systems ?? "").split(",").filter(Boolean);
-    return this.marketingDemo.getDemoPack(this.authorizePack(pack, authorization), systemIds);
+    const ids = (list?: string) => String(list ?? "").split(",").filter(Boolean);
+    return this.marketingDemo.getDemoPack(this.authorizePack(pack, authorization), ids(systems), ids(topics));
   }
 
   private authorizePack(pack: string, authorization?: string): MarketingDemoPack {
