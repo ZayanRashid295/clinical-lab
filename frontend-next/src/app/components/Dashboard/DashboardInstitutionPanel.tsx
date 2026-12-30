@@ -2,22 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Building2,
-  ClipboardList,
-  MessageSquare,
-  ArrowRight,
-  GraduationCap,
-} from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Building2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/shared/utils/cn";
 import { studentInstitutionApiService } from "@/app/services/faculty/student-institution-api.service";
 
 type InstContext =
@@ -32,6 +19,34 @@ type InstContext =
         email: string;
       } | null;
     };
+
+// Same card, text and link styles as the blocks below it on the dashboard.
+const CARD =
+  "flex min-w-0 flex-col rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-5";
+const MUTED = "text-[color:var(--app-muted)]";
+const HEADER_LINK =
+  "shrink-0 text-sm font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]";
+const ROWS = "mt-2 divide-y divide-[color:var(--app-border)]";
+
+function statusLabel(status?: string) {
+  const words = (status ?? "").replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function DueDate({ dueAt }: { dueAt?: string | null }) {
+  if (!dueAt) return <>No due date</>;
+  const due = new Date(dueAt);
+  const label = due.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return due.getTime() < Date.now() ? (
+    <span className="font-medium text-amber-700 dark:text-amber-400">Was due {label}</span>
+  ) : (
+    <>Due {label}</>
+  );
+}
 
 export function DashboardInstitutionPanel() {
   const [ctx, setCtx] = useState<InstContext | null>(null);
@@ -62,103 +77,95 @@ export function DashboardInstitutionPanel() {
   );
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge
-          variant="outline"
-          className="border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-600 dark:bg-sky-950/50 dark:text-sky-100"
-        >
-          <Building2 className="mr-1 h-3 w-3" />
+    <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-1 text-xs font-medium">
+          <Building2 className="h-3.5 w-3.5 text-[color:var(--color-primary-500)]" aria-hidden />
           {ctx.institution.name}
-        </Badge>
+        </span>
         {ctx.primaryFaculty && (
-          <span className="text-sm text-slate-600 dark:text-slate-400">
+          <span className={cn("text-sm", MUTED)}>
             Faculty contact: Dr. {ctx.primaryFaculty.firstName}{" "}
             {ctx.primaryFaculty.lastName}
           </span>
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="border-slate-200/80 dark:border-white/10 dark:bg-white/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <ClipboardList className="h-5 w-5 text-primary-600" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section className={cn(CARD, "xl:col-span-2")} aria-labelledby="dash-assignments">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="dash-assignments" className="text-sm font-semibold">
               Faculty assignments
-            </CardTitle>
-            <CardDescription>
-              {openAssignments.length} open · {assignments.length} total
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {openAssignments.slice(0, 3).map((p: any) => (
-              <div
-                key={p.id}
-                className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 dark:border-white/10 dark:bg-slate-900/50"
-              >
-                <p className="font-medium text-slate-900 dark:text-slate-100">
-                  {p.assignment?.title}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Due{" "}
-                  {p.assignment?.dueAt
-                    ? new Date(p.assignment.dueAt).toLocaleDateString()
-                    : "—"}{" "}
-                  · {p.status}
-                </p>
-              </div>
-            ))}
-            {openAssignments.length === 0 && (
-              <p className="text-sm text-slate-500">No open assignments.</p>
-            )}
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/assignments">
-                View all <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+            </h2>
+            <Link href="/assignments" className={HEADER_LINK}>
+              View all
+            </Link>
+          </div>
+          <p className={cn("mt-1 text-xs", MUTED)}>
+            {openAssignments.length} open · {assignments.length} total
+          </p>
+          {openAssignments.length === 0 ? (
+            <p className={cn("mt-3 text-sm", MUTED)}>No open assignments.</p>
+          ) : (
+            <ul className={ROWS}>
+              {openAssignments.slice(0, 3).map((p: any) => (
+                <li
+                  key={p.id}
+                  className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{p.assignment?.title}</p>
+                    <p className={cn("mt-0.5 text-xs", MUTED)}>
+                      <DueDate dueAt={p.assignment?.dueAt} />
+                    </p>
+                  </div>
+                  <span className={cn("shrink-0 text-xs font-medium", MUTED)}>
+                    {statusLabel(p.status)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-        <Card className="border-slate-200/80 dark:border-white/10 dark:bg-white/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <MessageSquare className="h-5 w-5 text-primary-600" />
+        <section className={CARD} aria-labelledby="dash-faculty-messages">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="dash-faculty-messages" className="text-sm font-semibold">
               Messages from faculty
-            </CardTitle>
-            <CardDescription>
-              {threads.length} conversation{threads.length === 1 ? "" : "s"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {threads.slice(0, 2).map((t: any) => (
-              <div
-                key={t.id}
-                className="rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10"
-              >
-                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  {t.faculty?.firstName} {t.faculty?.lastName}
-                </p>
-                <p className="line-clamp-1 text-xs text-slate-500">
-                  {t.lastMessage?.content ?? "No messages yet"}
-                </p>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/messages">
-                Open messages <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-            {ctx.primaryFaculty && (
-              <Button size="sm" className="w-full" asChild>
+            </h2>
+            <Link href="/messages" className={HEADER_LINK}>
+              Open
+            </Link>
+          </div>
+          <p className={cn("mt-1 text-xs", MUTED)}>
+            {threads.length} conversation{threads.length === 1 ? "" : "s"}
+          </p>
+          {threads.length > 0 && (
+            <ul className={ROWS}>
+              {threads.slice(0, 2).map((t: any) => (
+                <li key={t.id} className="py-2.5">
+                  <p className="text-sm font-medium">
+                    {t.faculty?.firstName} {t.faculty?.lastName}
+                  </p>
+                  <p className={cn("mt-0.5 truncate text-xs", MUTED)}>
+                    {t.lastMessage?.content ?? "No messages yet"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {ctx.primaryFaculty && (
+            <div className="mt-auto pt-3">
+              <Button variant="outline" size="sm" className="w-full" asChild>
                 <Link href={`/messages?facultyId=${ctx.primaryFaculty.id}`}>
                   <GraduationCap className="mr-2 h-4 w-4" />
                   Message your faculty contact
                 </Link>
               </Button>
-            )}
-          </CardContent>
-        </Card>
+            </div>
+          )}
+        </section>
       </div>
-    </section>
+    </div>
   );
 }
