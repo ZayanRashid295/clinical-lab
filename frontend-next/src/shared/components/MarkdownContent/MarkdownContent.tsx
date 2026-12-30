@@ -47,12 +47,12 @@ const THEMES: Record<MarkdownVariant, Theme> = {
     text: "text-slate-800 dark:text-slate-200",
     strong: "font-semibold text-slate-900 dark:text-slate-50",
     muted: "text-slate-700 dark:text-slate-300",
-    link: "text-violet-600 dark:text-violet-400 underline underline-offset-2 font-medium break-words",
+    link: "text-primary-600 dark:text-primary-400 underline underline-offset-2 font-medium break-words",
     codeInline:
       "rounded bg-slate-200/90 dark:bg-slate-700 px-1 py-0.5 text-[0.85em] font-mono text-slate-900 dark:text-slate-100",
     codeBlock:
       "overflow-x-auto rounded-md bg-slate-200/80 dark:bg-slate-900 p-2 my-2 text-xs text-slate-900 dark:text-slate-100",
-    blockquoteBorder: "border-violet-300 dark:border-violet-600",
+    blockquoteBorder: "border-primary-300 dark:border-primary-600",
     hr: "border-slate-200 dark:border-slate-600",
     thTdBorder: "border-slate-200 dark:border-slate-600",
     theadBg: "bg-slate-100 dark:bg-slate-800/80",
@@ -61,7 +61,7 @@ const THEMES: Record<MarkdownVariant, Theme> = {
     text: "text-muted-foreground",
     strong: "font-semibold text-foreground",
     muted: "text-muted-foreground",
-    link: "text-violet-600 dark:text-violet-400 underline underline-offset-2 font-medium break-words",
+    link: "text-primary-600 dark:text-primary-400 underline underline-offset-2 font-medium break-words",
     codeInline:
       "rounded bg-muted px-1 py-0.5 text-[0.85em] font-mono text-foreground",
     codeBlock: "overflow-x-auto rounded-md bg-muted p-2 my-2 text-xs",
@@ -88,12 +88,12 @@ const THEMES: Record<MarkdownVariant, Theme> = {
     text: "text-slate-900 dark:text-slate-100",
     strong: "font-semibold text-slate-900 dark:text-slate-50",
     muted: "text-slate-800 dark:text-slate-200",
-    link: "text-violet-600 dark:text-violet-400 underline underline-offset-2 font-medium break-words",
+    link: "text-primary-600 dark:text-primary-400 underline underline-offset-2 font-medium break-words",
     codeInline:
       "rounded bg-slate-200/90 dark:bg-slate-700 px-1 py-0.5 text-[0.85em] font-mono text-slate-900 dark:text-slate-100",
     codeBlock:
       "overflow-x-auto rounded-md bg-slate-200/80 dark:bg-slate-900 p-2 my-2 text-xs text-slate-900 dark:text-slate-100",
-    blockquoteBorder: "border-violet-300 dark:border-violet-600",
+    blockquoteBorder: "border-primary-300 dark:border-primary-600",
     hr: "border-slate-200 dark:border-slate-600",
     thTdBorder: "border-slate-200 dark:border-slate-600",
     theadBg: "bg-slate-100 dark:bg-slate-800/80",
@@ -102,7 +102,7 @@ const THEMES: Record<MarkdownVariant, Theme> = {
     text: "text-gray-900 dark:text-gray-100",
     strong: "font-semibold text-gray-950 dark:text-white",
     muted: "text-gray-800 dark:text-gray-200",
-    link: "text-violet-600 dark:text-violet-400 underline font-medium break-words",
+    link: "text-primary-600 dark:text-primary-400 underline font-medium break-words",
     codeInline:
       "rounded bg-gray-100 dark:bg-gray-800 px-1 py-0.5 text-[0.85em] font-mono",
     codeBlock:

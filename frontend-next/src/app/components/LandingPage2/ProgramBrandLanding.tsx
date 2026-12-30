@@ -56,9 +56,9 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
           width: 288,
           height: 336,
           borderRadius: 30,
-          background: "linear-gradient(145deg, #fefefe 0%, #eaf3ff 100%)",
+          background: "linear-gradient(145deg, #fefefe 0%, color-mix(in srgb, var(--mkt-accent) 9%, #fff) 100%)",
           boxShadow: "0 24px 48px rgba(15, 23, 42, 0.16)",
-          border: "1px solid rgba(59, 130, 246, 0.16)",
+          border: "1px solid color-mix(in srgb, var(--mkt-accent) 16%, transparent)",
           transform: "rotate(0deg)",
           padding: "24px 22px 26px",
         }}
@@ -72,9 +72,9 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
             width: 116,
             height: 34,
             borderRadius: "0 0 16px 16px",
-            background: "linear-gradient(135deg, #dbeafe 0%, #93c5fd 100%)",
-            border: "1px solid rgba(37, 99, 235, 0.16)",
-            boxShadow: "0 10px 20px rgba(59, 130, 246, 0.16)",
+            background: "linear-gradient(135deg, color-mix(in srgb, var(--mkt-accent) 18%, #fff) 0%, color-mix(in srgb, var(--mkt-accent) 45%, #fff) 100%)",
+            border: "1px solid color-mix(in srgb, var(--mkt-accent) 16%, transparent)",
+            boxShadow: "0 10px 20px color-mix(in srgb, var(--mkt-accent) 16%, transparent)",
           }}
         />
         <div
@@ -91,7 +91,7 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
           <div
             style={{
               height: 12,
-              background: "linear-gradient(90deg, rgba(37,99,235,0.16), rgba(15,23,42,0.03))",
+              background: "linear-gradient(90deg, color-mix(in srgb, var(--mkt-accent) 16%, transparent), rgba(15,23,42,0.03))",
               borderBottom: "1px solid rgba(15,23,42,0.06)",
             }}
           />

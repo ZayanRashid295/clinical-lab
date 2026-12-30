@@ -304,12 +304,11 @@ export default function StudyPlannerPage() {
               <Stat
                 label={stage === "ahead" ? "Days until start" : "Days left"}
                 value={stage === "ahead" ? daysUntilStart(plan.startDate) : daysLeft(plan.endDate)}
-                color="text-blue-600 dark:text-blue-400"
               />
               <Stat
                 label="Progress"
                 value={`${percent}%`}
-                color="text-purple-600 dark:text-purple-400"
+                color="text-primary-600 dark:text-primary-400"
                 className="col-span-2 md:col-span-1"
               />
             </div>

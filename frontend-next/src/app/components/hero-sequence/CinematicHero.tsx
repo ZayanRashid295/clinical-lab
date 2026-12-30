@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ChevronDown } from "lucide-react";
 import { HeroBackground } from "./HeroBackground";
 import { ScrollController } from "./ScrollController";
 import { AnimationTimeline } from "./AnimationTimeline";
@@ -80,6 +81,15 @@ export function CinematicHero({
     return () => controller.destroy();
   }, [lenis, reducedMotion]);
 
+  /** Brings the next section to the top of the window. */
+  const goToNext = () => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const top = section.getBoundingClientRect().bottom + window.scrollY;
+    if (lenis) lenis.scrollTo(top);
+    else window.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  };
+
   const ctaBoost = timeline.ctaOpacity(uiProgress.raw);
 
   return (
@@ -128,6 +138,17 @@ export function CinematicHero({
                 />
               ) : null}
             </div>
+
+            {layout !== "program" ? (
+              <button
+                type="button"
+                className="hero-cinematic-next"
+                onClick={goToNext}
+                aria-label="Go to the next section"
+              >
+                <ChevronDown size={24} strokeWidth={1.75} aria-hidden />
+              </button>
+            ) : null}
           </div>
         </div>
       </section>

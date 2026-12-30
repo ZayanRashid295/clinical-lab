@@ -155,12 +155,12 @@ function renderExternalLink(item: ContentItem) {
   }
 
   return (
-    <div key={item.id} className="my-1 p-1 border border-blue-500/30 dark:border-blue-500/40 rounded-lg bg-blue-500/5 dark:bg-blue-500/10">
+    <div key={item.id} className="my-1 p-1 border border-[rgba(var(--color-primary-500-rgb),0.35)] rounded-lg bg-[rgba(var(--color-primary-500-rgb),0.07)]">
       <a
         href={url}
         target={openInNewTab !== false ? "_blank" : undefined}
         rel={openInNewTab !== false ? "noopener noreferrer" : undefined}
-        className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold transition-colors"
+        className="inline-flex items-center gap-1 text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 font-semibold transition-colors"
       >
         <span>🌐</span>
         <span>{linkText}</span>
@@ -740,7 +740,7 @@ function HtmlRenderer({ html, itemId, paragraphFlow = "pre-wrap" }: { html: stri
           [&_h5]:text-xs [&_h5]:font-bold [&_h5]:text-center [&_h5]:text-foreground dark:[&_h5]:text-gray-100 [&_h5]:mt-1 [&_h5]:mb-0.5 
           [&_h6]:text-xs [&_h6]:font-bold [&_h6]:text-center [&_h6]:text-foreground dark:[&_h6]:text-gray-100 [&_h6]:mt-1 [&_h6]:mb-0.5 
           ${paragraphFlow === "pre-wrap" ? "[&_span]:whitespace-pre-wrap " : ""}[&_span]:text-sm
-          [&_a]:text-blue-600 [&_a]:dark:text-blue-400 [&_a]:underline 
+          [&_a]:text-primary-600 [&_a]:dark:text-primary-400 [&_a]:underline 
           [&_code]:bg-muted dark:[&_code]:bg-gray-800 [&_code]:text-foreground dark:[&_code]:text-gray-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_code]:font-mono [&_code]:whitespace-pre-wrap 
           [&_pre]:bg-muted dark:[&_pre]:bg-gray-800 [&_pre]:text-foreground dark:[&_pre]:text-gray-100 [&_pre]:p-2 [&_pre]:rounded [&_pre]:overflow-x-auto 
           [&_blockquote]:border-l-4 [&_blockquote]:border-border dark:[&_blockquote]:border-gray-600 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-sm [&_blockquote]:text-foreground/80 dark:[&_blockquote]:text-gray-300 
@@ -1614,7 +1614,7 @@ function renderTable(item: ContentItem, isDark: boolean = false) {
                 1
               return (
                 <td
-                  className="p-3 text-sm bg-card dark:bg-gray-800 text-foreground/90 dark:text-gray-200 [&_a]:text-blue-600 [&_a]:dark:text-blue-400 [&_a]:underline [&_a:hover]:text-blue-800 [&_a:hover]:dark:text-blue-300"
+                  className="p-3 text-sm bg-card dark:bg-gray-800 text-foreground/90 dark:text-gray-200 [&_a]:text-primary-600 [&_a]:dark:text-primary-400 [&_a]:underline [&_a:hover]:text-primary-800 [&_a:hover]:dark:text-primary-300"
                   style={{
                     backgroundColor: isDark ? "#1f2937" : "#ffffff",
                     padding: "8px 12px",
@@ -2075,13 +2075,13 @@ function renderPerAnswerExplanations(
                               ),
                               a: ({ node, ...props }: any) => (
                                 <a
-                                  className="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 transition-colors inline-flex items-center gap-1"
+                                  className="text-primary-600 dark:text-primary-400 underline hover:text-primary-800 dark:hover:text-primary-300 transition-colors inline-flex items-center gap-1"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   {...props}
                                 >
                                   {props.children}
-                                  <ExternalLink className="w-3 h-3 flex-shrink-0 text-blue-600 dark:text-blue-400" />
+                                  <ExternalLink className="w-3 h-3 flex-shrink-0 text-primary-600 dark:text-primary-400" />
                                 </a>
                               ),
                               ul: ({ node, ...props }) => (

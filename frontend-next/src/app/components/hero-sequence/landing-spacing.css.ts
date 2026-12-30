@@ -43,21 +43,97 @@ export const LANDING_SPACING_CSS = `
     padding: var(--lp-hero-inset-top) var(--lp-section-x) var(--lp-hero-inset-bottom) !important;
   }
 
-  /* Home: as tall as its content, so no empty band opens up under the menu bar. */
+  /* ── Home: the first screen fills the window under the menu bar, never less than its
+     content. Type grows with the window; what space is left goes mostly between the
+     buttons and the numbers, which sit near the bottom edge. ── */
   .medprep-landing-v2 .hero-cinematic--brand {
+    --lp-header-h: 83px;
+    --lp-h1-size: clamp(2.5rem, min(11.5vw, 12.5vh), 4.25rem);
+    --lp-h1-lh: 1.04;
+    --lp-h1-max-w: 8.4em;
     height: auto !important;
   }
 
-  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-sticky {
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-sticky,
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-composition {
     position: relative;
     height: auto;
-    min-height: 0;
+    min-height: calc(100vh - var(--lp-header-h));
+    min-height: calc(100svh - var(--lp-header-h));
   }
 
   .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-composition {
-    height: auto;
-    padding-top: clamp(2.25rem, 5.5vh, 3.5rem) !important;
-    padding-bottom: clamp(2.5rem, 6vh, 4rem) !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: clamp(1.5rem, 4.5vh, 3.5rem) !important;
+    padding-bottom: clamp(0.5rem, 1.5vh, 1rem) !important;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-copy--center {
+    max-width: min(68rem, 100%) !important;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-copy--center,
+  .medprep-landing-v2 .hero-cinematic--brand .hero-content-3d,
+  .medprep-landing-v2 .hero-cinematic--brand .cine-content-3d-rig {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .cine-content-3d-rig::before {
+    content: "";
+    flex: 1 1 0;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-action-zone {
+    flex: 2 0 auto;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-stats-rail {
+    margin-top: auto;
+  }
+
+  @media (min-width: 769px) {
+    .medprep-landing-v2 .hero-cinematic--brand {
+      --lp-h1-size: clamp(3rem, min(5.6vw, 12.5vh), 8rem);
+      --lp-hero-sub-size: clamp(1.25rem, min(1.7vw, 3.4vh), 2.125rem);
+      --lp-hero-sub-max-w: 100%;
+    }
+
+    .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-action-zone {
+      max-width: 48rem;
+    }
+
+    .medprep-landing-v2 .hero-cinematic--brand .hero-btn-primary,
+    .medprep-landing-v2 .hero-cinematic--brand .hero-btn-ghost {
+      padding: 1rem 2.25rem;
+      font-size: 1.1875rem;
+    }
+  }
+
+  .medprep-landing-v2 .hero-cinematic-next {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-top: clamp(0.25rem, 1vh, 0.75rem);
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mkt-text-muted);
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+
+  .medprep-landing-v2 .hero-cinematic-next:hover {
+    color: var(--mkt-text);
+    transform: translateY(2px);
   }
 
   .medprep-landing-v2 .hero-cinematic--program .hero-cinematic-composition {

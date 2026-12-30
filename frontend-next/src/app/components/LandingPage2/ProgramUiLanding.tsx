@@ -32,11 +32,11 @@ const BENTO = [
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
         <line x1="4" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.8" />
-        <circle cx="9" cy="7" r="2" fill="var(--navy-950)" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="9" cy="7" r="2" fill="var(--brand-950)" stroke="currentColor" strokeWidth="1.8" />
         <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" strokeWidth="1.8" />
-        <circle cx="15" cy="12" r="2" fill="var(--navy-950)" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="15" cy="12" r="2" fill="var(--brand-950)" stroke="currentColor" strokeWidth="1.8" />
         <line x1="4" y1="17" x2="20" y2="17" stroke="currentColor" strokeWidth="1.8" />
-        <circle cx="7" cy="17" r="2" fill="var(--navy-950)" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="7" cy="17" r="2" fill="var(--brand-950)" stroke="currentColor" strokeWidth="1.8" />
       </svg>
     ),
   },

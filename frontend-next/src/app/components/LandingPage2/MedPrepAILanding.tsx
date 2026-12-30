@@ -36,7 +36,7 @@ export function MedPrepAILanding({ actions }: { actions: MedPrepLandingActions }
       <CinematicHero ariaLabel="UScorly — intelligent exam preparation">
         <CinematicHeroContent
           kicker="UScorly"
-          title="We Make Complex Stuff Easier to Understand."
+          title={"We Make Complex Stuff Easier to\u00a0Understand."}
           subtitle="Learning Tools Designed for High-Stakes Exams"
           primaryCta={{
             label: actions.isAuthenticated ? "Go to dashboard" : "Create your account",

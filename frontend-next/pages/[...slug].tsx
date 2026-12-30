@@ -165,23 +165,23 @@ export default function CatchAllPage() {
                         </h3>
                         <ul className="space-y-2 text-sm text-gray-600">
                           <li className="flex items-center gap-2">
-                            <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                            <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
                             Comprehensive data management interface
                           </li>
                           <li className="flex items-center gap-2">
-                            <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                            <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
                             Advanced filtering and search capabilities
                           </li>
                           <li className="flex items-center gap-2">
-                            <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                            <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
                             Real-time statistics and analytics
                           </li>
                           <li className="flex items-center gap-2">
-                            <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                            <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
                             Export and reporting functionality
                           </li>
                           <li className="flex items-center gap-2">
-                            <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                            <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
                             Mobile-responsive design
                           </li>
                         </ul>
@@ -199,7 +199,7 @@ export default function CatchAllPage() {
                         <button
                           type="button"
                           onClick={() => void router.push("/dashboard")}
-                          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+                          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 transition-colors"
                         >
                           <Home size={16} />
                           Go to Dashboard

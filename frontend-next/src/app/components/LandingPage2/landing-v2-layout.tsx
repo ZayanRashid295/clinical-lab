@@ -1008,9 +1008,9 @@ export const LANDING_V2_CSS = `
   .medprep-landing-v2 .lp-program .demo-lead-modal .field select:focus,
   .program-ui .demo-lead-modal .field input:focus,
   .program-ui .demo-lead-modal .field select:focus {
-    outline: 2px solid color-mix(in srgb, var(--mkt-accent) 45%, #93c5fd);
+    outline: 2px solid color-mix(in srgb, var(--mkt-accent) 45%, transparent);
     outline-offset: 1px;
-    border-color: color-mix(in srgb, var(--mkt-accent) 55%, #93c5fd) !important;
+    border-color: color-mix(in srgb, var(--mkt-accent) 55%, transparent) !important;
   }
 
   .medprep-landing-v2 .lp-program .required { color: #DC2626; }
