@@ -5,7 +5,7 @@
 
 /** Headings of the public pages; loaded with a <link> in each page's <Head>. */
 export const HEADING_FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap";
+  "https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;900&display=swap";
 
 /** The app shrinks its base text on short screens; the public pages keep the browser's full size. */
 export const PUBLIC_ROOT_TEXT_CSS = `
@@ -17,6 +17,7 @@ export const PUBLIC_ROOT_TEXT_CSS = `
   .demo-lead-modal .modal-title {
     font-family: "Montserrat", "Source Sans 3", sans-serif !important;
     font-size: 1.25rem !important;
+    font-weight: 600 !important;
   }
 
   /* Above the menu bar, and scrolls when the form is taller than the screen. */
