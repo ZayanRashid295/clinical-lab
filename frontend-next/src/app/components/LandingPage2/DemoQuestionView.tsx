@@ -98,18 +98,12 @@ const DEMO_QV_CSS = `
   .dqv-opt.is-bad .dqv-letter { background: var(--dqv-bad); color: #fff; }
   .dqv-opt.is-dim { opacity: .5; }
   .dqv-tag { font-size: 11.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--dqv-soft); color: var(--mkt-text-muted); display: inline-flex; align-items: center; gap: 4px; }
-  .dqv-tag.is-ok { background: var(--dqv-ok-bg); color: var(--dqv-ok); }
-  .dqv-tag.is-bad { background: var(--dqv-bad-bg); color: var(--dqv-bad); }
   .dqv-locked { flex: 1; display: flex; flex-direction: column; padding: 20px; }
   .dqv-sk { height: 9px; border-radius: 5px; background: var(--dqv-soft); margin-bottom: 10px; }
   .dqv-lock { margin: auto; text-align: center; padding: 24px 0; }
   .dqv-lock-icon { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--mkt-accent) 12%, transparent); color: var(--mkt-accent); }
   .dqv-lock h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .dqv-lock p { margin: 4px 0 0; font-size: 13px; color: var(--mkt-text-muted); }
-  .dqv-verdict { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
-  .dqv-verdict.is-ok { background: var(--dqv-ok-bg); color: var(--dqv-ok); }
-  .dqv-verdict.is-bad { background: var(--dqv-bad-bg); color: var(--dqv-bad); }
-  .dqv-verdict span { font-weight: 400; color: var(--mkt-text); }
   .dqv-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--mkt-border); }
   .dqv-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border-radius: 12px;
              background: color-mix(in srgb, var(--mkt-accent) 8%, var(--mkt-bg-elevated)); border: 1px solid color-mix(in srgb, var(--mkt-accent) 25%, var(--mkt-border)); }
@@ -143,7 +137,6 @@ const DEMO_QV_CSS = `
     .dqv-opt { padding: 7px 10px; font-size: 13.5px; gap: 10px; border-radius: 9px; }
     .dqv-letter { width: 22px; height: 22px; font-size: 12px; border-radius: 6px; }
     .dqv-opt-mark { width: 16px; height: 16px; margin-top: 2px; }
-    .dqv-verdict { padding: 7px 10px; font-size: 13px; margin-bottom: 10px; }
     .dqv-exp :is(p, li, td, th, span, strong, b, em, a, div):not([class*="dqv-"]) { font-size: 13px; }
     .dqv-exp :is(h1, h2, h3, h4) { font-size: 14.5px; }
     .dqv-cta { padding: 10px 14px; margin-top: 12px; }
@@ -193,7 +186,6 @@ export function DemoQuestionView({
   }, [index]);
 
   const choices = data.choices || [];
-  const correctChoice = choices.find((c) => c.correct);
   const options = choices.map((c) => ({ label: c.label, text: c.text, value: c.value, correct: c.correct }));
 
   const rawStem = Array.isArray(data.stem) ? data.stem : [];
@@ -387,15 +379,11 @@ export function DemoQuestionView({
         >
           <div className="dqv-ph">
             <strong>Explanation</strong>
-            {answered ? (
-              <span className={`dqv-tag ${answer!.correct ? "is-ok" : "is-bad"}`}>
-                {answer!.correct ? "Correct" : "Review"}
-              </span>
-            ) : (
+            {!answered ? (
               <span className="dqv-tag">
                 <Lock size={11} /> Locked
               </span>
-            )}
+            ) : null}
           </div>
 
           {!answered ? (
@@ -420,15 +408,6 @@ export function DemoQuestionView({
             </div>
           ) : (
             <div className="dqv-body dqv-exp">
-              <div className={`dqv-verdict ${answer!.correct ? "is-ok" : "is-bad"}`}>
-                {answer!.correct ? <Check size={17} strokeWidth={2.5} /> : <X size={17} strokeWidth={2.5} />}
-                {answer!.correct ? "Correct" : "Incorrect"}
-                {!answer!.correct && correctChoice ? (
-                  <span>
-                    · correct answer is {correctChoice.label}. {correctChoice.text}
-                  </span>
-                ) : null}
-              </div>
 
               {explanation.length > 0 ? (
                 <RichContentRenderer

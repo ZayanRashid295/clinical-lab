@@ -80,15 +80,10 @@ export function TestQuestionView({
   const answer = answers[index];
   const isAnswered = answer !== undefined;
   const chosen = answer ?? picked;
-  const correctIndex = question.options.findIndex((o) => o.correct);
-  const isCorrect = isAnswered && answer === correctIndex;
   const isMarked = marked.has(index);
   const answeredCount = questions.filter((_, i) => answers[i] !== undefined).length;
   const progress = Math.round((answeredCount / questions.length) * 100);
   const markLabel = isMarked ? "Unmark question" : "Mark question";
-  const resultTone = isCorrect
-    ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-    : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300";
 
   // Keep the current number in sight when a long test has more numbers than fit.
   useEffect(() => {
@@ -263,10 +258,10 @@ export function TestQuestionView({
                         </span>
                         <span className="min-w-0 flex-1 pt-0.5">{option.text}</span>
                         {explanationOpen && option.correct && (
-                          <CheckCircle className="mt-0.5 h-5 w-5 flex-none text-green-600" />
+                          <CheckCircle aria-label="Right answer" className="mt-0.5 h-5 w-5 flex-none text-green-600" />
                         )}
                         {explanationOpen && isChosen && !option.correct && (
-                          <Flag className="mt-0.5 h-5 w-5 flex-none text-red-600" />
+                          <Flag aria-label="Your answer, wrong" className="mt-0.5 h-5 w-5 flex-none text-red-600" />
                         )}
                       </button>
                     );
@@ -303,24 +298,13 @@ export function TestQuestionView({
                     questionId={question.id}
                     className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                   />
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${resultTone}`}>
-                    {isCorrect ? "Correct" : isAnswered ? "Review" : "Not answered"}
-                  </span>
+                  {!isAnswered && (
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      Not answered
+                    </span>
+                  )}
                 </div>
                 <div key={question.id} className="min-h-0 flex-1 overflow-y-auto p-5">
-                  {isAnswered && (
-                    <div
-                      className={`mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold ${resultTone}`}
-                    >
-                      {isCorrect ? <CheckCircle className="h-4 w-4" /> : <Flag className="h-4 w-4" />}
-                      {isCorrect ? "Correct" : "Incorrect"}
-                      {!isCorrect && correctIndex >= 0 && (
-                        <span className="font-normal text-slate-700 dark:text-slate-300">
-                          · correct answer is {letterOf(correctIndex)}. {question.options[correctIndex].text}
-                        </span>
-                      )}
-                    </div>
-                  )}
                   {hasExplanation(question.explanation) ? (
                     <div className="text-sm text-slate-700 dark:text-slate-300">
                       <RichContentRenderer
