@@ -81,7 +81,6 @@ export function CinematicHero({
   }, [lenis, reducedMotion]);
 
   const ctaBoost = timeline.ctaOpacity(uiProgress.raw);
-  const showScrollHint = layout !== "program" && uiProgress.raw < 0.15 && !reducedMotion;
 
   return (
     <HeroScrollContext.Provider value={uiProgress.raw}>
@@ -130,12 +129,6 @@ export function CinematicHero({
               ) : null}
             </div>
           </div>
-
-          {showScrollHint ? (
-            <div className="hero-cinematic-scroll-hint" aria-hidden="true">
-              <span className="hero-cinematic-scroll-label">scroll</span>
-            </div>
-          ) : null}
         </div>
       </section>
     </HeroScrollContext.Provider>

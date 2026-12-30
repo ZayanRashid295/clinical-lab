@@ -43,6 +43,23 @@ export const LANDING_SPACING_CSS = `
     padding: var(--lp-hero-inset-top) var(--lp-section-x) var(--lp-hero-inset-bottom) !important;
   }
 
+  /* Home: as tall as its content, so no empty band opens up under the menu bar. */
+  .medprep-landing-v2 .hero-cinematic--brand {
+    height: auto !important;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-sticky {
+    position: relative;
+    height: auto;
+    min-height: 0;
+  }
+
+  .medprep-landing-v2 .hero-cinematic--brand .hero-cinematic-composition {
+    height: auto;
+    padding-top: clamp(2.25rem, 5.5vh, 3.5rem) !important;
+    padding-bottom: clamp(2.5rem, 6vh, 4rem) !important;
+  }
+
   .medprep-landing-v2 .hero-cinematic--program .hero-cinematic-composition {
     padding-top: var(--lp-hero-program-inset-top) !important;
     padding-bottom: var(--lp-hero-program-inset-bottom) !important;

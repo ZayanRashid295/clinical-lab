@@ -634,29 +634,6 @@ export const HERO_CINEMATIC_CSS = `
     pointer-events: none;
   }
 
-  .hero-cinematic-scroll-hint {
-    position: absolute;
-    bottom: 1.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 12;
-    opacity: 0.45;
-    pointer-events: none;
-  }
-
-  .hero-cinematic-scroll-label {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: lowercase;
-    color: var(--cine-muted, var(--mkt-text-muted));
-  }
-
-  @keyframes hero-scroll-pulse {
-    0%, 100% { opacity: 0.35; transform: scaleY(0.85); }
-    50% { opacity: 0.85; transform: scaleY(1); }
-  }
-
   /* Typography — follows app marketing theme */
   .hero-cinematic .hero-brand-kicker {
     display: inline-flex;
@@ -1360,14 +1337,6 @@ export const HERO_CINEMATIC_CSS = `
     .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup,
     .hero-cinematic--program .hero-cinematic-blended-slot .monitor-mockup-trigger {
       max-width: min(94vw, 440px);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero-cinematic-scroll-hint,
-    .hero-cinematic-scroll-line {
-      animation: none !important;
-      display: none;
     }
   }
 `;

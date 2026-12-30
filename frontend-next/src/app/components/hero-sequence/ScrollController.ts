@@ -62,12 +62,12 @@ export class ScrollController {
       raw = 1;
     } else {
       const rect = el.getBoundingClientRect();
-      const scrollable = el.offsetHeight - window.innerHeight;
-      if (scrollable <= 0) {
-        raw = 0;
-      } else {
-        raw = clamp(-rect.top / scrollable, 0, 1);
-      }
+      // A section shorter than the screen still plays, over a short scroll.
+      const scrollable = Math.max(
+        el.offsetHeight - window.innerHeight,
+        window.innerHeight * 0.05
+      );
+      raw = clamp(-rect.top / scrollable, 0, 1);
     }
 
     // Skip micro-updates
