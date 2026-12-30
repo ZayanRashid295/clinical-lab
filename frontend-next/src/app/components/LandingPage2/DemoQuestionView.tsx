@@ -104,7 +104,6 @@ const DEMO_QV_CSS = `
   .dqv-lock-icon { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--mkt-accent) 12%, transparent); color: var(--mkt-accent); }
   .dqv-lock h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .dqv-lock p { margin: 4px 0 0; font-size: 13px; color: var(--mkt-text-muted); }
-  .dqv-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--mkt-border); }
   .dqv-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border-radius: 12px;
              background: color-mix(in srgb, var(--mkt-accent) 8%, var(--mkt-bg-elevated)); border: 1px solid color-mix(in srgb, var(--mkt-accent) 25%, var(--mkt-border)); }
   .dqv-cta h4 { margin: 0; font-size: 14px; font-weight: 600; }
@@ -196,9 +195,6 @@ export function DemoQuestionView({
     stripOptionsAndExplanationsFromStemString(blocksToHTML(rawStem)),
   );
   const explanation = data.mainExplanation || [];
-  const meta = [data.metadata?.system, data.metadata?.parsedTopicName].filter(
-    (v): v is string => typeof v === "string" && v.trim().length > 0,
-  );
 
   const select = (value: string) => {
     if (!answered) setPicks((prev) => ({ ...prev, [current.id]: value }));
@@ -421,16 +417,6 @@ export function DemoQuestionView({
                   No detailed explanation is available for this question.
                 </p>
               )}
-
-              {meta.length > 0 ? (
-                <div className="dqv-meta">
-                  {meta.map((m) => (
-                    <span key={m} className="dqv-tag">
-                      {m}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
 
               <div className="dqv-cta">
                 <div>

@@ -9,8 +9,9 @@ export interface TestQuestion {
   id: string;
   /** Question Id printed in the source document. */
   number: string | null;
-  /** System, topic and title in one line. */
-  context: string;
+  system: string;
+  topic: string;
+  title: string;
   text: string;
   /** Formatted question; empty when only `text` is there. */
   stem: any[];
@@ -26,15 +27,12 @@ function tagValue(tags: unknown, prefix: string): string {
 }
 
 export function toTestQuestion(question: any): TestQuestion {
-  const context = [
-    question.system?.name,
-    question.topic?.name,
-    tagValue(question.tags, "__mcqTitle:") || question.title,
-  ];
   return {
     id: question.id,
     number: tagValue(question.tags, "__questionId:") || null,
-    context: context.map((part) => String(part ?? "").trim()).filter(Boolean).join(", "),
+    system: (question.system?.name ?? "").trim(),
+    topic: (question.topic?.name ?? "").trim(),
+    title: (tagValue(question.tags, "__mcqTitle:") || question.title || "").trim(),
     text: stripOptionsAndExplanationsFromStemString(question.question || ""),
     stem: normalizeStemBlocksForDisplay(question.questionStemBlocks ?? []),
     options: (question.choices ?? []).map((choice: any) => ({

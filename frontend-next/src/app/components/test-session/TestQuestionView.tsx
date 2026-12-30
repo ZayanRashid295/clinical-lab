@@ -81,6 +81,11 @@ export function TestQuestionView({
   const isAnswered = answer !== undefined;
   const chosen = answer ?? picked;
   const isMarked = marked.has(index);
+  const details = [
+    ["System", question.system],
+    ["Topic", question.topic],
+    ["Title", question.title],
+  ].filter(([, value]) => value);
   const answeredCount = questions.filter((_, i) => answers[i] !== undefined).length;
   const progress = Math.round((answeredCount / questions.length) * 100);
   const markLabel = isMarked ? "Unmark question" : "Mark question";
@@ -209,11 +214,6 @@ export function TestQuestionView({
                 </div>
               </div>
               <div key={question.id} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-                {question.context && (
-                  <p className="text-xs font-medium leading-relaxed text-primary-700 dark:text-primary-300">
-                    {question.context}
-                  </p>
-                )}
                 {question.stem.length > 0 ? (
                   <div className="text-[0.95rem] leading-relaxed text-slate-900 dark:text-slate-100 [&_li]:text-[0.95rem] [&_li]:leading-relaxed [&_p]:text-[0.95rem] [&_p]:leading-relaxed">
                     <RichContentRenderer content={question.stem} stemMode />
@@ -320,6 +320,21 @@ export function TestQuestionView({
                     <p className="text-sm italic text-slate-500 dark:text-slate-400">
                       No explanation is available for this question yet.
                     </p>
+                  )}
+                  {details.length > 0 && (
+                    <dl
+                      className="mt-5 grid gap-x-5 gap-y-3 border-t border-slate-200/80 pt-4 dark:border-white/10 sm:grid-cols-3"
+                      data-testid="question-details"
+                    >
+                      {details.map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            {label}
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
                 </div>
               </section>
