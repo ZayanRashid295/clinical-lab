@@ -80,10 +80,10 @@ const PAGE = {
     image: "/images/landing-v2/program-ui/jcat-hero.png",
     title: (
       <>
-        Master Clinical Thinking. <span>Ace the MDMS</span>
+        Master Clinical Thinking. <span>Ace the MDMS-1</span>
       </>
     ),
-    rating: "Rated 4.8/5 by more than 900 MDMS candidates for explanation quality and realism.",
+    rating: "Rated 4.8/5 by more than 900 MDMS-1 candidates for explanation quality and realism.",
     diagramText:
       "Labeled diagrams sit right inside the explanation, so complex concepts are easier to picture and easier to retain.",
   },
@@ -97,7 +97,7 @@ export interface ProgramUiActions {
   onNavigateToProgram: (program: ExamTrack, product?: ExamProduct) => void;
 }
 
-/** The FCPS-1 and MDMS pages. */
+/** The FCPS-1 and MDMS-1 pages. */
 export function ProgramUiLanding({
   track,
   actions,
@@ -118,8 +118,8 @@ export function ProgramUiLanding({
       activePage={track}
       actions={actions}
       cinematicNav
-      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS. Every option explained. Built for clinical excellence."
-      footerBottomNote="Trusted for FCPS-1 & MDMS Preparation · Pakistan"
+      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS-1. Every option explained. Built for clinical excellence."
+      footerBottomNote="Trusted for FCPS-1 & MDMS-1 Preparation · Pakistan"
     >
       {demoOpen ? (
         <div className="lp-program">

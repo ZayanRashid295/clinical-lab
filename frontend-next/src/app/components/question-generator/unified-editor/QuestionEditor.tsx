@@ -1536,7 +1536,7 @@ export default function QuestionEditor({
                     FCPS-1 · Medicine and Allied
                   </option>
                   <option value="jcat-medicine-and-allied">
-                    MDMS · Medicine and Allied
+                    MDMS-1 · Medicine and Allied
                   </option>
                 </select>
               ) : null}

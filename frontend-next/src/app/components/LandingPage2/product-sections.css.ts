@@ -1,4 +1,4 @@
-/** Sections below the first screen, shared by the home, FCPS-1, MDMS and product pages. */
+/** Sections below the first screen, shared by the home, FCPS-1, MDMS-1 and product pages. */
 
 export const PRODUCT_SECTIONS_CSS = `
   .public-text {
@@ -661,7 +661,7 @@ export const PRODUCT_SECTIONS_CSS = `
     outline-color: #fff;
   }
 
-  /* ── FCPS-1 and MDMS: photo at the top ── */
+  /* ── FCPS-1 and MDMS-1: photo at the top ── */
   .ps-banner {
     position: relative;
     display: flex;

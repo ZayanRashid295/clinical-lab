@@ -18,8 +18,8 @@ function SampleInner({ track }: { track: ExamTrack }) {
       actions={actions}
       cinematicNav
       hideFooter
-      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS."
-      footerBottomNote="Trusted for FCPS-1 & MDMS Preparation · Pakistan"
+      footerBlurb="Postgraduate medical examination preparation for FCPS-1 and MDMS-1."
+      footerBottomNote="Trusted for FCPS-1 & MDMS-1 Preparation · Pakistan"
     >
       <LandingDemoPreviewSample
         pack={demoPackForTrack(track)}
@@ -34,7 +34,7 @@ export function LandingPage2DemoSample({ track = "fcps" }: { track?: ExamTrack }
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>{`Sample questions — ${track === "jcat" ? "MDMS" : "FCPS-1"} | UScorly`}</title>
+        <title>{`Sample questions — ${track === "jcat" ? "MDMS-1" : "FCPS-1"} | UScorly`}</title>
       </Head>
       <SampleInner track={track} />
     </MarketingThemeShell>

@@ -16,7 +16,7 @@ export function LandingPage2() {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>UScorly — Exam preparation for FCPS-1 and MDMS</title>
+        <title>UScorly — Exam preparation for FCPS-1 and MDMS-1</title>
         <link rel="stylesheet" href={HEADING_FONT_URL} />
       </Head>
       <LenisScrollProvider>
@@ -51,7 +51,7 @@ export function LandingPage2Program({ track }: { track: ExamTrack }) {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>{`${track === "jcat" ? "MDMS" : "FCPS-1"} Medicine and Allied | UScorly`}</title>
+        <title>{`${track === "jcat" ? "MDMS-1" : "FCPS-1"} Medicine and Allied | UScorly`}</title>
         <link rel="stylesheet" href={HEADING_FONT_URL} />
       </Head>
       <LenisScrollProvider>

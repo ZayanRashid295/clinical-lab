@@ -30,7 +30,7 @@ interface PublicCategory {
   products?: Array<{ id: string; name: string }>;
 }
 
-/** Categories are named freely by admins ("FCPS-1/ MDMS"), so pages are matched by exam name. */
+/** Categories are named freely by admins ("FCPS-1/ MDMS-1"), so pages are matched by exam name. */
 function tracksForCategory(name: string): ExamTrack[] {
   const tracks: ExamTrack[] = [];
   if (/fcps/i.test(name)) tracks.push("fcps");

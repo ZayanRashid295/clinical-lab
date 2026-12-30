@@ -53,18 +53,18 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
     navLabel: "FCPS-1",
     heroTitle: "FCPS-1",
     heroSubtitle:
-      "Choose a product track built for FCPS-1 preparation — starting with Medicine and Allied.",
+      "Choose a product track built for FCPS-\u20601 preparation — starting with Medicine and Allied.",
     landingBlurb:
       "Turn knowledge into exam performance with comprehensive question banks and deep explanations built for FCPS aspirants.",
     products: [MEDICINE_AND_ALLIED],
   },
   jcat: {
     slug: "jcat",
-    label: "MDMS",
-    navLabel: "MDMS",
-    heroTitle: "MDMS",
+    label: "MDMS-1",
+    navLabel: "MDMS-1",
+    heroTitle: "MDMS-1",
     heroSubtitle:
-      "Choose a product track built for the MDMS entrance exam — starting with Medicine and Allied.",
+      "Choose a product track built for the MDMS-\u20601 entrance exam — starting with Medicine and Allied.",
     landingBlurb:
       "Entrance exam preparation powered by clinical scenarios, reasoning-based questions, and complete answer breakdowns.",
     products: [MEDICINE_AND_ALLIED],
@@ -87,7 +87,7 @@ export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
     slug: "fcps",
     badge: "FCPS-1",
     heroSubtitle:
-      "A premium FCPS-1 Qbank with high-yield questions, comprehensive explanations for every option, and performance analytics designed to help you think like a specialist.",
+      "A premium FCPS-\u20601 Qbank with high-yield questions, comprehensive explanations for every option, and performance analytics designed to help you think like a specialist.",
     stats: [
       { num: "3,000+", label: "Questions at Exam-Level Difficulty" },
       { num: "100%", label: "Options Explained for Every MCQ" },
@@ -96,33 +96,33 @@ export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
     ],
     qbankHeading: "What to Expect from Your FCPS-1 Question Bank",
     qbankText:
-      "Our FCPS-1 QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
+      "Our FCPS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
     resourcesHeading: "FCPS-1 Resources to Boost Your Confidence",
     resourcesText: "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day.",
     resources: [
-      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real FCPS-1 screen, so nothing feels unfamiliar on test day." },
+      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real FCPS-\u20601 screen, so nothing feels unfamiliar on test day." },
       { title: "Step-by-Step Reasoning for Every Question", desc: "Full walkthroughs, not just answer keys, so you understand the logic behind every option." },
       { title: "Visual Explanations with Labeled Diagrams", desc: "Charts, tables, and labeled illustrations that make complex clinical concepts easier to retain." },
     ],
   },
   jcat: {
     slug: "jcat",
-    badge: "MDMS",
+    badge: "MDMS-1",
     heroSubtitle:
-      "Master real-world clinical reasoning through challenging cases, detailed explanations of every option, and exam-focused practice for MDMS success.",
+      "Master real-world clinical reasoning through challenging cases, detailed explanations of every option, and exam-focused practice for MDMS-\u20601 success.",
     stats: [
       { num: "3,000+", label: "Questions at Exam-Level Difficulty" },
       { num: "100%", label: "Options Explained for Every MCQ" },
       { num: "Scenario", label: "Based QBank with Full Explanations" },
       { num: "Live", label: "Analytics to Track Your Performance" },
     ],
-    qbankHeading: "What to Expect from Your MDMS Question Bank",
+    qbankHeading: "What to Expect from Your MDMS-1 Question Bank",
     qbankText:
-      "Our MDMS QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
-    resourcesHeading: "MDMS Resources to Boost Your Confidence",
+      "Our MDMS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
+    resourcesHeading: "MDMS-1 Resources to Boost Your Confidence",
     resourcesText: "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day.",
     resources: [
-      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real MDMS screen, so nothing feels unfamiliar on test day." },
+      { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks that mirror the real MDMS-\u20601 screen, so nothing feels unfamiliar on test day." },
       { title: "Step-by-Step Reasoning for Every Question", desc: "Full walkthroughs, not just answer keys, so you understand the logic behind every option." },
       { title: "Visual Explanations with Labeled Diagrams", desc: "Charts, tables, and labeled illustrations that make complex clinical concepts easier to retain." },
     ],
@@ -208,12 +208,12 @@ export const MEDICINE_PRODUCT_COPY: Record<
 export const PROGRAM_FAQS: Record<ExamTrack, Array<{ q: string; a: string }>> = {
   fcps: [
     {
-      q: "How many practice questions does the FCPS-1 QBank include?",
-      a: "The FCPS-1 QBank includes 3,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
+      q: "How many practice questions does the FCPS-\u20601 QBank include?",
+      a: "The FCPS-\u20601 QBank includes 3,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
     },
     {
       q: "Are the questions similar to the real FCPS-1 exam?",
-      a: "Yes. Every scenario, timing block, and option format is built to mirror the structure and difficulty of the real FCPS-1 paper.",
+      a: "Yes. Every scenario, timing block, and option format is built to mirror the structure and difficulty of the real FCPS-\u20601 paper.",
     },
     {
       q: "Can I track my performance by subject?",
@@ -221,25 +221,25 @@ export const PROGRAM_FAQS: Record<ExamTrack, Array<{ q: string; a: string }>> = 
     },
     {
       q: "Is there a free demo available?",
-      a: 'Yes. Use "View sample questions" above to try a short set of FCPS-1 questions before you create an account.',
+      a: 'Yes. Use "View sample questions" above to try a short set of FCPS-\u20601 questions before you create an account.',
     },
   ],
   jcat: [
     {
-      q: "What does the MDMS QBank cover?",
-      a: "It includes 3,000+ scenario-based questions purpose-built for the MDMS entrance exam's format and difficulty level.",
+      q: "What does the MDMS-1 QBank cover?",
+      a: "It includes 3,000+ scenario-based questions purpose-built for the MDMS-\u20601 entrance exam's format and difficulty level.",
     },
     {
-      q: "How is MDMS prep different from FCPS-1 prep?",
-      a: "Both share the same explanation-first approach, but MDMS questions are weighted toward the entrance-exam syllabus and scenario format, while FCPS-1 questions target postgraduate-level clinical reasoning.",
+      q: "How is MDMS-1 prep different from FCPS-1 prep?",
+      a: "Both share the same explanation-first approach, but MDMS-\u20601 questions are weighted toward the entrance-exam syllabus and scenario format, while FCPS-\u20601 questions target postgraduate-level clinical reasoning.",
     },
     {
       q: "Does the QBank include full-length mock tests?",
-      a: "Yes. Alongside custom practice blocks, you can sit full-length timed mocks that mirror the real MDMS exam format.",
+      a: "Yes. Alongside custom practice blocks, you can sit full-length timed mocks that mirror the real MDMS-\u20601 exam format.",
     },
     {
       q: "Is there a free demo available?",
-      a: 'Yes. Use "View sample questions" above to try a short set of MDMS questions before you create an account.',
+      a: 'Yes. Use "View sample questions" above to try a short set of MDMS-\u20601 questions before you create an account.',
     },
   ],
 };

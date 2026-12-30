@@ -1,5 +1,5 @@
 /**
- * Text sizes of the public pages (home, FCPS-1, MDMS and their product pages).
+ * Text sizes of the public pages (home, FCPS-1, MDMS-1 and their product pages).
  * Loaded last. Reading text is about 20px and nothing is below 16px.
  */
 
@@ -181,7 +181,7 @@ export const LANDING_READABLE_CSS = `
     padding-inline: 0.375rem !important;
   }
 
-  /* MDMS: the words start under the logo, close together beside the clipboard. */
+  /* MDMS-1: the words start under the logo, close together beside the clipboard. */
   @media (min-width: 901px) {
     .medprep-landing-v2 .public-text .hero-cinematic--program .hero-cinematic-composition:has(.hero-content-3d--visual-right) {
       padding-inline: var(--ps-pad) !important;
