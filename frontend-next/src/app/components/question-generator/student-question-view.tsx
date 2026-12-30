@@ -1359,7 +1359,7 @@ export default function StudentQuestionView() {
   const isLastQuestion = currentQuestionIndex === questions.length - 1
 
   return (
-    <div data-testid="student-question-view">
+    <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col" data-testid="student-question-view">
       <TestQuestionView
         modeLabel={isMockExam ? "Mock exam" : testType === "exam" ? "Exam mode" : testType === "timed" ? "Timed mode" : "Tutor mode"}
         title={testName || "Practice Test"}

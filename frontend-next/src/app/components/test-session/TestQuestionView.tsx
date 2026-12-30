@@ -75,6 +75,7 @@ export function TestQuestionView({
   nextAction,
 }: TestQuestionViewProps) {
   const explanationRef = useRef<HTMLElement>(null);
+  const numbersRef = useRef<HTMLElement>(null);
   const question = questions[index];
   const answer = answers[index];
   const isAnswered = answer !== undefined;
@@ -89,6 +90,17 @@ export function TestQuestionView({
     ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
     : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300";
 
+  // Keep the current number in sight when a long test has more numbers than fit.
+  useEffect(() => {
+    const list = numbersRef.current;
+    const current = list?.children[index] as HTMLElement | undefined;
+    if (!list || !current) return;
+    const top = current.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + current.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - 4;
+    }
+  }, [index]);
+
   // On phones the explanation sits below the options: bring it into view once it opens.
   const wasOpen = useRef({ index, open: explanationOpen });
   useEffect(() => {
@@ -100,11 +112,11 @@ export function TestQuestionView({
   }, [index, explanationOpen]);
 
   return (
-    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-4" data-testid="page-test-session">
+    <div className="w-full px-1.5 py-1.5 lg:flex lg:min-h-[36rem] lg:flex-1 lg:flex-col lg:p-0">
+      <div className="space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-2.5 lg:space-y-0" data-testid="page-test-session">
         {notice}
 
-        <header className={`${CARD} px-5 py-3.5`}>
+        <header className={`${CARD} flex-shrink-0 px-5 py-3`}>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
@@ -123,7 +135,10 @@ export function TestQuestionView({
               {headerAction}
             </div>
           </div>
-          <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Questions in this test">
+          <nav
+            ref={numbersRef}
+            className="-mx-1 mt-2 flex flex-wrap gap-1.5 p-1 lg:max-h-[5.25rem] lg:overflow-y-auto"
+            aria-label="Questions in this test">
             {questions.map((q, i) => {
               const answered = answers[i] !== undefined;
               const right = answered && Boolean(q.options[answers[i]!]?.correct);
@@ -158,7 +173,7 @@ export function TestQuestionView({
             })}
           </nav>
           <div
-            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -169,9 +184,9 @@ export function TestQuestionView({
           </div>
         </header>
 
-        <ProtectedMcqContent mode="strict">
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-            <section className={`${CARD} overflow-hidden`} data-testid={`question-card-${index}`}>
+        <ProtectedMcqContent mode="strict" className="lg:min-h-0 lg:flex-1">
+          <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-2.5">
+            <section className={`${CARD} flex flex-col overflow-hidden`} data-testid={`question-card-${index}`}>
               <div className={PANE_HEAD}>
                 <span className="text-slate-500 dark:text-slate-400">
                   <span className="font-semibold text-slate-900 dark:text-white">Question {index + 1}</span> of{" "}
@@ -198,7 +213,7 @@ export function TestQuestionView({
                   </button>
                 </div>
               </div>
-              <div className="space-y-4 p-5">
+              <div key={question.id} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                 {question.context && (
                   <p className="text-xs font-medium leading-relaxed text-primary-700 dark:text-primary-300">
                     {question.context}
@@ -257,24 +272,28 @@ export function TestQuestionView({
                     );
                   })}
                 </div>
-                {onSubmitAnswer && !locked && (
-                  <Button
-                    onClick={onSubmitAnswer}
-                    disabled={picked === undefined}
-                    className={`w-full ${PRIMARY_BUTTON}`}
-                    data-testid="button-submit-answer"
-                  >
-                    Submit
-                  </Button>
-                )}
-                {questionAction}
               </div>
+              {((onSubmitAnswer && !locked) || questionAction) && (
+                <div className="flex-shrink-0 space-y-2 border-t border-slate-200/80 px-5 py-3 dark:border-white/10">
+                  {onSubmitAnswer && !locked && (
+                    <Button
+                      onClick={onSubmitAnswer}
+                      disabled={picked === undefined}
+                      className={`w-full ${PRIMARY_BUTTON}`}
+                      data-testid="button-submit-answer"
+                    >
+                      Submit
+                    </Button>
+                  )}
+                  {questionAction}
+                </div>
+              )}
             </section>
 
             {explanationOpen ? (
               <section
                 ref={explanationRef}
-                className={`${CARD} flex flex-col overflow-hidden lg:max-h-[max(22rem,calc(100vh-25rem))]`}
+                className={`${CARD} flex flex-col overflow-hidden`}
                 data-testid="explanation-panel"
               >
                 <div className={PANE_HEAD}>
@@ -322,7 +341,7 @@ export function TestQuestionView({
               </section>
             ) : (
               <section
-                className={`${CARD} hidden min-h-[18rem] flex-col overflow-hidden lg:flex`}
+                className={`${CARD} hidden flex-col overflow-hidden lg:flex`}
                 data-testid="explanation-placeholder"
               >
                 <div className={PANE_HEAD}>
@@ -354,7 +373,7 @@ export function TestQuestionView({
         </ProtectedMcqContent>
 
         <div
-          className={`${CARD} sticky bottom-2 z-20 flex items-center justify-between gap-3 px-3 py-2.5 max-lg:shadow-lg max-lg:dark:bg-zinc-900 lg:static`}
+          className={`${CARD} sticky bottom-2 z-20 flex flex-shrink-0 items-center justify-between gap-3 px-3 py-2 max-lg:shadow-lg max-lg:dark:bg-zinc-900 lg:static`}
         >
           <Button
             variant="outline"

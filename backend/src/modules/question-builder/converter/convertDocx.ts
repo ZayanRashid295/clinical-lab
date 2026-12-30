@@ -1,3 +1,4 @@
+import { removeQuestionHeading } from "../../../common/utils/question-heading.util";
 import { removeQuestionId } from "../../../common/utils/question-id-text.util";
 import { mkdir, writeFile } from "node:fs/promises";
 import * as path from "node:path";
@@ -243,7 +244,7 @@ function parseQuestionBlock(entries: FormattedParagraphEntry[]) {
     const html = singleParagraphHtml(entry.formatted);
     if (html) stemHtmlParts.push(html.startsWith("<") ? html : `<p>${html}</p>`);
   }
-  const stemHtml = removeQuestionId(stemHtmlParts.join("")) || undefined;
+  const stemHtml = removeQuestionHeading(removeQuestionId(stemHtmlParts.join(""))) || undefined;
   const stemTextParts = [
     normalizeStemText(stemMatch[2]),
     ...stemContinuationEntries.map((entry) => entry.formatted.text.trim()),
@@ -258,7 +259,7 @@ function parseQuestionBlock(entries: FormattedParagraphEntry[]) {
   return {
     questionId,
     questionNumber: stemMatch[1],
-    stem: removeQuestionId(stemTextParts.join("\n")),
+    stem: removeQuestionHeading(removeQuestionId(stemTextParts.join("\n"))),
     stemHtml,
     options,
     optionsHtml,
