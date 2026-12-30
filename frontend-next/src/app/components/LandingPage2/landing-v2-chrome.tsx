@@ -6,11 +6,10 @@ import { useRouter } from "next/router";
 import { Container, LANDING_V2_CSS } from "./landing-v2-layout";
 import { HERO_CINEMATIC_CSS } from "../hero-sequence/hero-cinematic.css";
 import { LANDING_CINEMATIC_BODY_CSS } from "../hero-sequence/landing-cinematic-body.css";
-import { CINEMATIC_SECTIONS_CSS } from "../hero-sequence/cinematic-sections.css";
 import { LANDING_TYPOGRAPHY_CSS } from "../hero-sequence/landing-typography.css";
 import { LANDING_SPACING_CSS } from "../hero-sequence/landing-spacing.css";
 import { LANDING_READABLE_CSS } from "../hero-sequence/landing-readable.css";
-import { PROGRAM_SHOWCASE_CSS } from "./program-showcase.css";
+import { PRODUCT_SECTIONS_CSS } from "./product-sections.css";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MarketingThemeToggle } from "../marketing/marketing-theme";
 import {
@@ -34,10 +33,8 @@ const LANDING_V2_CHROME_CSS = `
         ${LANDING_V2_CSS}
         ${HERO_CINEMATIC_CSS}
         ${LANDING_CINEMATIC_BODY_CSS}
-        ${CINEMATIC_SECTIONS_CSS}
         ${LANDING_TYPOGRAPHY_CSS}
         ${LANDING_SPACING_CSS}
-        ${PROGRAM_SHOWCASE_CSS}
         /* The full menu needs about 940px, more with a longer button ("Go to dashboard"). */
         @media (min-width: 769px) and (max-width: 940px) {
           .nav-desktop { display: none !important; }
@@ -79,46 +76,8 @@ const LANDING_V2_CHROME_CSS = `
           white-space: nowrap;
         }
         .nav-cat-item:hover { background: color-mix(in srgb, var(--mkt-accent) 10%, transparent); }
-        .cine-category-pick {
-          display: block;
-          width: 100%;
-          text-align: left;
-          border: 1px solid var(--mkt-border);
-          background: color-mix(in srgb, var(--mkt-bg-elevated) 80%, transparent);
-          border-radius: 14px;
-          padding: 1.5rem 1.35rem;
-          cursor: pointer;
-          font-family: inherit;
-          color: inherit;
-          transition: border-color .2s ease, transform .2s ease, background .2s ease;
-        }
-        .cine-category-pick:hover {
-          border-color: color-mix(in srgb, var(--mkt-accent) 55%, var(--mkt-border));
-          background: color-mix(in srgb, var(--mkt-accent) 6%, var(--mkt-bg-elevated));
-          transform: translateY(-2px);
-        }
-        .cine-category-pick .cine-category-kicker {
-          display: inline-block;
-          font-size: 0.75rem;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: var(--mkt-accent);
-          font-weight: 600;
-          margin-bottom: 0.65rem;
-        }
-        .cine-category-pick .lp-h3 { margin-bottom: 0.55rem; }
-        .cine-category-pick p {
-          color: var(--mkt-text-muted);
-          line-height: 1.6;
-          margin: 0 0 1rem;
-          font-size: 1rem;
-        }
-        .cine-category-cta {
-          font-size: 0.9375rem;
-          font-weight: 600;
-          color: var(--mkt-accent);
-        }
         ${LANDING_READABLE_CSS}
+        ${PRODUCT_SECTIONS_CSS}
 `;
 
 const T = {
@@ -237,7 +196,7 @@ function NavLink({
       style={{
         color: active || hov ? T.ink : T.slate,
         textDecoration: "none",
-        fontSize: "1.1875rem",
+        fontSize: "1.0625rem",
         fontWeight: active ? 600 : 500,
         transition: "color .15s",
         cursor: "pointer",
@@ -323,7 +282,7 @@ function CategoryNavDropdown({
           border: "none",
           cursor: "pointer",
           fontFamily: "inherit",
-          fontSize: "1.1875rem",
+          fontSize: "1.0625rem",
           fontWeight: active ? 600 : 500,
           color: active || open ? T.ink : T.slate,
           padding: "4px 0",
@@ -385,7 +344,7 @@ function MobileCategoryBlock({
           border: "none",
           cursor: "pointer",
           fontFamily: "inherit",
-          fontSize: "1.1875rem",
+          fontSize: "1.0625rem",
           fontWeight: active ? 600 : 500,
           color: active ? T.ink : T.slate,
           padding: 0,
@@ -624,7 +583,7 @@ export function LandingV2Chrome({
           <div className="footer-grid lp-footer-grid" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr" }}>
             <div>
               <div className="lp-footer-brand" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, color: "var(--mkt-text)", fontSize: "1.0625rem" }}>
-                <BrandLogo size={40} />
+                <BrandLogo size={40} tone="dark" />
               </div>
               <p style={{ fontSize: "1rem", maxWidth: 360, color: "var(--mkt-footer-muted)", lineHeight: 1.65 }}>
                 {footerBlurb}

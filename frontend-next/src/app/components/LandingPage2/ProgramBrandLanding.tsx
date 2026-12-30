@@ -22,7 +22,7 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
       <div
         style={{
           width: "100%",
-          maxWidth: 420,
+          maxWidth: 560,
           margin: "0 auto",
           display: "flex",
           alignItems: "center",

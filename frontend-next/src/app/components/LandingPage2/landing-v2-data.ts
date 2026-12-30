@@ -269,31 +269,62 @@ export const PROGRAM_TESTIMONIALS: Record<ExamTrack, Array<{ name: string; city:
   ],
 };
 
-export function programImageBase(track: ExamTrack): string {
-  return `/images/landing-v2/${track}`;
+/** Three candidate reviews for a page. */
+export function programReviews(track: ExamTrack) {
+  return PROGRAM_TESTIMONIALS[track]
+    .slice(0, 3)
+    .map(({ text, name, city }) => ({ text, name, detail: `${city}, Pakistan` }));
 }
 
-/** Shared program-page assets (FCPS + JCAT use the same carousel and resource images). */
-export const PROGRAM_SHARED_IMAGE_BASE = "/images/landing-v2/shared";
+export const PROGRAM_STEPS = [
+  { title: "Create your account", body: "Pick your exam track and set up your study profile in under a minute." },
+  { title: "Practice questions", body: "Work through scenario MCQs at real exam difficulty with every option explained." },
+  { title: "Read explanations", body: "Review why each option is right or wrong until the logic sticks." },
+  { title: "Track progress", body: "Use dashboards to spot weak areas and measure improvement over time." },
+];
 
-export const PROGRAM_QBANK_CAROUSEL = [
-  {
-    src: `${PROGRAM_SHARED_IMAGE_BASE}/scroller-2.jpeg`,
-    alt: "Question and explanation split-screen view",
-  },
-  {
-    src: `${PROGRAM_SHARED_IMAGE_BASE}/scroller-3.jpeg`,
-    alt: "Exam-style question interface",
-  },
-  {
-    src: `${PROGRAM_SHARED_IMAGE_BASE}/per-answer-explanation.jpeg`,
-    alt: "Per-answer explanation breakdown",
-  },
-] as const;
+export interface SampleQuestion {
+  stem: string;
+  options: Array<{ letter: string; text: string; correct?: boolean; why: string }>;
+}
 
-/** Shared resource card images (indices 0–2). */
-export const PROGRAM_RESOURCE_IMAGES_BY_INDEX: Partial<Record<number, string>> = {
-  0: `${PROGRAM_SHARED_IMAGE_BASE}/dd.jpeg`,
-  1: `${PROGRAM_SHARED_IMAGE_BASE}/per-answer-explanation.jpeg`,
-  2: `${PROGRAM_SHARED_IMAGE_BASE}/visual-explanations.jpeg`,
+/** Shown in the product views on the public pages. */
+export const SAMPLE_QUESTIONS: Record<ExamTrack, SampleQuestion> = {
+  fcps: {
+    stem: "A 32-year-old develops sudden dyspnoea and pleuritic chest pain on post-op day 3. Best next step?",
+    options: [
+      { letter: "A", text: "Chest X-ray", why: "Often normal in pulmonary embolism (PE), so it cannot confirm or exclude it." },
+      { letter: "B", text: "CT pulmonary angiography", correct: true, why: "Confirms or excludes PE, the leading diagnosis in this post-operative scenario." },
+      { letter: "C", text: "Empirical beta-blocker", why: "Does not treat PE and may worsen the circulation." },
+    ],
+  },
+  jcat: {
+    stem: "A patient presents with pallor, fatigue, and spoon-shaped nails. Which deficiency is most likely?",
+    options: [
+      { letter: "A", text: "Vitamin B12", why: "Causes macrocytic anaemia, often with neurological signs. Spoon-shaped nails are not typical." },
+      { letter: "B", text: "Iron", correct: true, why: "Koilonychia and fatigue with pallor are classic for iron-deficiency anaemia." },
+      { letter: "C", text: "Folate", why: "Causes macrocytic anaemia. Spoon-shaped nails are not typical." },
+    ],
+  },
+};
+
+export interface SubjectScore {
+  label: string;
+  percent: number;
+}
+
+/** Example figures for the analytics view. */
+export const SUBJECT_SCORES: Record<ExamTrack, SubjectScore[]> = {
+  fcps: [
+    { label: "Cardiology", percent: 84 },
+    { label: "Respiratory", percent: 71 },
+    { label: "Gastroenterology", percent: 66 },
+    { label: "Endocrinology", percent: 42 },
+  ],
+  jcat: [
+    { label: "Physiology", percent: 80 },
+    { label: "Anatomy", percent: 65 },
+    { label: "Pathology", percent: 57 },
+    { label: "Pharmacology", percent: 38 },
+  ],
 };

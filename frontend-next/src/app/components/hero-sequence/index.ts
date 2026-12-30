@@ -1,5 +1,3 @@
-export { CinematicSection } from "./CinematicSection";
-export type { CinematicSectionProps } from "./CinematicSection";
 export { Section3DCore } from "./Section3DCore";
 export type { Section3DCoreProps } from "./Section3DCore";
 export { SectionSequence } from "./SectionSequence";

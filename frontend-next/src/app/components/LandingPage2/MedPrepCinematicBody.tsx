@@ -1,40 +1,63 @@
 "use client";
 
-import { useState } from "react";
-import { CinematicSection } from "../hero-sequence";
-import { CinematicSectionHead } from "./cinematic-section-head";
-import { CATEGORIES, type ExamTrack } from "./landing-v2-data";
+import { BarChart3, Brain, GraduationCap, ListChecks, Stethoscope, Timer } from "lucide-react";
+import {
+  AnalyticsPreview,
+  BuilderPreview,
+  CtaBand,
+  FaqSection,
+  FeatureGrid,
+  FeatureRow,
+  LinkCard,
+  ProductSection,
+  QuestionPreview,
+  Reviews,
+  SectionHead,
+  Steps,
+  type FeatureItem,
+  type Review,
+} from "./product-sections";
+import {
+  CATEGORIES,
+  SAMPLE_QUESTIONS,
+  SUBJECT_SCORES,
+  type ExamTrack,
+} from "./landing-v2-data";
 
-const PILLARS = [
+const PILLARS: FeatureItem[] = [
   {
+    icon: Timer,
     title: "Built for High-Stakes Exams",
-    body: "Content matches real exam difficulty and format — so every practice session feels like the real thing, not a warm-up.",
+    body: "Content matches real exam difficulty and format, so every practice session feels like the real thing.",
   },
   {
+    icon: ListChecks,
     title: "Every Option Explained",
-    body: "Each question breaks down every choice — correct and incorrect — so you build understanding, not memorisation.",
+    body: "Each question breaks down every choice, correct and incorrect, so you build understanding.",
   },
   {
+    icon: Brain,
     title: "Reasoning Over Rote Learning",
-    body: "Scenario-based questions train you to think through problems — the skill that separates top scorers from the rest.",
+    body: "Scenario-based questions train you to think through problems, the skill that separates top scorers.",
   },
   {
+    icon: BarChart3,
     title: "Analytics That Show the Gap",
-    body: "Live dashboards reveal exactly where you're strong, where you're slipping, and what to tackle before exam day.",
+    body: "See where you're strong, where you're slipping, and what to tackle before exam day.",
   },
 ];
 
 const STEPS = [
-  { n: "01", title: "Create Your Account", body: "Register and set up your study profile in under a minute." },
-  { n: "02", title: "Practice Questions", body: "Work through scenario-based questions with every option explained at real exam difficulty." },
-  { n: "03", title: "Review Explanations", body: "Study the reasoning behind every correct and incorrect answer until the logic sticks." },
-  { n: "04", title: "Track Your Progress", body: "Use live dashboards to find weak spots, measure improvement, and focus where it matters." },
+  { title: "Create Your Account", body: "Register and set up your study profile in under a minute." },
+  { title: "Practice Questions", body: "Work through scenario-based questions at real exam difficulty." },
+  { title: "Review Explanations", body: "Study the reasoning behind every correct and incorrect answer until the logic sticks." },
+  { title: "Track Your Progress", body: "Use live dashboards to find weak spots, measure improvement, and focus where it matters." },
 ];
 
-const TESTIMONIALS = [
-  { text: "The every-option-explained approach changed how I study. I finally understand why wrong answers are wrong — not just which bubble to fill.", name: "Ayesha K.", role: "Exam Candidate" },
-  { text: "The question bank feels exactly like the real test. My confidence shot up after just a few weeks of daily practice.", name: "Hassan R.", role: "Advanced Learner" },
-  { text: "Analytics showed me my weakest subjects in the first week. I focused there and saw a measurable score jump within a month.", name: "Fatima N.", role: "Dedicated Prep Student" },
+const REVIEWS: Review[] = [
+  { text: "The every-option-explained approach changed how I study. I finally understand why wrong answers are wrong — not just which bubble to fill.", name: "Ayesha K.", detail: "Exam Candidate" },
+  { text: "The question bank feels exactly like the real test. My confidence shot up after just a few weeks of daily practice.", name: "Hassan R.", detail: "Advanced Learner" },
+  { text: "Analytics showed me my weakest subjects in the first week. I focused there and saw a measurable score jump within a month.", name: "Fatima N.", detail: "Dedicated Prep Student" },
 ];
 
 const FAQ_DATA = [
@@ -44,6 +67,8 @@ const FAQ_DATA = [
   { q: "Is a free trial available?", a: "Yes. You can access a curated selection of sample questions at no cost before committing to a full subscription plan." },
   { q: "What does the performance analytics feature include?", a: "Analytics include subject-wise breakdowns, time-per-question tracking, and improvement trends across sessions — giving you a clear, actionable picture of your progress." },
 ];
+
+const TRACK_ICONS = { fcps: Stethoscope, jcat: GraduationCap };
 
 export interface MedPrepCinematicBodyProps {
   onStartTrial: () => void;
@@ -58,142 +83,93 @@ export function MedPrepCinematicBody({
   onNavigateToCategory,
   isAuthenticated,
 }: MedPrepCinematicBodyProps) {
-  const [faqOpen, setFaqOpen] = useState(0);
-
   return (
     <>
-      <CinematicSection id="categories" theme="mission" align="left" ariaLabel="Exam categories">
-        <CinematicSectionHead
-          kicker="Choose Your Path"
-          title={
-            <>
-              Prep Tracks Built for <span>High-Stakes Exams</span>
-            </>
-          }
+      <ProductSection id="categories" label="Exam categories">
+        <SectionHead
+          kicker="Choose your exam"
+          title="Prep Tracks Built for High-Stakes Exams"
           lead="Open a category to explore product suites designed for your exam."
         />
-        <div className="cine-text-grid cine-text-grid--2">
+        <div className="ps-grid ps-grid--2">
           {(Object.keys(CATEGORIES) as ExamTrack[]).map((id) => {
-            const cat = CATEGORIES[id];
+            const category = CATEGORIES[id];
             return (
-              <button
+              <LinkCard
                 key={id}
-                type="button"
-                className="cine-category-pick"
+                icon={TRACK_ICONS[id]}
+                title={category.label}
+                body={category.landingBlurb}
+                points={category.products.map((product) => product.label)}
+                cta={`Explore ${category.label}`}
                 onClick={() => onNavigateToCategory(id)}
-              >
-                <span className="cine-category-kicker">Category</span>
-                <h3 className="lp-h3">{cat.label}</h3>
-                <p>{cat.landingBlurb}</p>
-                <span className="cine-category-cta">Explore {cat.label} →</span>
-              </button>
+              />
             );
           })}
         </div>
-      </CinematicSection>
+      </ProductSection>
 
-      <CinematicSection id="why-us" theme="distinction" align="left" ariaLabel="What sets UScorly apart">
-        <CinematicSectionHead
-          kicker="Our Distinction"
-          title={
-            <>
-              What Sets <span>UScorly</span> Apart
-            </>
-          }
-          lead="Four reasons learners switch — and stay."
+      <ProductSection id="why-us" label="What sets UScorly apart" tint>
+        <SectionHead
+          kicker="Inside UScorly"
+          title="What Sets UScorly Apart"
+          lead="Answer a question, then see why every option is right or wrong, side by side."
         />
-        <div className="cine-text-grid cine-text-grid--2">
-          {PILLARS.map(({ title, body }) => (
-            <article key={title} className="cine-text-block">
-              <h3 className="lp-h3">{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
-        </div>
-      </CinematicSection>
+        <QuestionPreview question={SAMPLE_QUESTIONS.fcps} explained />
+        <FeatureGrid items={PILLARS} columns={4} />
+      </ProductSection>
 
-      <CinematicSection id="how-it-works" theme="workflow" align="left" ariaLabel="How UScorly works">
-        <CinematicSectionHead
-          kicker="Preparation Workflow"
-          title={
-            <>
-              How <span>UScorly</span> Works
-            </>
-          }
+      <ProductSection label="Practice and analytics">
+        <FeatureRow
+          title="Build the test you need"
+          body="Choose timed or tutor mode, pick your systems, and practise new, incorrect or flagged questions."
+        >
+          <BuilderPreview />
+        </FeatureRow>
+        <FeatureRow
+          flip
+          title="Know exactly where you stand"
+          body="Live analytics break your accuracy and timing down by subject, so your study time goes to the topics that will actually move your score."
+        >
+          <AnalyticsPreview scores={SUBJECT_SCORES.fcps} />
+        </FeatureRow>
+      </ProductSection>
+
+      <ProductSection id="how-it-works" label="How UScorly works" tint>
+        <SectionHead
+          kicker="Getting started"
+          title="How UScorly Works"
           lead="Four steps from sign-up to exam-day confidence."
         />
-        <div className="cine-text-grid cine-text-grid--4">
-          {STEPS.map(({ n, title, body }) => (
-            <article key={n} className="cine-text-block">
-              <div className="cine-step-num">{n}</div>
-              <h3 className="lp-h3">{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
-        </div>
-      </CinematicSection>
+        <Steps items={STEPS} />
+      </ProductSection>
 
-      <CinematicSection theme="testimonials" align="left" ariaLabel="Testimonials">
-        <CinematicSectionHead
-          kicker="Testimonials"
+      <ProductSection label="Testimonials">
+        <SectionHead
+          kicker="From our learners"
           title="Trusted by Serious Learners"
           lead="Real results from people who stopped guessing and started comprehending."
         />
-        <div className="cine-text-grid cine-text-grid--3">
-          {TESTIMONIALS.map(({ text, name, role }) => (
-            <article key={name} className="cine-quote-block">
-              <blockquote>{text}</blockquote>
-              <div className="cine-testimonial-name">{name}</div>
-              <div className="cine-testimonial-role">{role}</div>
-            </article>
-          ))}
-        </div>
-      </CinematicSection>
+        <Reviews items={REVIEWS} />
+      </ProductSection>
 
-      <CinematicSection id="pricing" theme="cta" align="center" ariaLabel="Get started">
-        <CinematicSectionHead
-          align="center"
-          kicker="Ready when you are"
-          title="Your Next Score Starts Here"
-          lead="Join thousands of learners who prep with clarity — not chaos."
-        />
-        <div className="cine-cta-row">
-          <button type="button" className="hero-btn-primary" onClick={onStartTrial}>
-            {isAuthenticated ? "Open question bank" : "Create your account"}
-          </button>
-          <button type="button" className="hero-btn-ghost" onClick={onScrollToHowItWorks}>
-            See how it works
-          </button>
-        </div>
-      </CinematicSection>
+      <FaqSection
+        kicker="FAQ"
+        lead="Answers to the questions learners ask most before they start preparing."
+        items={FAQ_DATA}
+        tint
+      />
 
-      <CinematicSection id="faq" theme="faq" align="left" ariaLabel="Frequently asked questions">
-        <CinematicSectionHead
-          kicker="Frequently Asked Questions"
-          title={
-            <>
-              Common <span>Questions</span>
-            </>
-          }
-          lead="Answers to the questions learners ask most before they start preparing."
-        />
-        <div className="cine-faq-list">
-          {FAQ_DATA.map((item, i) => (
-            <div key={item.q} className="cine-faq-item">
-              <button
-                type="button"
-                className="cine-faq-trigger"
-                aria-expanded={faqOpen === i}
-                onClick={() => setFaqOpen(faqOpen === i ? -1 : i)}
-              >
-                <span>{item.q}</span>
-                <span aria-hidden>+</span>
-              </button>
-              {faqOpen === i ? <p className="cine-faq-answer">{item.a}</p> : null}
-            </div>
-          ))}
-        </div>
-      </CinematicSection>
+      <CtaBand
+        id="pricing"
+        title="Your Next Score Starts Here"
+        lead="Join thousands of learners who prep with clarity — not chaos."
+        primary={{
+          label: isAuthenticated ? "Open question bank" : "Create your account",
+          onClick: onStartTrial,
+        }}
+        secondary={{ label: "See how it works", onClick: onScrollToHowItWorks }}
+      />
     </>
   );
 }
