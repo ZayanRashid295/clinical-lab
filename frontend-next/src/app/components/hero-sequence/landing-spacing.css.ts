@@ -50,6 +50,8 @@ export const LANDING_SPACING_CSS = `
     --lp-header-h: 83px;
     --lp-h1-size: clamp(2.5rem, min(11.5vw, 12.5vh), 4.25rem);
     --lp-h1-lh: 1.04;
+    --lp-h1-weight: 600;
+    --lp-h1-tracking: -0.03em;
     --lp-h1-max-w: 8.4em;
     height: auto !important;
   }

@@ -166,8 +166,9 @@ function NavDropdown({
     <div
       className={`nav-item has-dropdown${open ? " is-open" : ""}`}
       ref={ref}
-      onMouseEnter={openMenu}
-      onMouseLeave={scheduleClose}
+      // Mouse only: a finger tap also "enters", and its click would then close the menu again.
+      onPointerEnter={(e) => e.pointerType === "mouse" && openMenu()}
+      onPointerLeave={(e) => e.pointerType === "mouse" && scheduleClose()}
     >
       <button
         type="button"
