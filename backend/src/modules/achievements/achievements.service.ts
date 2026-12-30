@@ -13,9 +13,15 @@ import {
 
 /** Most seconds one question adds to the study time; after that the student walked away. */
 const MAX_SECONDS_PER_QUESTION = 600;
+const LEADERBOARD_MS = 10_000;
 
 @Injectable()
 export class AchievementsService {
+  private readonly leaderboards = new Map<
+    number,
+    { rows: ReturnType<AchievementsService["loadLeaderboard"]>; until: number }
+  >();
+
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
@@ -177,20 +183,22 @@ export class AchievementsService {
   /** Backfill `user_achievements` + awards from current metric totals (amount 0). */
   private async reconcileAchievementsFromMetricTotals(userId: string) {
     const totals = new Map<AchievementMetric, number>();
-    const grouped = await this.prisma.achievement.groupBy({
-      by: ["metric"],
-      where: { isActive: true },
-    });
-    for (const row of grouped) {
-      try {
-        const { total } = await this.progressAchievements(userId, row.metric);
-        totals.set(row.metric, total);
-      } catch (e) {
-        console.error(
-          `reconcile metric ${row.metric}:`,
-          (e as Error)?.message
-        );
-      }
+    const [achievements, existing] = await Promise.all([
+      this.prisma.achievement.findMany({ where: { isActive: true } }),
+      this.prisma.userAchievement.findMany({ where: { userId } }),
+    ]);
+    const metrics = [...new Set(achievements.map((a) => a.metric))];
+    const logFailure = (metric: AchievementMetric) => (e: unknown) =>
+      console.error(`reconcile metric ${metric}:`, (e as Error)?.message);
+    // Counting is the slow part, so all totals are counted at the same time.
+    await Promise.all(
+      metrics.map((metric) =>
+        this.metricTotal(userId, metric).then((total) => totals.set(metric, total), logFailure(metric))
+      )
+    );
+    for (const [metric, total] of totals) {
+      const ofMetric = achievements.filter((a) => a.metric === metric);
+      await this.saveAchievements(userId, ofMetric, existing, total).catch(logFailure(metric));
     }
     return totals;
   }
@@ -341,11 +349,19 @@ export class AchievementsService {
         achievementId: { in: achievements.map((a) => a.id) },
       },
     });
-    const existingMap = new Map(existing.map((e) => [e.achievementId, e]));
-
     // Always derive totals from DB state so PATCH-only flows and submits never double-count.
     const total = await this.metricTotal(userId, metric);
+    return { ...(await this.saveAchievements(userId, achievements, existing, total)), total };
+  }
 
+  /** Stores new progress towards these achievements and rewards the ones that are reached. */
+  private async saveAchievements(
+    userId: string,
+    achievements: { id: string; code: string; title: string; points: number; threshold: number }[],
+    existing: { achievementId: string; progress: number }[],
+    total: number
+  ): Promise<{ unlocked: string[]; pointsAwarded: number }> {
+    const existingMap = new Map(existing.map((e) => [e.achievementId, e]));
     const unlocked: string[] = [];
     let pointsAwarded = 0;
 
@@ -363,7 +379,7 @@ export class AchievementsService {
       }
     }
 
-    return { unlocked, pointsAwarded, total };
+    return { unlocked, pointsAwarded };
   }
 
   /**
@@ -641,6 +657,7 @@ export class AchievementsService {
       },
     });
 
+    this.leaderboards.clear();
     await this.publishLeaderboardSnapshot();
   }
 
@@ -668,7 +685,17 @@ export class AchievementsService {
     return ahead + 1;
   }
 
+  /** The same for every student, so it is worked out at most once in ten seconds. */
   async getLeaderboard(limit = 10) {
+    const known = this.leaderboards.get(limit);
+    if (known && known.until > Date.now()) return known.rows;
+    const rows = this.loadLeaderboard(limit);
+    this.leaderboards.set(limit, { rows, until: Date.now() + LEADERBOARD_MS });
+    rows.catch(() => this.leaderboards.delete(limit));
+    return rows;
+  }
+
+  private async loadLeaderboard(limit: number) {
     const rows = await this.prisma.userPoints.findMany({
       where: onLeaderboard,
       orderBy: [{ total: "desc" }, { createdAt: "asc" }, { id: "asc" }],

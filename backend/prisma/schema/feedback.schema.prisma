@@ -19,6 +19,7 @@ model FeedbackTicket {
   assignee User? @relation("FeedbackTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   replies FeedbackReply[]
 
+  @@index([assigneeId])
   @@index([userId, status])
   @@index([status, lastReplyAt])
   @@map("feedback_tickets")
@@ -60,6 +61,7 @@ model FeedbackReply {
   ticket FeedbackTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author User           @relation("FeedbackReplyAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
+  @@index([authorId])
   @@index([ticketId, createdAt])
   @@map("feedback_replies")
 }

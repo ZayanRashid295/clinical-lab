@@ -113,6 +113,8 @@ model BillingSubscription {
   invoices BillingInvoice[]
   retries  BillingPaymentRetry[]
 
+  @@index([planId])
+  @@index([couponId])
   @@index([userId, status])
   @@index([status, currentPeriodEnd])
   @@index([trialEnd])
@@ -159,6 +161,7 @@ model BillingPayment {
   user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription BillingSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
+  @@index([subscriptionId])
   @@index([userId, createdAt])
   @@map("billing_payments")
 }
@@ -183,6 +186,7 @@ model BillingInvoice {
   user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription BillingSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
+  @@index([subscriptionId])
   @@index([userId, createdAt])
   @@map("billing_invoices")
 }

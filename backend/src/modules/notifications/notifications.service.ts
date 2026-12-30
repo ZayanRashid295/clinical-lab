@@ -191,8 +191,10 @@ export class NotificationsService {
   }
 
   async findAll() {
+    // Everybody's notifications: only the newest, the table keeps growing.
     return this.prisma.notification.findMany({
       orderBy: { createdAt: "desc" },
+      take: 500,
     });
   }
 

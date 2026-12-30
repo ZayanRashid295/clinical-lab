@@ -72,6 +72,7 @@ model StudyTask {
 
   studyPlan StudyPlan @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
 
+  @@index([studyPlanId])
   @@index([userId, scheduledFor])
   @@index([userId, status])
   @@map("study_tasks")

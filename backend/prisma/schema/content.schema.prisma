@@ -80,6 +80,11 @@ model Question {
   qaVersions                QuestionQaVersion[]
   qaActivities              QaIssueActivity[]
 
+  @@index([categoryId])
+  @@index([productId])
+  @@index([systemId])
+  @@index([topicId])
+  @@index([subtopicId], map: "questions_subtopicId_fkey")
   @@index([isDemo, isActive])
   @@index([isDemo, demoPack])
   @@map("questions")
@@ -133,6 +138,8 @@ model ExplanationBlock {
   question  Question?             @relation("QuestionExplanation", fields: [questionId], references: [id], onDelete: Cascade)
   perAnswer PerAnswerExplanation? @relation(fields: [perAnswerId], references: [id], onDelete: Cascade)
 
+  @@index([questionId, order])
+  @@index([perAnswerId, order])
   @@map("explanation_blocks")
 }
 
@@ -174,6 +181,7 @@ model QuestionStemBlock {
   // Relations
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
+  @@index([questionId, order])
   @@map("question_stem_blocks")
 }
 

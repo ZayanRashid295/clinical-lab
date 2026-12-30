@@ -109,11 +109,6 @@ export class AssessmentsService {
               email: true,
             },
           },
-          _count: {
-            select: {
-              questionPaperQuestions: true,
-            },
-          },
         },
         skip,
         take: limit,
@@ -128,6 +123,7 @@ export class AssessmentsService {
       return {
         data: questionPapers.map((paper) => ({
           ...paper,
+          _count: { questionPaperQuestions: counts.all.get(paper.id) ?? 0 },
           answeredCount: counts.answered.get(paper.id) ?? 0,
           // An open exam must not give away how many answers are right so far.
           correctCount:
@@ -161,12 +157,13 @@ export class AssessmentsService {
       });
       return new Map(rows.map((r) => [r.questionPaperId, r._count._all]));
     };
-    const [answered, correct] = await Promise.all([
+    const [all, answered, correct] = await Promise.all([
+      countWhere({}),
       // Skipped questions are stored as null or as an empty answer.
       countWhere({ userAnswer: { gt: "" } }),
       countWhere({ isCorrect: true }),
     ]);
-    return { answered, correct };
+    return { all, answered, correct };
   }
 
   /** Names of the subjects and systems in each test, without loading the questions. */
@@ -242,19 +239,23 @@ export class AssessmentsService {
       where.isActive = isActive;
     }
 
-    return this.prisma.questionPaper.findMany({
-      where,
-      include: {
-        _count: {
-          select: {
-            questionPaperQuestions: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
+    return this.withQuestionCount(
+      await this.prisma.questionPaper.findMany({ where, orderBy: { createdAt: "desc" } })
+    );
+  }
+
+  /**
+   * Adds the number of questions to each test. Asking Prisma for `_count` in the same query
+   * would count the questions of every test of every student first.
+   */
+  private async withQuestionCount<T extends { id: string }>(papers: T[]) {
+    const rows = await this.prisma.questionPaperQuestion.groupBy({
+      by: ["questionPaperId"],
+      where: { questionPaperId: { in: papers.map((p) => p.id) } },
+      _count: { _all: true },
     });
+    const counts = new Map(rows.map((r) => [r.questionPaperId, r._count._all]));
+    return papers.map((p) => ({ ...p, _count: { questionPaperQuestions: counts.get(p.id) ?? 0 } }));
   }
 
   async getStats() {
@@ -298,6 +299,18 @@ export class AssessmentsService {
     return paper?.userId ?? null;
   }
 
+  /** Owner of the test a question belongs to, without loading the question. */
+  async getPaperQuestionOwnerId(questionPaperQuestionId: string): Promise<string> {
+    const row = await this.prisma.questionPaperQuestion.findUnique({
+      where: { id: questionPaperQuestionId },
+      select: { questionPaper: { select: { userId: true } } },
+    });
+    if (!row) {
+      throw new NotFoundException(`Question paper question with ID ${questionPaperQuestionId} not found`);
+    }
+    return row.questionPaper.userId;
+  }
+
   async getQuestionPaper(id: string) {
     const questionPaper = await this.prisma.questionPaper.findUnique({
       where: { id },
@@ -335,11 +348,6 @@ export class AssessmentsService {
             order: "asc",
           },
         },
-        _count: {
-          select: {
-            questionPaperQuestions: true,
-          },
-        },
       },
     });
 
@@ -353,6 +361,7 @@ export class AssessmentsService {
       : testDeadline(questionPaper);
     return {
       ...questionPaper,
+      _count: { questionPaperQuestions: questionPaper.questionPaperQuestions.length },
       remainingSeconds: deadline
         ? Math.max(0, Math.round((deadline.getTime() - Date.now()) / 1000))
         : null,
@@ -407,21 +416,15 @@ export class AssessmentsService {
     try {
       const { userId, ...paperData } = createQuestionPaperDto;
 
-      return await this.prisma.questionPaper.create({
+      const created = await this.prisma.questionPaper.create({
         data: {
           ...paperData,
           user: {
             connect: { id: userId },
           },
         },
-        include: {
-          _count: {
-            select: {
-              questionPaperQuestions: true,
-            },
-          },
-        },
       });
+      return { ...created, _count: { questionPaperQuestions: 0 } };
     } catch (error) {
       console.error(`[AssessmentsService] Error creating question paper:`, error);
       console.error(`[AssessmentsService] DTO Content:`, JSON.stringify(createQuestionPaperDto, null, 2));
@@ -464,7 +467,7 @@ export class AssessmentsService {
       delete data.timeLimit;
     }
 
-    return this.prisma.questionPaper.update({
+    const updated = await this.prisma.questionPaper.update({
       where: { id },
       data,
       include: {
@@ -476,13 +479,9 @@ export class AssessmentsService {
             email: true,
           },
         },
-        _count: {
-          select: {
-            questionPaperQuestions: true,
-          },
-        },
       },
     });
+    return (await this.withQuestionCount([updated]))[0];
   }
 
   async remove(id: string) {
@@ -984,19 +983,17 @@ export class AssessmentsService {
   }
 
   async getQuestionPaperQuestionStats() {
-    const total = await this.prisma.questionPaperQuestion.count();
-    const answered = await this.prisma.questionPaperQuestion.count({
-      where: { userAnswer: { not: null } },
+    // One pass over the answers instead of five.
+    const groups = await this.prisma.questionPaperQuestion.groupBy({
+      by: ["isCorrect"],
+      _count: { _all: true, userAnswer: true },
     });
-    const unanswered = await this.prisma.questionPaperQuestion.count({
-      where: { userAnswer: null },
-    });
-    const correct = await this.prisma.questionPaperQuestion.count({
-      where: { isCorrect: true },
-    });
-    const incorrect = await this.prisma.questionPaperQuestion.count({
-      where: { isCorrect: false },
-    });
+    const sum = (pick: (g: (typeof groups)[number]) => number) => groups.reduce((n, g) => n + pick(g), 0);
+    const total = sum((g) => g._count._all);
+    const answered = sum((g) => g._count.userAnswer);
+    const unanswered = total - answered;
+    const correct = sum((g) => (g.isCorrect === true ? g._count._all : 0));
+    const incorrect = sum((g) => (g.isCorrect === false ? g._count._all : 0));
 
     return {
       total,

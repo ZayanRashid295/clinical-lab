@@ -18,6 +18,7 @@ model QuestionPaper {
   user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   questionPaperQuestions QuestionPaperQuestion[]
 
+  @@index([userId, createdAt])
   @@map("question_papers")
 }
 
@@ -37,6 +38,7 @@ model QuestionPaperQuestion {
   questionPaper QuestionPaper @relation(fields: [questionPaperId], references: [id], onDelete: Cascade)
   question      Question      @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
+  @@index([questionId])
   @@unique([questionPaperId, questionId])
   @@map("question_paper_questions")
 }

@@ -261,15 +261,20 @@ export class MockExamsService {
         type: true,
         timeLimit: true,
         createdAt: true,
-        _count: { select: { questionPaperQuestions: { where: { userAnswer: { gt: "" } } } } },
       },
     });
+    const answered = await this.prisma.questionPaperQuestion.groupBy({
+      by: ["questionPaperId"],
+      where: { questionPaperId: { in: papers.map((p) => p.id) }, userAnswer: { gt: "" } },
+      _count: { _all: true },
+    });
+    const answeredByPaper = new Map(answered.map((row) => [row.questionPaperId, row._count._all]));
     const paperById = new Map(papers.map((p) => [p.id, p]));
     return attempts.map((attempt) => {
       const paper = attempt.questionPaperId ? paperById.get(attempt.questionPaperId) : undefined;
       return {
         ...attempt,
-        answeredQuestions: paper?._count.questionPaperQuestions ?? null,
+        answeredQuestions: paper ? answeredByPaper.get(paper.id) ?? 0 : null,
         endsAt: attempt.status === "IN_PROGRESS" && paper ? testDeadline(paper) : null,
       };
     });

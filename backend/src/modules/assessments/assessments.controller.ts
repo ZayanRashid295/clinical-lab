@@ -77,8 +77,7 @@ export class AssessmentsController {
 
   private async assertPaperQuestionOwner(req: any, questionPaperQuestionId: string) {
     if (AssessmentsController.isStaff(req)) return;
-    const pq: any = await this.assessmentsService.findOneQuestionPaperQuestion(questionPaperQuestionId);
-    const ownerId = pq?.questionPaper?.userId;
+    const ownerId = await this.assessmentsService.getPaperQuestionOwnerId(questionPaperQuestionId);
     if (!ownerId || ownerId !== req.user?.userId) {
       throw new ForbiddenException("You can only access your own tests");
     }

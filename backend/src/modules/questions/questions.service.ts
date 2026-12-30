@@ -48,6 +48,8 @@ const CREATED_QUESTION_INCLUDE = {
   subtopic: true,
 } satisfies Prisma.QuestionInclude;
 
+type WholeQuestion = Prisma.QuestionGetPayload<{ include: typeof CREATED_QUESTION_INCLUDE }>;
+
 interface QuestionFilters {
   subtopicId?: string;
   systemId?: string;
@@ -498,32 +500,37 @@ export class QuestionsService {
   }
 
   async findOne(id: string) {
-    const question = await this.prisma.question.findUnique({
-      where: { id },
-      include: {
-        choices: { orderBy: { order: "asc" } },
-        questionStemBlocks: { orderBy: { order: "asc" } },
-        explanationBlocks: { orderBy: { order: "asc" } },
-        perAnswerExplanations: {
-          include: { blocks: { orderBy: { order: "asc" } } },
-        },
-        additionalCategories: ADDITIONAL_CATEGORIES,
-        system: { include: { product: { select: { id: true, name: true } } } },
-        topic: true,
-        subtopic: true,
-      },
-    });
+    const [question] = await this.findWhole([id]);
 
     if (!question) {
       throw new NotFoundException(`Question with ID ${id} not found`);
     }
 
-    console.log(
-      `[questions.findOne] ${id}: ${question.perAnswerExplanations.length} per-answer explanations, ` +
-        `${question.perAnswerExplanations.reduce((total, item) => total + item.blocks.length, 0)} linked blocks`,
-    );
-
     return question;
+  }
+
+  /** All questions of a test in their order, so a test opens with one request. */
+  async findByPaper(questionPaperId: string, user: { userId: string; roles?: string[] }) {
+    const paper = await this.prisma.questionPaper.findUnique({
+      where: { id: questionPaperId },
+      select: {
+        userId: true,
+        questionPaperQuestions: { select: { questionId: true }, orderBy: { order: "asc" } },
+      },
+    });
+    const isStaff = user.roles?.some((role) => role === "ADMIN" || role === "SUPERADMIN");
+    if (!paper || (paper.userId !== user.userId && !isStaff)) {
+      throw new NotFoundException("Test not found");
+    }
+    const questions = await this.findWhole(paper.questionPaperQuestions.map((q) => q.questionId));
+    return this.forViewer(user, questions, questionPaperId);
+  }
+
+  /** Questions with everything a student sees; shared between requests, so don't change them. */
+  private findWhole(ids: string[]): Promise<WholeQuestion[]> {
+    return this.prisma.questionCache.getMany(ids, (missing) =>
+      this.prisma.question.findMany({ where: { id: { in: missing } }, include: CREATED_QUESTION_INCLUDE })
+    );
   }
 
   /** With an `id`, a repeated request returns the question the first one created. */

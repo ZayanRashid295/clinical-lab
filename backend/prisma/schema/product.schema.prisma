@@ -39,6 +39,7 @@ model Product {
   productSubtypes ProductSubtype[]
   questions       Question[]
 
+  @@index([categoryId])
   @@map("products")
 }
 

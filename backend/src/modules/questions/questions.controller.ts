@@ -302,6 +302,18 @@ export class QuestionsController {
     });
   }
 
+  @Get("by-paper/:questionPaperId")
+  @UseGuards(JwtAuthGuard, FeatureGuard)
+  @RequiredFeatures("Qbank Access")
+  @RequiredEntitlements("qbank.access")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Get all questions of a test in their order" })
+  @ApiResponse({ status: 200, description: "Questions retrieved successfully" })
+  @ApiResponse({ status: 404, description: "Test not found" })
+  findByPaper(@Request() req, @Param("questionPaperId") questionPaperId: string) {
+    return this.questionsService.findByPaper(questionPaperId, req.user);
+  }
+
   @Get(":id")
   @UseGuards(JwtAuthGuard, FeatureGuard, EntitlementGuard)
   @RequiredFeatures("Qbank Access")

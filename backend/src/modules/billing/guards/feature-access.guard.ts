@@ -34,7 +34,8 @@ export class FeatureAccessGuard implements CanActivate {
 
     if (roles.includes("ADMIN") || roles.includes("SUPERADMIN")) return true;
 
-    const features = await this.billingService.getUserFeatures(userId);
+    // Some routes list this guard twice; look the plan up once per request.
+    const features: string[] = (request.planFeatures ??= await this.billingService.getUserFeatures(userId));
     const resolveFeatureKey = (key: string): string => {
       const normalized = key.trim().toLowerCase();
       if (normalized === "qbank access" || normalized === "qbank") {

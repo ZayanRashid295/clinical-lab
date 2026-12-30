@@ -58,6 +58,7 @@ model StudyGroupPost {
   group  StudyGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   author User      @relation("StudyGroupPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
+  @@index([authorId])
   @@index([groupId, createdAt])
   @@map("study_group_posts")
 }

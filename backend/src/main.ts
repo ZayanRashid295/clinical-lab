@@ -5,6 +5,7 @@ import { AppModule } from "./app.module";
 import { LoggingInterceptor } from "./common/interceptors/logging.interceptor";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { join } from "path";
+import { compressResponses } from "./common/middleware/compress.middleware";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -16,6 +17,8 @@ async function bootstrap() {
   const bodyLimit = process.env.BODY_PARSER_LIMIT || "50mb";
   app.useBodyParser("json", { limit: bodyLimit });
   app.useBodyParser("urlencoded", { limit: bodyLimit, extended: true });
+
+  app.use(compressResponses);
 
   // Serve static files from public/uploads directory
   app.useStaticAssets(join(process.cwd(), "public", "uploads"), {
@@ -45,6 +48,8 @@ async function bootstrap() {
       "X-Review-Attempt-Secret",
     ],
     exposedHeaders: ["Authorization"],
+    // Browsers ask permission before each request; let them remember the answer.
+    maxAge: 7200,
   });
 
   // Global validation pipe

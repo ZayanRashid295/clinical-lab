@@ -30,6 +30,7 @@ model ChatParticipant {
   chatRoom ChatRoom @relation(fields: [chatRoomId], references: [id], onDelete: Cascade)
   user     User     @relation("ChatParticipant", fields: [userId], references: [id])
 
+  @@index([userId])
   @@unique([chatRoomId, userId])
   @@map("chat_participants")
 }
@@ -52,6 +53,8 @@ model ChatMessage {
   sender    User                  @relation("ChatMessageSender", fields: [senderId], references: [id])
   reactions ChatMessageReaction[]
 
+  @@index([chatRoomId, createdAt])
+  @@index([senderId])
   @@map("chat_messages")
 }
 

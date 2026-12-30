@@ -55,6 +55,7 @@ model UserAchievement {
 
   achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
 
+  @@index([achievementId])
   @@unique([userId, achievementId])
   @@index([userId])
   @@map("user_achievements")
@@ -83,6 +84,7 @@ model UserPoints {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([total])
   @@map("user_points")
 }
 

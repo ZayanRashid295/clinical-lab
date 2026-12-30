@@ -17,6 +17,8 @@ model Notification {
   // Relations
   user User @relation("UserNotifications", fields: [userId], references: [id])
 
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
   @@map("notifications")
 }
 

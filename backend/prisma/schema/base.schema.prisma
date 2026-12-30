@@ -157,6 +157,7 @@ model UserRole {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
+  @@index([roleId])
   @@unique([userId, roleId])
   @@map("user_roles")
 }
@@ -252,5 +253,6 @@ model InstitutionManager {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
+  @@index([institutionId])
   @@map("institution_managers")
 }
