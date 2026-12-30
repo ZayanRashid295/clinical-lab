@@ -1,14 +1,11 @@
 "use client";
 
+import { CinematicQBankCarousel } from "./CinematicQBankCarousel";
+import { CinematicResourceGrid } from "./CinematicResourceGrid";
 import {
-  AnalyticsPreview,
-  BuilderPreview,
   CtaBand,
-  DiagramPreview,
   FaqSection,
-  FeatureRow,
   ProductSection,
-  QuestionPreview,
   Reviews,
   SectionHead,
   Steps,
@@ -16,8 +13,8 @@ import {
 import {
   MEDICINE_PRODUCT_COPY,
   PROGRAM_STEPS,
-  SAMPLE_QUESTIONS,
-  SUBJECT_SCORES,
+  PROGRAM_QBANK_CAROUSEL,
+  PROGRAM_RESOURCE_IMAGES,
   programReviews,
   type ExamTrack,
 } from "./landing-v2-data";
@@ -39,13 +36,12 @@ export function ProgramCinematicBody({
 }: ProgramCinematicBodyProps) {
   const copy = MEDICINE_PRODUCT_COPY[track];
   const isJcat = track === "jcat";
-  const [, , visuals] = copy.resources;
 
   return (
     <>
       <ProductSection id="qbank" label="Question bank overview">
         <SectionHead
-          kicker="Inside the question bank"
+          kicker="Inside The Question Bank"
           title={copy.qbankHeading}
           lead={
             isJcat
@@ -53,12 +49,12 @@ export function ProgramCinematicBody({
               : copy.qbankText
           }
         />
-        <QuestionPreview question={SAMPLE_QUESTIONS[track]} explained />
+        <CinematicQBankCarousel images={PROGRAM_QBANK_CAROUSEL} />
       </ProductSection>
 
       <ProductSection label="Study resources" tint>
         <SectionHead
-          kicker="Study resources"
+          kicker="Study Resources"
           title={copy.resourcesHeading}
           lead={
             isJcat
@@ -66,27 +62,19 @@ export function ProgramCinematicBody({
               : "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day."
           }
         />
-        <FeatureRow title={visuals.title} body={visuals.desc}>
-          <DiagramPreview />
-        </FeatureRow>
-        <FeatureRow
-          flip
-          title="Build the test you need"
-          body="Choose timed or tutor mode, pick your systems, and practise new, incorrect or flagged questions."
-        >
-          <BuilderPreview />
-        </FeatureRow>
-        <FeatureRow
-          title="Know exactly where you stand"
-          body="Live analytics break down your accuracy and timing by subject, so you always know exactly where to focus next."
-        >
-          <AnalyticsPreview scores={SUBJECT_SCORES[track]} />
-        </FeatureRow>
+        <CinematicResourceGrid
+          items={copy.resources.map((item, index) => ({
+            title: item.title,
+            desc: item.desc,
+            img: PROGRAM_RESOURCE_IMAGES[index],
+            alt: item.title,
+          }))}
+        />
       </ProductSection>
 
       <ProductSection id="how-it-works" label="How it works">
         <SectionHead
-          kicker="Getting started"
+          kicker="Getting Started"
           title="How it works"
           lead={
             isJcat
@@ -98,13 +86,14 @@ export function ProgramCinematicBody({
       </ProductSection>
 
       <ProductSection label="Candidate testimonials" tint>
-        <SectionHead kicker="From candidates" title="What Medicine and Allied candidates say" />
+        <SectionHead kicker="From Candidates" title="What Medicine and Allied candidates say" />
         <Reviews items={programReviews(track)} />
       </ProductSection>
 
       <FaqSection kicker="Medicine and Allied FAQ" items={copy.faqs} />
 
       <CtaBand
+        kicker="Start Preparing"
         title="Medicine and Allied question bank"
         lead={
           isJcat
@@ -114,6 +103,7 @@ export function ProgramCinematicBody({
         primary={{ label: "Begin Medicine and Allied Preparation", onClick: onBeginPrep }}
         secondary={{ label: "View sample questions", onClick: onOpenDemo }}
       >
+        <p className="ps-also">Also preparing for {otherTrackLabel}?</p>
         <button type="button" className="ps-text-btn" onClick={onExploreOther}>
           Explore {otherTrackLabel}
         </button>

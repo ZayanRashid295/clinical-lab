@@ -285,46 +285,75 @@ export const PROGRAM_STEPS = [
 
 export interface SampleQuestion {
   stem: string;
-  options: Array<{ letter: string; text: string; correct?: boolean; why: string }>;
+  options: Array<{ letter: string; text: string; state?: "correct" | "wrong"; explain?: string }>;
 }
 
-/** Shown in the product views on the public pages. */
 export const SAMPLE_QUESTIONS: Record<ExamTrack, SampleQuestion> = {
   fcps: {
     stem: "A 32-year-old develops sudden dyspnoea and pleuritic chest pain on post-op day 3. Best next step?",
     options: [
-      { letter: "A", text: "Chest X-ray", why: "Often normal in pulmonary embolism (PE), so it cannot confirm or exclude it." },
-      { letter: "B", text: "CT pulmonary angiography", correct: true, why: "Confirms or excludes PE, the leading diagnosis in this post-operative scenario." },
-      { letter: "C", text: "Empirical beta-blocker", why: "Does not treat PE and may worsen the circulation." },
+      { letter: "A", text: "Chest X-ray" },
+      {
+        letter: "B",
+        text: "CT pulmonary angiography",
+        state: "correct",
+        explain: "Confirms or excludes PE — the leading diagnosis in this post-operative scenario.",
+      },
+      { letter: "C", text: "Empirical beta-blocker", state: "wrong" },
     ],
   },
   jcat: {
     stem: "A patient presents with pallor, fatigue, and spoon-shaped nails. Which deficiency is most likely?",
     options: [
-      { letter: "A", text: "Vitamin B12", why: "Causes macrocytic anaemia, often with neurological signs. Spoon-shaped nails are not typical." },
-      { letter: "B", text: "Iron", correct: true, why: "Koilonychia and fatigue with pallor are classic for iron-deficiency anaemia." },
-      { letter: "C", text: "Folate", why: "Causes macrocytic anaemia. Spoon-shaped nails are not typical." },
+      { letter: "A", text: "Vitamin B12" },
+      {
+        letter: "B",
+        text: "Iron",
+        state: "correct",
+        explain: "Koilonychia and fatigue with pallor are classic for iron-deficiency anaemia.",
+      },
+      { letter: "C", text: "Folate", state: "wrong" },
     ],
   },
 };
 
-export interface SubjectScore {
-  label: string;
-  percent: number;
+export interface SubjectAccuracy {
+  score: string;
+  bars: Array<{ label: string; percent: number; low?: boolean }>;
 }
 
-/** Example figures for the analytics view. */
-export const SUBJECT_SCORES: Record<ExamTrack, SubjectScore[]> = {
-  fcps: [
-    { label: "Cardiology", percent: 84 },
-    { label: "Respiratory", percent: 71 },
-    { label: "Gastroenterology", percent: 66 },
-    { label: "Endocrinology", percent: 42 },
-  ],
-  jcat: [
-    { label: "Physiology", percent: 80 },
-    { label: "Anatomy", percent: 65 },
-    { label: "Pathology", percent: 57 },
-    { label: "Pharmacology", percent: 38 },
-  ],
+export const SUBJECT_ACCURACY: Record<ExamTrack, SubjectAccuracy> = {
+  fcps: {
+    score: "78%",
+    bars: [
+      { label: "Medicine", percent: 70 },
+      { label: "Surgery", percent: 40, low: true },
+      { label: "Peds", percent: 85 },
+      { label: "OB-GYN", percent: 60 },
+    ],
+  },
+  jcat: {
+    score: "74%",
+    bars: [
+      { label: "Anatomy", percent: 65 },
+      { label: "Pharm", percent: 38, low: true },
+      { label: "Physio", percent: 80 },
+      { label: "Pathology", percent: 55 },
+    ],
+  },
 };
+
+const SHARED_IMAGES = "/images/landing-v2/shared";
+
+export const PROGRAM_QBANK_CAROUSEL = [
+  { src: `${SHARED_IMAGES}/scroller-2.jpeg`, alt: "Question and explanation split-screen view" },
+  { src: `${SHARED_IMAGES}/scroller-3.jpeg`, alt: "Exam-style question interface" },
+  { src: `${SHARED_IMAGES}/per-answer-explanation.jpeg`, alt: "Per-answer explanation breakdown" },
+];
+
+/** Pictures of the three resource cards, in order. */
+export const PROGRAM_RESOURCE_IMAGES = [
+  `${SHARED_IMAGES}/dd.jpeg`,
+  `${SHARED_IMAGES}/per-answer-explanation.jpeg`,
+  `${SHARED_IMAGES}/visual-explanations.jpeg`,
+];

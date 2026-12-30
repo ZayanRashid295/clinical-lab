@@ -9,6 +9,7 @@ import { LANDING_CINEMATIC_BODY_CSS } from "../hero-sequence/landing-cinematic-b
 import { LANDING_TYPOGRAPHY_CSS } from "../hero-sequence/landing-typography.css";
 import { LANDING_SPACING_CSS } from "../hero-sequence/landing-spacing.css";
 import { LANDING_READABLE_CSS } from "../hero-sequence/landing-readable.css";
+import { PROGRAM_SHOWCASE_CSS } from "./program-showcase.css";
 import { PRODUCT_SECTIONS_CSS } from "./product-sections.css";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { MarketingThemeToggle } from "../marketing/marketing-theme";
@@ -76,6 +77,7 @@ const LANDING_V2_CHROME_CSS = `
           white-space: nowrap;
         }
         .nav-cat-item:hover { background: color-mix(in srgb, var(--mkt-accent) 10%, transparent); }
+        ${PROGRAM_SHOWCASE_CSS}
         ${LANDING_READABLE_CSS}
         ${PRODUCT_SECTIONS_CSS}
 `;

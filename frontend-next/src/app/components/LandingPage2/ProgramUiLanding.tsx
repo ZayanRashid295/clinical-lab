@@ -2,22 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/router";
+import { BookOpen, Bookmark, FileText, RefreshCw, SlidersHorizontal, Timer } from "lucide-react";
 import {
-  BookOpen,
-  Bookmark,
-  FileText,
-  RefreshCw,
-  SlidersHorizontal,
-  Stethoscope,
-  Timer,
-} from "lucide-react";
-import {
-  CATEGORIES,
   PROGRAMS,
   PROGRAM_FAQS,
   PROGRAM_STEPS,
   SAMPLE_QUESTIONS,
-  SUBJECT_SCORES,
+  SUBJECT_ACCURACY,
   programReviews,
   type ExamProduct,
   type ExamTrack,
@@ -25,11 +16,9 @@ import {
 import {
   AnalyticsPreview,
   CtaBand,
-  DiagramPreview,
   FaqSection,
   FeatureGrid,
   FeatureRow,
-  LinkCard,
   ProductSection,
   QuestionPreview,
   RatingStars,
@@ -84,6 +73,8 @@ const PAGE = {
       </>
     ),
     rating: "Rated 4.9/5 by more than 1,200 FCPS-1 candidates for explanation quality and realism.",
+    diagramText:
+      "Labeled diagrams sit right inside the explanation, with each numbered callout matched to a line of reasoning — so complex clinical concepts are easier to picture and easier to retain.",
   },
   jcat: {
     image: "/images/landing-v2/program-ui/jcat-hero.png",
@@ -93,6 +84,8 @@ const PAGE = {
       </>
     ),
     rating: "Rated 4.8/5 by more than 900 MDMS candidates for explanation quality and realism.",
+    diagramText:
+      "Labeled diagrams sit right inside the explanation, so complex concepts are easier to picture and easier to retain.",
   },
 };
 
@@ -113,7 +106,6 @@ export function ProgramUiLanding({
   actions: ProgramUiActions;
 }) {
   const p = PROGRAMS[track];
-  const category = CATEGORIES[track];
   const page = PAGE[track];
   const router = useRouter();
   const [demoOpen, setDemoOpen] = useState(false);
@@ -143,7 +135,7 @@ export function ProgramUiLanding({
       ) : null}
 
       <section className="ps-banner" aria-label={`${p.badge} exam preparation`}>
-        <img src={page.image} alt="" />
+        <img src={page.image} alt={`Doctors preparing for the ${p.badge} examination`} />
         <div className="ps-inner">
           <p className="ps-kicker">{p.badge}</p>
           <h1>{page.title}</h1>
@@ -171,7 +163,7 @@ export function ProgramUiLanding({
       </div>
 
       <ProductSection id="inside" label="Question bank overview">
-        <SectionHead kicker="Inside the question bank" title={p.qbankHeading} lead={p.qbankText} />
+        <SectionHead kicker="Inside The Question Bank" title={p.qbankHeading} lead={p.qbankText} />
         <FeatureRow
           title="Practice like it's exam day"
           body={`Timed blocks that mirror the real ${p.badge} screen, paired with a full walkthrough of every option — not just an answer key — so the reasoning behind each choice actually sticks.`}
@@ -183,76 +175,67 @@ export function ProgramUiLanding({
           title="Know exactly where you stand"
           body="Live analytics break your accuracy and timing down by subject, so your final weeks of prep go to the topics that will actually move your score."
         >
-          <AnalyticsPreview scores={SUBJECT_SCORES[track]} />
+          <AnalyticsPreview accuracy={SUBJECT_ACCURACY[track]} />
         </FeatureRow>
-        <FeatureRow
-          title="Visual explanations, not walls of text"
-          body="Labeled diagrams sit right inside the explanation, so complex concepts are easier to picture and easier to retain."
-        >
-          <DiagramPreview />
+        <FeatureRow title="Visual explanations, not walls of text" body={page.diagramText}>
+          <figure className="ps-window ps-figure">
+            <img
+              src="/images/landing-v2/program-ui/labeled-diagram.jpeg"
+              alt="Sample labeled clinical diagram"
+              loading="lazy"
+            />
+          </figure>
         </FeatureRow>
       </ProductSection>
 
-      <ProductSection id="products" label={`${p.badge} products`} tint>
-        <div className="ps-row">
-          <SectionHead
-            kicker="Products"
-            title={`Choose your ${p.badge} product`}
-            lead={category.heroSubtitle}
-          />
-          <div className="ps-grid">
-            {category.products.map((product) => (
-              <LinkCard
-                key={product.slug}
-                icon={Stethoscope}
-                title={product.label}
-                body={product.blurb}
-                points={["Every option explained", "Timed and tutor modes", "Live analytics"]}
-                cta={`Explore ${product.label}`}
-                onClick={() => actions.onNavigateToProgram(track, product.slug)}
-              />
-            ))}
-          </div>
-        </div>
-      </ProductSection>
-
-      <ProductSection id="built-in" label="Included with every question">
+      <ProductSection id="built-in" label="Included with every question" tint>
         <SectionHead
-          kicker="Built into every question"
+          kicker="Built Into Every Question"
           title="Everything included, every time you practice"
           lead={`No add-ons, no separate purchases — every question in the ${p.badge} QBank ships with the same depth of support.`}
         />
+        <div className="ps-included">
+          <span>Included With Every Question</span>
+          <strong>3,000+ Questions</strong>
+        </div>
         <FeatureGrid items={FEATURES} columns={3} />
       </ProductSection>
 
-      <ProductSection id="how-it-works" label="How it works" tint>
+      <ProductSection id="how-it-works" label="How it works">
         <SectionHead
-          kicker="Getting started"
+          kicker="Getting Started"
           title="How it works"
           lead="From sign-up to exam day."
         />
         <Steps items={PROGRAM_STEPS} />
       </ProductSection>
 
-      <ProductSection id="reviews" label="Candidate reviews">
+      <ProductSection id="reviews" label="Candidate reviews" tint>
         <RatingStars />
         <SectionHead
-          kicker="From candidates"
+          kicker="From Candidates"
           title={`What ${p.badge} candidates say`}
           lead={page.rating}
         />
         <Reviews items={programReviews(track)} />
       </ProductSection>
 
-      <FaqSection kicker={`${p.badge} FAQ`} items={PROGRAM_FAQS[track]} tint />
+      <FaqSection kicker={`${p.badge} FAQ`} items={PROGRAM_FAQS[track]} />
 
       <CtaBand
         id="start"
+        kicker="Start Preparing"
         title={`${p.badge} question bank`}
         lead="Full explanations for every option."
         primary={begin}
         secondary={samples}
-      />
+      >
+        <ul className="ps-pills">
+          <li>3,000+ Questions</li>
+          <li>100% Options Explained</li>
+          <li>Live Analytics</li>
+        </ul>
+      </CtaBand>
     </LandingV2Chrome>
   );
 }

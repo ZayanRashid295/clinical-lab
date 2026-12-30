@@ -1,23 +1,8 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Clock,
-  Star,
-  Target,
-  ZoomIn,
-  type LucideIcon,
-} from "lucide-react";
-import { LandingImageLightbox } from "./landing-v2-image-lightbox";
-import type { SampleQuestion, SubjectScore } from "./landing-v2-data";
-
-const DIAGRAM = {
-  src: "/images/landing-v2/shared/heart-failure-diagram.jpg",
-  alt: "Labelled diagram that explains heart failure with preserved ejection fraction",
-};
+import { ArrowRight, ChevronDown, Star, type LucideIcon } from "lucide-react";
+import type { SampleQuestion, SubjectAccuracy } from "./landing-v2-data";
 
 /** Stops "FCPS-1" from breaking after the hyphen (word joiner). */
 const keepExamName = (text: string) => text.replace(/FCPS-1/g, "FCPS-\u20601");
@@ -58,19 +43,19 @@ export function ProductSection({
   );
 }
 
-/** A card that opens an exam or product page. */
+/** A card that opens an exam page. */
 export function LinkCard({
   icon: Icon,
+  kicker,
   title,
   body,
-  points,
   cta,
   onClick,
 }: {
   icon: LucideIcon;
+  kicker: string;
   title: string;
   body: string;
-  points: string[];
   cta: string;
   onClick: () => void;
 }) {
@@ -79,16 +64,9 @@ export function LinkCard({
       <span className="ps-icon">
         <Icon size={22} aria-hidden />
       </span>
+      <span className="ps-kicker">{kicker}</span>
       <h3>{title}</h3>
       <p>{body}</p>
-      <ul className="ps-checks">
-        {points.map((point) => (
-          <li key={point}>
-            <Check size={20} aria-hidden />
-            {point}
-          </li>
-        ))}
-      </ul>
       <span className="ps-more">
         {cta}
         <ArrowRight size={20} aria-hidden />
@@ -141,17 +119,17 @@ export function FeatureRow({
   );
 }
 
-/** During a timed test only the student's choice is marked, not the right answer. */
-function QuestionPart({ question, answered }: { question: SampleQuestion; answered?: boolean }) {
+/** A question with the right answer explained. */
+export function QuestionPreview({ question }: { question: SampleQuestion }) {
   return (
-    <div className="ps-window-body">
+    <div className="ps-window ps-window-body">
       <p className="ps-stem">{question.stem}</p>
       <ul className="ps-options">
-        {question.options.map(({ letter, text, correct }) => (
-          <li key={letter} className={`ps-option${correct ? (answered ? " ps-option--correct" : " ps-option--chosen") : ""}`}>
+        {question.options.map(({ letter, text, state, explain }) => (
+          <li key={letter} className={`ps-option${state ? ` ps-option--${state}` : ""}`}>
             <span className="ps-letter">{letter}</span>
             {text}
-            {correct && answered ? <Check size={20} aria-label="Correct answer" /> : null}
+            {explain ? <span className="ps-explain">{explain}</span> : null}
           </li>
         ))}
       </ul>
@@ -159,135 +137,24 @@ function QuestionPart({ question, answered }: { question: SampleQuestion; answer
   );
 }
 
-/** A question as students see it; `explained` adds the explanation beside the options. */
-export function QuestionPreview({
-  question,
-  explained,
-}: {
-  question: SampleQuestion;
-  explained?: boolean;
-}) {
+export function AnalyticsPreview({ accuracy }: { accuracy: SubjectAccuracy }) {
   return (
     <div className="ps-window">
       <div className="ps-window-bar">
-        <span>Sample question</span>
-        <span>
-          <Clock size={18} aria-hidden />
-          {explained ? "Tutor mode" : "Timed mode"}
-        </span>
+        <span>Subject Accuracy</span>
+        <strong>{accuracy.score}</strong>
       </div>
-      {explained ? (
-        <div className="ps-split">
-          <QuestionPart question={question} answered />
-          <div className="ps-window-body">
-            <p className="ps-window-title">Explanation</p>
-            <ul className="ps-reasons">
-              {question.options.map(({ letter, text, correct, why }) => (
-                <li key={letter} className={correct ? "is-correct" : undefined}>
-                  <strong>
-                    {letter}. {text} <em>({correct ? "Correct" : "Incorrect"})</em>
-                  </strong>
-                  {why}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : (
-        <QuestionPart question={question} />
-      )}
-    </div>
-  );
-}
-
-export function AnalyticsPreview({ scores }: { scores: SubjectScore[] }) {
-  const weakest = scores.reduce((low, score) => (score.percent < low.percent ? score : low));
-  return (
-    <div className="ps-window">
-      <div className="ps-window-bar">
-        <span>Accuracy by subject</span>
-        <span>Example report</span>
-      </div>
-      <div className="ps-window-body">
-        <ul className="ps-bars">
-          {scores.map((score) => (
-            <li key={score.label} className={score === weakest ? "is-low" : undefined}>
-              <div className="ps-bar-label">
-                <span>{score.label}</span>
-                <strong>{score.percent}%</strong>
-              </div>
-              <div className="ps-bar-track" aria-hidden>
-                <span className="ps-bar-fill" style={{ width: `${score.percent}%` }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="ps-note">
-          <Target size={20} aria-hidden />
-          Focus next on {weakest.label}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-const BUILDER_FIELDS = [
-  { label: "Mode", options: ["Timed", "Tutor"], on: ["Tutor"] },
-  {
-    label: "Systems",
-    options: ["Cardiology", "Respiratory", "Endocrinology", "Gastroenterology"],
-    on: ["Cardiology", "Respiratory"],
-  },
-  { label: "Questions", options: ["Unused", "Incorrect", "Flagged"], on: ["Unused"] },
-];
-
-export function BuilderPreview() {
-  return (
-    <div className="ps-window">
-      <div className="ps-window-bar">
-        <span>Create a test</span>
-        <span>Example</span>
-      </div>
-      <div className="ps-window-body">
-        {BUILDER_FIELDS.map(({ label, options, on }) => (
-          <div className="ps-field" key={label}>
-            <span className="ps-field-label">{label}</span>
-            <div className="ps-chips">
-              {options.map((option) => (
-                <span
-                  key={option}
-                  className={`ps-chip${on.includes(option) ? " ps-chip--on" : ""}`}
-                >
-                  {on.includes(option) ? <Check size={18} aria-hidden /> : null}
-                  {option}
-                </span>
-              ))}
+      <ul className="ps-bars ps-window-body">
+        {accuracy.bars.map(({ label, percent, low }) => (
+          <li key={label} className={low ? "is-low" : undefined}>
+            <span>{label}</span>
+            <div className="ps-bar-track" aria-hidden>
+              <span className="ps-bar-fill" style={{ width: `${percent}%` }} />
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
-  );
-}
-
-export function DiagramPreview() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        className="ps-diagram"
-        aria-label="Open the full diagram"
-        onClick={() => setOpen(true)}
-      >
-        <img src={DIAGRAM.src} alt={DIAGRAM.alt} loading="lazy" />
-        <span>
-          <ZoomIn size={18} aria-hidden />
-          View full diagram
-        </span>
-      </button>
-      <LandingImageLightbox open={open} onOpenChange={setOpen} images={[DIAGRAM]} index={0} />
-    </>
   );
 }
 
@@ -390,6 +257,7 @@ export function FaqSection({
 
 export function CtaBand({
   id,
+  kicker,
   title,
   lead,
   primary,
@@ -397,6 +265,7 @@ export function CtaBand({
   children,
 }: {
   id?: string;
+  kicker: string;
   title: string;
   lead: string;
   primary: { label: string; onClick: () => void };
@@ -406,6 +275,7 @@ export function CtaBand({
   return (
     <section id={id} className="ps-cta" aria-label="Get started">
       <div className="ps-inner">
+        <span className="ps-kicker">{kicker}</span>
         <h2>{title}</h2>
         <p>{lead}</p>
         <div className="ps-actions">

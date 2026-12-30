@@ -34,7 +34,7 @@ export function LandingPage2Category({ category }: { category: ExamTrack }) {
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
         <title>{`${CATEGORIES[category].label} Preparation | UScorly`}</title>
-        <meta name="description" content={PROGRAMS[category].heroSubtitle} />
+        <meta name="description" content={`Scenario-based ${PROGRAMS[category].badge} QBank with 3,000+ exam-level questions, full option-level explanations, and live performance analytics.`} />
         <link rel="stylesheet" href={HEADING_FONT_URL} />
       </Head>
       <LenisScrollProvider>
