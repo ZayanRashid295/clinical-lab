@@ -99,6 +99,7 @@ const MenuSystem: React.FC<MenuSystemProps> = ({
       const PARENT_ROUTES: Array<[string, string]> = [
         ["/test-results/", "/previous-tests"],
         ["/test-analysis/", "/previous-tests"],
+        ["/test-session/", "/previous-tests"],
         ["/discussions/", "/discussions"],
         ["/study-groups/", "/study-groups"],
         ["/feedback/", "/feedback"],

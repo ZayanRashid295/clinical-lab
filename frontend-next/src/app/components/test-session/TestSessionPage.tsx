@@ -35,6 +35,7 @@ import {
   isSubscriptionUpgradeRequiredError,
   subscriptionGateFromApiError,
 } from "@/app/services/base/api-http-error";
+import { withRetry } from "@/app/services/base/with-retry";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ProtectedMcqContent } from "@/app/components/question-generator/ProtectedMcqContent";
 import { QuestionPapersService } from "@/app/services/assessments/question-papers.service";
@@ -104,6 +105,9 @@ function formatQuestionContextLabel(question: {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
+/** Browsers send about six requests at once; more would only wait and run into their time limit. */
+const QUESTIONS_AT_ONCE = 5;
+
 export default function TestSessionPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -111,6 +115,11 @@ export default function TestSessionPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qpqIds, setQpqIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loaded, setLoaded] = useState({ done: 0, total: 0 });
+  /** Requests being repeated because the server didn't answer. */
+  const [retrying, setRetrying] = useState(0);
+  /** Raised by "Try again" to load the test once more. */
+  const [attempt, setAttempt] = useState(0);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [markedQuestions, setMarkedQuestions] = useState<Set<number>>(new Set());
@@ -153,13 +162,32 @@ export default function TestSessionPage() {
   useEffect(() => {
     if (!id || typeof id !== "string") return;
 
+    // A request that never answers must not leave the page loading for ever.
+    const load = <T,>(run: () => Promise<T>) =>
+      withRetry(run, {
+        timeoutMs: 20_000,
+        onWaiting: () => {
+          setRetrying((n) => n + 1);
+          return () => setRetrying((n) => n - 1);
+        },
+      });
+
     const fetchTest = async () => {
       try {
         setIsLoading(true);
+        setLoaded({ done: 0, total: 0 });
         setError(null);
         
         // Fetch question paper using the service
-        const questionPaper = await questionPapersService.getQuestionPaper(id);
+        // Asked for together, so the page doesn't wait for one after the other.
+        const listRequest = load(() => questionPaperQuestionsService.getQuestionPaperQuestions({
+          questionPaperId: id,
+          // Tests hold at most 40 questions; the default page is only 10.
+          limit: 100,
+        }));
+        // Its error is reported where it is awaited; without this it would also be "unhandled".
+        listRequest.catch(() => undefined);
+        const questionPaper = await load(() => questionPapersService.getQuestionPaper(id));
         if (needsTestPage(questionPaper)) {
           // Only the other page has the countdown and hides the explanations.
           await router.replace(openTestUrl(id, questionPaper.type));
@@ -167,11 +195,7 @@ export default function TestSessionPage() {
         }
         
         // Fetch question paper questions
-        const questionsResponse = await questionPaperQuestionsService.getQuestionPaperQuestions({
-          questionPaperId: id,
-          // Tests hold at most 40 questions; the default page is only 10.
-          limit: 100,
-        });
+        const questionsResponse = await listRequest;
         
         // Handle paginated response
         const questionPaperQuestions = Array.isArray(questionsResponse)
@@ -223,45 +247,40 @@ export default function TestSessionPage() {
           testData.markedQuestions = markedQuestions;
           setQpqIds(orderedQpqIds);
 
-          const fetchedQuestions: Question[] = [];
-          for (const questionId of questionIds) {
-            try {
-              const question = await questionsService.getQuestion(questionId);
-              const q = question as any;
-              const systemName = q.system?.name || "General";
-              const topicName = q.topic?.name || "General";
-              const mcqTitle = parseMcqTitleFromTags(q.tags, q.title);
-              fetchedQuestions.push({
-                id: question.id,
-                text: q.stem || question.question,
-                options: (question.choices || []).map((c: any) => c.text),
-                correctAnswer:
-                  (question.choices || []).find((c: any) => c.isCorrect)?.text || "",
-                explanation: question.explanation || "",
-                explanationContent: buildExplanationContent(q),
-                subject: q.category?.name || systemName,
-                system: systemName,
-                topic: topicName,
-                mcqTitle,
-                difficulty: "Medium" as const,
-                imageUrl: q.imageUrl,
-              });
-            } catch (err) {
-              if (
-                ApiHttpError.is(err) &&
-                isSubscriptionUpgradeRequiredError(err)
-              ) {
-                setPlanGate(subscriptionGateFromApiError(err));
-                setIsLoading(false);
-                return;
-              }
-              setError(
-                getApiErrorMessage(err, "We couldn’t load one or more questions.")
-              );
-              setIsLoading(false);
-              return;
+          const fetchQuestion = async (questionId: string): Promise<Question> => {
+            const question = await load(() => questionsService.getQuestion(questionId));
+            setLoaded((prev) => ({ ...prev, done: prev.done + 1 }));
+            const q = question as any;
+            const systemName = q.system?.name || "General";
+            const topicName = q.topic?.name || "General";
+            return {
+              id: question.id,
+              text: q.stem || question.question,
+              options: (question.choices || []).map((c: any) => c.text),
+              correctAnswer:
+                (question.choices || []).find((c: any) => c.isCorrect)?.text || "",
+              explanation: question.explanation || "",
+              explanationContent: buildExplanationContent(q),
+              subject: q.category?.name || systemName,
+              system: systemName,
+              topic: topicName,
+              mcqTitle: parseMcqTitleFromTags(q.tags, q.title),
+              difficulty: "Medium" as const,
+              imageUrl: q.imageUrl,
+            };
+          };
+
+          setLoaded({ done: 0, total: questionIds.length });
+          // The first one alone: without a plan it is refused, and so would all the others be.
+          const fetchedQuestions: Question[] = [await fetchQuestion(questionIds[0])];
+          let next = 1;
+          const loadRest = async () => {
+            while (next < questionIds.length) {
+              const index = next++;
+              fetchedQuestions[index] = await fetchQuestion(questionIds[index]);
             }
-          }
+          };
+          await Promise.all(Array.from({ length: QUESTIONS_AT_ONCE }, loadRest));
           setQuestions(fetchedQuestions);
 
           // Deep link from the results page: /test-session/<id>?question=<questionId>
@@ -312,7 +331,7 @@ export default function TestSessionPage() {
     };
 
     fetchTest();
-  }, [id]);
+  }, [id, attempt]);
 
   const handleAnswerSelect = (answer: string) => {
     if (isEnded) return;
@@ -463,7 +482,7 @@ export default function TestSessionPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full space-y-4 px-4 py-4 sm:px-6 lg:px-8">
+      <div className="w-full space-y-4 px-4 py-4 sm:px-6 lg:px-8">
         <div className="space-y-4 max-w-5xl mx-auto">
           <Skeleton className="h-8 w-64" />
           <Card>
@@ -474,6 +493,16 @@ export default function TestSessionPage() {
               <Skeleton className="h-32 w-full" />
             </CardContent>
           </Card>
+          <p role="status" className="text-center text-sm text-slate-600 dark:text-slate-400">
+            {loaded.total > 0
+              ? `Loading your test: ${loaded.done} of ${loaded.total} questions`
+              : "Loading your test…"}
+            {retrying > 0 && (
+              <span className="mt-1 block text-amber-700 dark:text-amber-400">
+                The connection is slow. Trying again…
+              </span>
+            )}
+          </p>
         </div>
       </div>
     );
@@ -481,7 +510,7 @@ export default function TestSessionPage() {
 
   if (planGate) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/90 px-4 py-12 dark:from-slate-950 dark:to-slate-900">
+      <div className="px-4 py-12">
         <div className="mx-auto flex max-w-lg flex-col items-center text-center">
           <Card className="w-full overflow-hidden border-slate-200/90 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900">
             <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-600" />
@@ -538,7 +567,7 @@ export default function TestSessionPage() {
     const seconds = totalSeconds % 60;
 
     return (
-      <div className="min-h-screen w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto space-y-6" data-testid="page-test-results">
           <Card>
             <CardHeader>
@@ -625,18 +654,22 @@ export default function TestSessionPage() {
 
   if (!test) {
     return (
-      <div className="min-h-screen w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Test not found</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            This test couldn’t be opened
+          </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">
             {error || "The test could not be loaded."}
           </p>
-          <Button
-            onClick={() => router.push("/test-creation/study-create")}
-            className="mt-4"
-          >
-            Return to Create Test
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-load">
+              Try again
+            </Button>
+            <Button variant="outline" onClick={() => router.push("/previous-tests")}>
+              Back to my tests
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -669,7 +702,7 @@ export default function TestSessionPage() {
     "flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-3 text-sm dark:border-white/10";
 
   return (
-    <div className="min-h-screen w-full px-4 py-4 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-4" data-testid="page-test-session">
         {error && (
           <div
@@ -857,7 +890,7 @@ export default function TestSessionPage() {
               {/* Explanation pane */}
               {explanationVisible ? (
                 <section
-                  className={`${cardCls} flex flex-col overflow-hidden lg:max-h-[calc(100vh-16.5rem)]`}
+                  className={`${cardCls} flex flex-col overflow-hidden lg:max-h-[max(22rem,calc(100vh-25rem))]`}
                   data-testid="explanation-panel"
                 >
                   <div className={paneHeadCls}>
