@@ -474,10 +474,15 @@ export default function StudentQuestionView() {
       // If questionPaperId is provided, load from saved test
       if (questionPaperIdParam) {
         // Fetch question paper questions
+        const questionsRequest = questionsService.getQuestionsOfPaper(questionPaperIdParam)
+        // Its error is reported where it is awaited; without this it would also be "unhandled".
+        questionsRequest.catch(() => undefined)
         const [paper, questionsResponse] = await Promise.all([
           questionPapersService.getQuestionPaper(questionPaperIdParam),
           questionPaperQuestionsService.getQuestionPaperQuestions({
             questionPaperId: questionPaperIdParam,
+            // Tests hold at most 40 questions; the default page is only 10.
+            limit: 100,
           }),
         ])
 
@@ -511,6 +516,7 @@ export default function StudentQuestionView() {
             const nextPage = await questionPaperQuestionsService.getQuestionPaperQuestions({
               questionPaperId: questionPaperIdParam,
               page,
+              limit: 100,
             })
             const nextPageData = Array.isArray(nextPage) ? nextPage : (nextPage as any)?.data || []
             questionPaperQuestions = [...questionPaperQuestions, ...nextPageData]
@@ -554,18 +560,15 @@ export default function StudentQuestionView() {
         setQuestionPaperQuestionIds(restoredQPQIds)
         
         
-        // Fetch full question details — probe first to avoid dozens of parallel 403s
+        // Full questions, asked for together with the list above
         if (questionIds.length > 0) {
           try {
-            const first = await questionsService.getQuestion(questionIds[0], questionPaperIdParam)
-            if (questionIds.length === 1) {
-              allQuestions = [first]
-            } else {
-              const rest = await Promise.all(
-                questionIds.slice(1).map((id: string) => questionsService.getQuestion(id, questionPaperIdParam))
-              )
-              allQuestions = [first, ...rest]
-            }
+            const byId = new Map((await questionsRequest).map((question) => [question.id, question]))
+            allQuestions = questionIds.map((id: string) => {
+              const question = byId.get(id)
+              if (!question) throw new Error("We couldn’t load one or more questions.")
+              return question
+            })
           } catch (err) {
             if (isSubscriptionUpgradeRequiredError(err)) {
               blockForMissingQbankAccess(err)

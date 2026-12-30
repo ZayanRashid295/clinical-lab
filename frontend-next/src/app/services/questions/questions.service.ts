@@ -34,6 +34,11 @@ export class QuestionsService extends BaseDataService<
     return this.get(`${this.endpoint}/${id}`, questionPaperId ? { questionPaperId } : undefined);
   }
 
+  /** All questions of a test in their order, in one request. */
+  async getQuestionsOfPaper(questionPaperId: string): Promise<Question[]> {
+    return this.get(`${this.endpoint}/by-paper/${encodeURIComponent(questionPaperId)}`);
+  }
+
   /**
    * Create a new question
    */

@@ -105,9 +105,6 @@ function formatQuestionContextLabel(question: {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
-/** Browsers send about six requests at once; more would only wait and run into their time limit. */
-const QUESTIONS_AT_ONCE = 5;
-
 export default function TestSessionPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -115,7 +112,6 @@ export default function TestSessionPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qpqIds, setQpqIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [loaded, setLoaded] = useState({ done: 0, total: 0 });
   /** Requests being repeated because the server didn't answer. */
   const [retrying, setRetrying] = useState(0);
   /** Raised by "Try again" to load the test once more. */
@@ -175,7 +171,6 @@ export default function TestSessionPage() {
     const fetchTest = async () => {
       try {
         setIsLoading(true);
-        setLoaded({ done: 0, total: 0 });
         setError(null);
         
         // Fetch question paper using the service
@@ -185,8 +180,10 @@ export default function TestSessionPage() {
           // Tests hold at most 40 questions; the default page is only 10.
           limit: 100,
         }));
-        // Its error is reported where it is awaited; without this it would also be "unhandled".
+        const questionsRequest = load(() => questionsService.getQuestionsOfPaper(id));
+        // Their errors are reported where they are awaited; without this they would also be "unhandled".
         listRequest.catch(() => undefined);
+        questionsRequest.catch(() => undefined);
         const questionPaper = await load(() => questionPapersService.getQuestionPaper(id));
         if (needsTestPage(questionPaper)) {
           // Only the other page has the countdown and hides the explanations.
@@ -247,9 +244,10 @@ export default function TestSessionPage() {
           testData.markedQuestions = markedQuestions;
           setQpqIds(orderedQpqIds);
 
-          const fetchQuestion = async (questionId: string): Promise<Question> => {
-            const question = await load(() => questionsService.getQuestion(questionId));
-            setLoaded((prev) => ({ ...prev, done: prev.done + 1 }));
+          const loadedById = new Map((await questionsRequest).map((question) => [question.id, question]));
+          const fetchedQuestions = questionIds.map((questionId): Question => {
+            const question = loadedById.get(questionId);
+            if (!question) throw new Error("We couldn’t load one or more questions.");
             const q = question as any;
             const systemName = q.system?.name || "General";
             const topicName = q.topic?.name || "General";
@@ -268,19 +266,7 @@ export default function TestSessionPage() {
               difficulty: "Medium" as const,
               imageUrl: q.imageUrl,
             };
-          };
-
-          setLoaded({ done: 0, total: questionIds.length });
-          // The first one alone: without a plan it is refused, and so would all the others be.
-          const fetchedQuestions: Question[] = [await fetchQuestion(questionIds[0])];
-          let next = 1;
-          const loadRest = async () => {
-            while (next < questionIds.length) {
-              const index = next++;
-              fetchedQuestions[index] = await fetchQuestion(questionIds[index]);
-            }
-          };
-          await Promise.all(Array.from({ length: QUESTIONS_AT_ONCE }, loadRest));
+          });
           setQuestions(fetchedQuestions);
 
           // Deep link from the results page: /test-session/<id>?question=<questionId>
@@ -494,9 +480,7 @@ export default function TestSessionPage() {
             </CardContent>
           </Card>
           <p role="status" className="text-center text-sm text-slate-600 dark:text-slate-400">
-            {loaded.total > 0
-              ? `Loading your test: ${loaded.done} of ${loaded.total} questions`
-              : "Loading your test…"}
+            Loading your test…
             {retrying > 0 && (
               <span className="mt-1 block text-amber-700 dark:text-amber-400">
                 The connection is slow. Trying again…
