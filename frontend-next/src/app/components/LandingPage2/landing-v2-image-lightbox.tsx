@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { LandingLightboxClose } from "./landing-v2-lightbox-close";
 
 export type LightboxImage = { src: string; alt: string };
@@ -72,6 +72,7 @@ export function LandingImageLightbox({
         }`}
         showCloseButton={false}
       >
+        <DialogTitle className="sr-only">{current.alt}</DialogTitle>
         <LandingLightboxClose onClick={() => onOpenChange(false)} />
         <div className={`landing-v2-lightbox-shell${hasNav ? " has-nav" : ""}`}>
           {hasNav && <LightboxArrow direction="prev" onClick={() => go(-1)} label="Previous image" />}

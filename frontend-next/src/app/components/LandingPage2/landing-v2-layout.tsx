@@ -1067,7 +1067,7 @@ export const LANDING_V2_CSS = `
   .medprep-landing-v2 .lightbox-frame { max-width: min(1100px, 96vw); max-height: 90vh; }
   .medprep-landing-v2 .lightbox-img { max-width: 100%; max-height: 90vh; display: block; border-radius: 10px; }
 
-  /* ── iMac-style monitor mockup (program hero + lightbox; global BEM so portal dialog matches) ── */
+  /* ── iMac-style monitor mockup (program hero) ── */
   .monitor-mockup {
     position: relative;
     width: 100%;
@@ -1181,7 +1181,8 @@ export const LANDING_V2_CSS = `
     text-align: inherit;
   }
 
-  .monitor-mockup-trigger:focus-visible {
+  .monitor-mockup-trigger:focus-visible,
+  .program-hero-clipboard:focus-visible {
     outline: 2px solid var(--mkt-accent);
     outline-offset: 4px;
     border-radius: 12px;
@@ -1205,21 +1206,11 @@ export const LANDING_V2_CSS = `
     z-index: 2;
   }
 
+  .program-hero-clipboard:hover .monitor-mockup-zoom-hint,
+  .program-hero-clipboard:focus-visible .monitor-mockup-zoom-hint,
   .monitor-mockup-trigger:hover .monitor-mockup-zoom-hint,
   .monitor-mockup-trigger:focus-visible .monitor-mockup-zoom-hint {
     opacity: 1;
-  }
-
-  .monitor-mockup--lightbox {
-    max-width: min(1000px, 92vw);
-    margin: 0 auto;
-    padding-top: 0;
-  }
-
-  .monitor-mockup-dialog {
-    overflow: visible;
-    width: min(calc(100vw - 2rem), 1200px) !important;
-    max-width: min(calc(100vw - 2rem), 1200px) !important;
   }
 
   .landing-v2-lightbox-close {
@@ -1386,6 +1377,5 @@ export const LANDING_V2_CSS = `
     .monitor-mockup { max-width: 440px; }
     .monitor-mockup__neck { height: 44px; width: 64px; }
     .monitor-mockup__foot { width: 128px; }
-    .monitor-mockup--lightbox { max-width: min(92vw, 640px); }
   }
 `;

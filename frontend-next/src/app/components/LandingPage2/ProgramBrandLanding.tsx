@@ -9,7 +9,8 @@ import {
   CinematicHero,
   CinematicHeroContent,
 } from "../hero-sequence";
-import { MonitorMockup, PROGRAM_HERO_SCREEN } from "./monitor-mockup";
+import { LandingImageLightbox } from "./landing-v2-image-lightbox";
+import { MonitorMockup, PROGRAM_HERO_SCREEN, ZoomHint } from "./monitor-mockup";
 import { demoPackForTrack } from "./landing-demo-lead";
 
 export interface ProgramBrandActions extends LandingV2ChromeActions {
@@ -17,6 +18,9 @@ export interface ProgramBrandActions extends LandingV2ChromeActions {
 }
 
 function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer: boolean }) {
+  const [open, setOpen] = useState(false);
+  const alt = "Medicine and Allied diagnostic preview";
+
   if (useComputer) {
     return (
       <div
@@ -30,7 +34,7 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
           padding: "12px 0 8px",
         }}
       >
-        <MonitorMockup screenSrc={screenSrc} alt="Medicine and Allied diagnostic preview" zoomable={false} />
+        <MonitorMockup screenSrc={screenSrc} alt={alt} />
       </div>
     );
   }
@@ -49,10 +53,16 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
         padding: "12px 0 8px",
       }}
     >
-      <div
+      <button
+        type="button"
         className="program-hero-clipboard"
+        onClick={() => setOpen(true)}
+        aria-label={`Enlarge preview: ${alt}`}
         style={{
           position: "relative",
+          display: "block",
+          font: "inherit",
+          cursor: "zoom-in",
           width: 288,
           height: 336,
           borderRadius: 30,
@@ -104,7 +114,7 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
           >
             <img
               src={screenSrc}
-              alt="Medicine and Allied diagnostic preview"
+              alt={alt}
               style={{
                 width: "100%",
                 height: "100%",
@@ -117,7 +127,9 @@ function HeroVisual({ screenSrc, useComputer }: { screenSrc: string; useComputer
             />
           </div>
         </div>
-      </div>
+        <ZoomHint />
+      </button>
+      <LandingImageLightbox open={open} onOpenChange={setOpen} images={[{ src: screenSrc, alt }]} index={0} />
     </div>
   );
 }

@@ -1,32 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
-import { LandingLightboxClose } from "./landing-v2-lightbox-close";
+import { LandingImageLightbox } from "./landing-v2-image-lightbox";
 
 export const PROGRAM_HERO_SCREEN = "/images/landing-v2/computer-screen.jpeg";
 export const CLIPBOARD_SCREEN = "/images/landing-v2/clipboard-screen.jpeg";
 
-function ZoomIcon() {
+/** The magnifying glass on the hero picture, shown on hover and keyboard focus. */
+export function ZoomHint() {
   return (
-    <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="11" cy="11" r="7" />
-      <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
-    </svg>
+    <span className="monitor-mockup-zoom-hint" aria-hidden>
+      <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
+      </svg>
+    </span>
   );
 }
 
 function MonitorFrame({
   screenSrc,
   alt,
-  className = "",
 }: {
   screenSrc: string;
   alt: string;
-  className?: string;
 }) {
   return (
-    <div className={`monitor-mockup ${className}`.trim()}>
+    <div className="monitor-mockup">
       <div className="monitor-mockup__shell">
         <div className="monitor-mockup__bezel">
           <div className="monitor-mockup__screen">
@@ -70,20 +70,10 @@ export function MonitorMockup({
         aria-label={`Enlarge preview: ${alt}`}
       >
         <MonitorFrame screenSrc={screenSrc} alt={alt} />
-        <span className="monitor-mockup-zoom-hint">
-          <ZoomIcon />
-        </span>
+        <ZoomHint />
       </button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className="monitor-mockup-dialog border-0 bg-transparent p-3 shadow-none"
-          showCloseButton={false}
-        >
-          <LandingLightboxClose onClick={() => setOpen(false)} />
-          <MonitorFrame screenSrc={screenSrc} alt={alt} className="monitor-mockup--lightbox" />
-        </DialogContent>
-      </Dialog>
+      <LandingImageLightbox open={open} onOpenChange={setOpen} images={[{ src: screenSrc, alt }]} index={0} />
     </>
   );
 }
