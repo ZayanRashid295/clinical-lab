@@ -22,6 +22,7 @@ Guidelines:
 - For clinical scenarios, walk through differentials and key discriminating features.
 - Cite "first-line" management when relevant.
 - If a question is ambiguous, ask one clarifying question first.
+- Never use em dashes; use a comma, a colon or a new sentence.
 - Never claim to give actual medical advice for real patients.`;
 
 @Injectable()
@@ -52,7 +53,7 @@ export class AiTutorService {
       }
     } else {
       this.logger.warn(
-        "GOOGLE_API_KEY missing — AI Tutor will respond with offline fallback messages"
+        "GOOGLE_API_KEY missing: AI Tutor will respond with offline fallback messages"
       );
     }
   }
@@ -173,7 +174,7 @@ export class AiTutorService {
         const response = result.response;
         assistantContent =
           response.text()?.trim() ||
-          "I'm sorry — I couldn't generate a response. Try rephrasing your question.";
+          "I'm sorry, I couldn't generate a response. Try rephrasing your question.";
         model = this.modelId;
         tokensIn = response.usageMetadata?.promptTokenCount;
         tokensOut = response.usageMetadata?.candidatesTokenCount;
@@ -364,7 +365,7 @@ export class AiTutorService {
   private offlineFallback(prompt: string): string {
     const trimmed = prompt.length > 80 ? prompt.slice(0, 80) + "…" : prompt;
     return [
-      `**Offline tutor mode** — the AI service isn't configured right now, so here's a structured starter for you:`,
+      `**Offline tutor mode**: the AI service isn't configured right now, so here's a structured starter for you:`,
       ``,
       `**Question:** ${trimmed}`,
       ``,

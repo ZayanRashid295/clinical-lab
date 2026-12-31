@@ -29,7 +29,7 @@ export type QuestionHierarchySlice = {
   subtopic?: { id?: string; name?: string | null } | null;
 };
 
-const EM = "—";
+const EM = "-";
 
 function nonEmpty(s: string | null | undefined): string | null {
   const t = s?.trim();

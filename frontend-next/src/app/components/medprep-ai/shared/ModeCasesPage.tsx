@@ -466,7 +466,7 @@ export function ModeCasesPage({ config }: { config: ModeCasesConfig }) {
     </div>
   )
 
-  // Difficulty badge — branch on app theme so pastel light backgrounds never apply in dark mode.
+  // Difficulty badge: branch on app theme so pastel light backgrounds never apply in dark mode.
   const difficultyBadgeClass = (difficulty: string) => {
     if (isDarkTheme) {
       switch (difficulty) {
@@ -812,14 +812,14 @@ export function ModeCasesPage({ config }: { config: ModeCasesConfig }) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="beginner">Beginner — Common diseases, fewer symptoms, more obvious clues</SelectItem>
-                        <SelectItem value="intermediate">Intermediate — Moderate complexity, multiple symptoms</SelectItem>
-                        <SelectItem value="advanced">Advanced — Rare diseases possible, multi-system involvement</SelectItem>
+                        <SelectItem value="beginner">Beginner: Common diseases, fewer symptoms, more obvious clues</SelectItem>
+                        <SelectItem value="intermediate">Intermediate: Moderate complexity, multiple symptoms</SelectItem>
+                        <SelectItem value="advanced">Advanced: Rare diseases possible, multi-system involvement</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-                  {/* Rare Disease toggle row — green-highlighted when ON */}
+                  {/* Rare Disease toggle row: green-highlighted when ON */}
                   <div
                     className={`flex items-center justify-between gap-6 rounded-2xl border px-4 py-3.5 transition-all duration-300 ${
                       caseFormData.rareCase
@@ -860,9 +860,9 @@ export function ModeCasesPage({ config }: { config: ModeCasesConfig }) {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="any">Any Type</SelectItem>
-                        <SelectItem value="emergency">Emergency — Acute presentation</SelectItem>
-                        <SelectItem value="outpatient">Outpatient — Clinic visit</SelectItem>
-                        <SelectItem value="chronic">Chronic — Follow-up care</SelectItem>
+                        <SelectItem value="emergency">Emergency: Acute presentation</SelectItem>
+                        <SelectItem value="outpatient">Outpatient: Clinic visit</SelectItem>
+                        <SelectItem value="chronic">Chronic: Follow-up care</SelectItem>
                       </SelectContent>
                     </Select>
                     <p className="text-[12px] text-gray-400 dark:text-slate-500">Can be skipped if you want to keep it lean</p>

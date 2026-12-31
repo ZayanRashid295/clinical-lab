@@ -439,7 +439,7 @@ export default function StudyCreateTestPage() {
                     {loadingCount
                       ? "…"
                       : availableQuestionsCount === null
-                        ? "—"
+                        ? "-"
                         : availableQuestionsCount.toLocaleString()}
                   </span>{" "}
                   questions

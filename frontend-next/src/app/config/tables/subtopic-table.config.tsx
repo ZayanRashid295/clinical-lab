@@ -7,7 +7,7 @@ const subtopicColumns: ColumnConfig<Subtopic>[] = [
   { key: "name", label: "Subtopic", sortable: true, render: (value, row) => (
     <div><div className="text-sm font-medium text-gray-900">{value}</div>{row.description && (<div className="text-sm text-gray-500 truncate max-w-xs">{row.description}</div>)}</div>
   )},
-  { key: "topic" as any, label: "Topic", sortable: false, render: (value) => (<span className="text-sm text-gray-600">{value?.name || "—"}</span>) },
+  { key: "topic" as any, label: "Topic", sortable: false, render: (value) => (<span className="text-sm text-gray-600">{value?.name || "-"}</span>) },
   { key: "_count" as any, label: "Questions", sortable: false, render: (value) => (<span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">{value?.questions ?? 0}</span>) },
   { key: "order", label: "Order", sortable: true, render: (value) => (<span className="text-sm text-gray-600">{value}</span>) },
   { key: "isActive", label: "Status", sortable: true, render: (value) => (<span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${value ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{value ? "Active" : "Inactive"}</span>) },

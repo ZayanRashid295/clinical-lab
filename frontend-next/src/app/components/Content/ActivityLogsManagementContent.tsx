@@ -242,7 +242,7 @@ export default function ActivityLogsManagementContent() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Activity Logs</h1>
           <p className="mt-2 max-w-2xl text-[color:var(--app-muted)]">
-            A live trail of who did what, when, and from where — sign-ins, tests,
+            A live trail of who did what, when, and from where: sign-ins, tests,
             admin changes, and more. Click any event for full details.
           </p>
         </div>

@@ -421,7 +421,7 @@ export default function TestSessionPage() {
             </CardContent>
           </Card>
           <p className="mt-6 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-500">
-            If you believe this is a mistake—for example you recently upgraded—try refreshing after a minute or contact support with the message above.
+            If you believe this is a mistake (for example, you recently upgraded), try refreshing after a minute or contact support with the message above.
           </p>
         </div>
       </div>

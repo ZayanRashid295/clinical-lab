@@ -11,9 +11,21 @@ import {
 } from "class-validator";
 import { Transform } from "class-transformer";
 
+/** "curriculum" is the order of the source files: subject, system, topic, Question Id. */
+const QUESTION_SORTS = [
+  "createdAt",
+  "updatedAt",
+  "question",
+  "difficulty",
+  "points",
+  "isActive",
+  "curriculum",
+  "questionId",
+] as const;
+
 export class QueryQuestionDto {
   @ApiProperty({
-    description: "Search term for question text or explanation",
+    description: "Words from the system, topic, title or question, or a Question Id",
     example: "myocardial infarction",
     required: false,
   })
@@ -149,13 +161,13 @@ export class QueryQuestionDto {
 
   @ApiProperty({
     description: "Field to sort by",
-    enum: ["createdAt", "updatedAt", "question", "difficulty", "points", "isActive"],
+    enum: QUESTION_SORTS,
     example: "createdAt",
     required: false,
   })
   @IsOptional()
-  @IsEnum(["createdAt", "updatedAt", "question", "difficulty", "points", "isActive"])
-  sortBy?: "createdAt" | "updatedAt" | "question" | "difficulty" | "points" | "isActive" = "createdAt";
+  @IsEnum(QUESTION_SORTS)
+  sortBy?: (typeof QUESTION_SORTS)[number] = "createdAt";
 
   @ApiProperty({
     description: "Sort order",

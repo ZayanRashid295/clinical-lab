@@ -238,7 +238,7 @@ export default function TestResultsPage() {
         <div className={`${card} p-4 sm:p-5`}>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Accuracy</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {accuracy === null ? "—" : accuracy}
+            {accuracy === null ? "-" : accuracy}
             {accuracy !== null && <span className="text-base font-normal text-slate-400">%</span>}
           </p>
           {bar(accuracy ?? 0, "bg-green-600")}
@@ -298,7 +298,7 @@ export default function TestResultsPage() {
               {filteredQuestions.map((q) => {
                 const cols = getQuestionHierarchyColumns(q.question);
                 const number = questions.indexOf(q) + 1;
-                const topic = [cols.topic, cols.system].filter((name) => name !== "—").join(" · ");
+                const topic = [cols.topic, cols.system].filter((name) => name !== "-").join(" · ");
                 const text = q.question?.question || topic || "Question";
                 return (
                   <li key={q.id} className="border-b border-slate-100 last:border-0 dark:border-white/5">

@@ -7,7 +7,7 @@ export default function FacultyCasesRoute() {
   return (
     <>
       <Head>
-        <title>Case Studio — Faculty</title>
+        <title>Case Studio | Faculty</title>
       </Head>
       <FacultyGate>
         <FacultyLayout title="Case Studio" subtitle="Author institution cases for all AI Simulation modes">

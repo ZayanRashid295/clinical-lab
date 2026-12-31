@@ -1793,7 +1793,7 @@ export default function AdminDashboard({ onQuestionViewChange, onEditorPreviewMo
     const totalDisplay =
       statsLoading && questionStats == null && totalActive == null
         ? "…"
-        : String(totalActive ?? "—")
+        : String(totalActive ?? "-")
     let optionSum = 0
     questions.forEach((q) => {
       optionSum += q.options?.length ?? 0

@@ -75,6 +75,13 @@ export interface StatsConfig {
   getStats: () => Promise<any>;
 }
 
+/** Headings between the rows, shown while the table is sorted by `sortKey`. */
+export interface RowGroups<T> {
+  sortKey: string;
+  /** Parts of the heading, from the widest to the narrowest. */
+  path: (row: T) => string[];
+}
+
 /**
  * Table configuration - main configuration object
  */
@@ -85,6 +92,10 @@ export interface TableConfig<T, TFilters> {
 
   // Column definitions
   columns: ColumnConfig<T>[];
+
+  rowGroups?: RowGroups<T>;
+
+  searchPlaceholder?: string;
 
   // Filter configuration
   filterConfig: FilterConfig<TFilters>;
@@ -110,6 +121,7 @@ export interface TableConfig<T, TFilters> {
 export interface GenericDataTableProps<T> {
   data: T[];
   columns: ColumnConfig<T>[];
+  rowGroups?: RowGroups<T>;
   loading?: boolean;
   error?: string | null;
   pagination?: Pagination | null;

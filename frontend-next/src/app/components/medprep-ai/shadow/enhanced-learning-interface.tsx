@@ -3636,7 +3636,7 @@ Do NOT ask any more questions. This is a conclusion statement only.`,
         id: `msg-final-${Date.now()}`,
         role: "doctor",
         content: isFollowUpSession
-          ? "Thank you for coming back to review your results with me. We've covered the key findings and next steps — please reach out if anything changes before your next appointment."
+          ? "Thank you for coming back to review your results with me. We've covered the key findings and next steps. Please reach out if anything changes before your next appointment."
           : "I believe I have gathered enough information to make a comprehensive assessment of your condition. Let me conclude our consultation.",
         timestamp: new Date().toISOString(),
       };

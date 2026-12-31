@@ -127,7 +127,7 @@ export default function PromotionManagement() {
               promotions.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100">
                   <td className="px-4 py-3 font-mono font-semibold">{p.code}</td>
-                  <td className="px-4 py-3">{p.name ?? "—"}</td>
+                  <td className="px-4 py-3">{p.name ?? "-"}</td>
                   <td className="px-4 py-3 text-slate-600">{p.type.replace(/_/g, " ")}</td>
                   <td className="px-4 py-3">
                     {p.type === "FIXED_AMOUNT"

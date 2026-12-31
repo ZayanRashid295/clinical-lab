@@ -309,7 +309,7 @@ export default function PerformanceDashboardPage() {
         />
         <StatCard
           label="Best test"
-          value={totals.best ? `${totals.best.score}%` : "—"}
+          value={totals.best ? `${totals.best.score}%` : "-"}
           score={totals.best?.score ?? null}
           note={
             totals.best

@@ -32,6 +32,12 @@ import {
   getDocxCompletionMaxTokens,
 } from "./docx-hierarchy-metadata";
 import { sortQuestionsByCurriculumOrder, buildCurriculumOrderMaps } from "../../common/utils/question-curriculum-order.util";
+import {
+  searchWhere,
+  searchWords,
+  sortByQuestionId,
+  sortLikeSourceFiles,
+} from "../../common/utils/question-list.util";
 import { buildSelectionWhere, inCategory, loadQuestionStatuses, matchesPoolAndMark } from "../../common/utils/question-selection.util";
 
 const ADDITIONAL_CATEGORIES = {
@@ -103,6 +109,19 @@ export class QuestionsService {
     this.demoQuestionCount = this.configService.get<number>("DEMO_QUESTION_COUNT") || 10;
   }
 
+  /** For each number typed, the questions whose Question Id begins with it. */
+  private async idsByQuestionNumber(words: string[]): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    for (const word of words) {
+      if (!/^[A-Za-z]{0,4}-?\d+$/.test(word)) continue;
+      const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM questions
+        WHERE CAST(tags AS CHAR CHARACTER SET utf8mb4) LIKE ${`%questionId:${word}%`}`;
+      result.set(word, rows.map((row) => row.id));
+    }
+    return result;
+  }
+
   async findAll(query: QueryQuestionDto) {
     try {
       const {
@@ -126,15 +145,6 @@ export class QuestionsService {
 
       // Build where clause
       const where: any = {};
-
-      // Search filter
-      if (search) {
-        where.OR = [
-          { question: { contains: search } },
-          { explanation: { contains: search } },
-          { tags: { array_contains: `__questionId:${search.trim()}` } },
-        ];
-      }
 
       // Status filter
       if (status) {
@@ -183,20 +193,54 @@ export class QuestionsService {
         }
       }
 
-      // Calculate pagination
-      const skip = (page - 1) * limit;
+      // Search filter: system, topic, title, question or Question Id. The explanations are
+      // searched only when nothing else fits, because they mention many other topics.
+      const words = searchWords(search);
+      if (words.length) {
+        const others = where.AND ?? [];
+        const idsByWord = await this.idsByQuestionNumber(words);
+        where.AND = [...others, ...searchWhere(words, idsByWord)];
+        if ((await this.prisma.question.count({ where })) === 0) {
+          where.AND = [...others, ...searchWhere(words, idsByWord, true)];
+        }
+      }
 
       // Get total count for pagination
       const total = await this.prisma.question.count({ where });
 
-      // Build orderBy
-      const orderBy: any = {};
-      orderBy[sortBy] = sortOrder;
+      // Calculate pagination
+      let skip = (page - 1) * limit;
+      let pageWhere = where;
+      let pageIds: string[] | null = null;
+      let orderBy: any = [{ [sortBy]: sortOrder }, { id: "asc" }];
+
+      // These orders need the place of every question first; then only the page itself is loaded.
+      if (sortBy === "curriculum" || sortBy === "questionId") {
+        const listed = await this.prisma.question.findMany({
+          where,
+          select: {
+            id: true,
+            tags: true,
+            createdAt: true,
+            product: { select: { name: true } },
+            system: { select: { name: true, product: { select: { name: true } } } },
+            topic: { select: { name: true } },
+            subtopic: { select: { name: true } },
+          },
+        });
+        const sorted =
+          sortBy === "questionId" ? sortByQuestionId(listed, sortOrder) : sortLikeSourceFiles(listed);
+        if (sortBy === "curriculum" && sortOrder === "desc") sorted.reverse();
+        pageIds = sorted.slice(skip, skip + limit).map((q) => q.id);
+        pageWhere = { id: { in: pageIds } };
+        skip = 0;
+        orderBy = undefined;
+      }
 
       // Get questions with pagination and sorting
-      const questions = summary
+      const found: any[] = summary
         ? await this.prisma.question.findMany({
-            where,
+            where: pageWhere,
             select: {
               id: true,
               title: true,
@@ -235,7 +279,7 @@ export class QuestionsService {
             orderBy,
           })
         : await this.prisma.question.findMany({
-            where,
+            where: pageWhere,
             include: {
               choices: { orderBy: { order: "asc" as const } },
               questionStemBlocks: { orderBy: { order: "asc" as const } },
@@ -253,6 +297,9 @@ export class QuestionsService {
             take: limit,
             orderBy,
           });
+      const questions = pageIds
+        ? pageIds.flatMap((id) => found.filter((q) => q.id === id))
+        : found;
 
       const totalPages = Math.ceil(total / limit);
 

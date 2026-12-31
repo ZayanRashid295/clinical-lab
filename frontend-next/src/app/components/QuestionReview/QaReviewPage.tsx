@@ -52,12 +52,12 @@ const REVIEW_GUIDELINES = [
   {
     icon: Highlighter,
     title: "2. Highlight anything that looks wrong",
-    body: "Select text in the stem, options, or explanation. A small “Add feedback” button will appear — click it to leave a comment on that exact phrase.",
+    body: "Select text in the stem, options, or explanation. A small “Add feedback” button will appear. Click it to leave a comment on that exact phrase.",
   },
   {
     icon: MessageSquarePlus,
     title: "3. Comment on whole sections too",
-    body: "Hover any block (stem, option, image, table, explanation) and click Comment if the whole section needs a note — typos, unclear wording, wrong facts, or weak distractors.",
+    body: "Hover any block (stem, option, image, table, explanation) and click Comment if the whole section needs a note: typos, unclear wording, wrong facts, or weak distractors.",
   },
   {
     icon: StickyNote,
@@ -127,7 +127,7 @@ function QaReviewWelcome({
           </h2>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed max-w-2xl">
             {description?.trim() ||
-              "You’ll review each MCQ on one page — stem, options, and explanation — and leave clear feedback so we can improve the question bank."}
+              "You’ll review each MCQ on one page (stem, options, and explanation) and leave clear feedback so we can improve the question bank."}
           </p>
           <p className="mt-3 inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700">
             {questionCount} question{questionCount === 1 ? "" : "s"} · {title}
@@ -140,7 +140,7 @@ function QaReviewWelcome({
               How to give feedback
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Read these steps once — they take under a minute and apply to every
+              Read these steps once. They take under a minute and apply to every
               question.
             </p>
             <ul className="mt-4 space-y-3">
@@ -167,7 +167,7 @@ function QaReviewWelcome({
 
           <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-sm text-amber-950/90 leading-relaxed">
             <span className="font-semibold">Tip:</span> You do not need a perfect
-            medical essay — clear, concrete feedback helps most. If something feels
+            medical essay. Clear, concrete feedback helps most. If something feels
             off, say so.
           </div>
 
@@ -597,7 +597,7 @@ export default function QaReviewPage({ slug }: Props) {
       await questionReviewService.completeAttempt(attemptId, attemptSecret);
       clearReviewSession(slug);
       setCompleted(true);
-      toast({ title: "Review submitted — thank you!" });
+      toast({ title: "Review submitted. Thank you!" });
     } catch (e) {
       toast({
         title: "Could not submit",

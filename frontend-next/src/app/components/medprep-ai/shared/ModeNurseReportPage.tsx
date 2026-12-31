@@ -264,7 +264,7 @@ export function ModeNurseReportPage({ config }: { config: ModeNurseReportConfig 
   const clinicalNotes = [
     `Patient arrived via ${medicalCase.caseType === "emergency" ? "emergency department" : "outpatient clinic"}`,
     "Initial assessment completed by nursing staff",
-    "Vitals taken on admission — stable",
+    "Vitals taken on admission, stable",
   ]
 
   return (

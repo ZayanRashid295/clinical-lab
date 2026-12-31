@@ -88,7 +88,7 @@ function FeaturesSection() {
         <SectionHeading
           eyebrow="Platform"
           title="Everything you need to train clinicians"
-          description="From solo study to full institutional deployments—one platform, multiple modes, measurable outcomes."
+          description="From solo study to full institutional deployments: one platform, multiple modes, measurable outcomes."
         />
         <div
           className={cn(
@@ -118,7 +118,7 @@ function ModesSection() {
         <SectionHeading
           eyebrow="Learning modes"
           title="Learn, shadow, and perform"
-          description="Three complementary experiences—each designed for a different stage of clinical mastery."
+          description="Three complementary experiences, each designed for a different stage of clinical mastery."
         />
         <div className="mt-14 space-y-16">
           {LEARNING_MODES.map((mode, i) => (
@@ -358,7 +358,7 @@ export function LandingPage() {
     {
       title: "Revolutionize medical education with AI",
       subtitle:
-        "Practice clinical interviews, shadow expert doctors, and receive OSCE-style assessments—in a safe, scalable environment.",
+        "Practice clinical interviews, shadow expert doctors, and receive OSCE-style assessments in a safe, scalable environment.",
       image: heroImage,
       ctaPrimary: "Sign up",
       ctaSecondary: "Watch demo",
@@ -382,7 +382,7 @@ export function LandingPage() {
     {
       title: "Faculty & institution ready",
       subtitle:
-        "Assignments, messaging, custom cases, and analytics—built for medical schools and hospitals.",
+        "Assignments, messaging, custom cases, and analytics, built for medical schools and hospitals.",
       image: heroImage,
       ctaPrimary: "View plans",
       ctaSecondary: "Contact sales",
@@ -433,7 +433,7 @@ export function LandingPage() {
             <SectionHeading
               eyebrow="Pricing"
               title="Plans for every learner and program"
-              description="All active packages from your administrator—compare features and start in minutes."
+              description="All active packages from your administrator. Compare features and start in minutes."
             />
             <div className="mt-14 px-0 sm:px-8 lg:px-12">
               <PricingCarousel

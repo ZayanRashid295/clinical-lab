@@ -69,7 +69,7 @@ export function FacultyStudentsPage() {
                   <TableCell>
                     {s.avgMedprepScore != null
                       ? Math.round(s.avgMedprepScore)
-                      : "—"}
+                      : "-"}
                   </TableCell>
                 )}
                 <TableCell>

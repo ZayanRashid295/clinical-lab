@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import useQuestions from "../../../hooks/useQuestions";
 import useQuestionStats from "../../../hooks/useQuestionStats";
 import { Question, QuestionQueryParams } from "../../types/question";
@@ -9,6 +9,12 @@ import QuestionViewModal from "./QuestionViewModal";
 import { QuestionsService } from "../../services/questions/questions.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
+import { SystemsService } from "../../services/systems/systems.service";
+import { TopicsService } from "../../services/content/topics.service";
+import type { System, Topic } from "../../types/content";
+
+const rowsOf = <T,>(answer: { data: T[] } | T[]): T[] => (Array.isArray(answer) ? answer : answer.data);
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 export default function QuestionManagementContent() {
   const questionsService = useMemo(() => new QuestionsService(), []);
@@ -28,7 +34,25 @@ export default function QuestionManagementContent() {
   } = useQuestions({
     page: 1,
     limit: 10,
+    sortBy: "curriculum",
   });
+
+  const [systems, setSystems] = useState<System[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
+
+  const loadHierarchy = useCallback(async () => {
+    const [allSystems, allTopics] = await Promise.all([
+      new SystemsService().getSystems({ listAll: true }),
+      new TopicsService().getTopics({ listAll: true }),
+    ]);
+    setSystems(rowsOf(allSystems).sort(byName));
+    setTopics(rowsOf(allTopics).sort(byName));
+  }, []);
+
+  useEffect(() => {
+    // The list works without these two filters; the next automatic update tries again.
+    loadHierarchy().catch(() => undefined);
+  }, [loadHierarchy]);
 
   const {
     stats,
@@ -37,7 +61,8 @@ export default function QuestionManagementContent() {
   } = useQuestionStats();
 
   const handleFiltersChange = (newFilters: Partial<any>) => {
-    updateFilters(newFilters);
+    // A topic of another system would leave the list empty.
+    updateFilters("systemId" in newFilters ? { ...newFilters, topicId: undefined } : newFilters);
   };
 
   const handleClearFilters = () => {
@@ -45,9 +70,12 @@ export default function QuestionManagementContent() {
       search: undefined,
       status: undefined,
       difficulty: undefined,
+      systemId: undefined,
       topicId: undefined,
       dateFrom: undefined,
       dateTo: undefined,
+      sortBy: "curriculum",
+      sortOrder: "asc",
     });
   };
 
@@ -66,7 +94,7 @@ export default function QuestionManagementContent() {
     });
   };
 
-  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true), loadHierarchy()]));
 
   const handleRefresh = () => {
     refetch();
@@ -117,8 +145,25 @@ export default function QuestionManagementContent() {
     };
   };
 
-  const configWithHandlers = {
+  const option = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name });
+
+  const configWithHandlers: typeof questionTableConfig = {
     ...questionTableConfig,
+    filterConfig: {
+      ...questionTableConfig.filterConfig,
+      fields: [
+        { key: "systemId", label: "Systems", type: "select", options: systems.map(option) },
+        {
+          key: "topicId",
+          label: "Topics",
+          type: "select",
+          options: topics
+            .filter((topic) => !filters.systemId || topic.systemId === filters.systemId)
+            .map(option),
+        },
+        ...questionTableConfig.filterConfig.fields,
+      ],
+    },
     onAdd: () => {
       setFormMode("create");
       setSelectedQuestion(null);

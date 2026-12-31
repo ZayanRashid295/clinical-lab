@@ -63,8 +63,8 @@ function areaStats(questions: TestQuestion[], kind: "topic" | "system"): AreaSta
   const areas = new Map<string, { name: string; system?: string; rows: TestQuestion[] }>();
   for (const q of questions) {
     const names = getQuestionHierarchyColumns(q.question);
-    const name = names[kind] !== "—" ? names[kind] : "Unknown";
-    const system = kind === "topic" && names.system !== "—" ? names.system : undefined;
+    const name = names[kind] !== "-" ? names[kind] : "Unknown";
+    const system = kind === "topic" && names.system !== "-" ? names.system : undefined;
     const key = `${system ?? ""}|${name}`;
     const area = areas.get(key) ?? { name, system, rows: [] };
     area.rows.push(q);
@@ -274,14 +274,14 @@ export default function TestAnalysisPage() {
             </span>
             <span className="flex items-center gap-2">
               <span className={`w-10 text-right text-sm font-semibold tabular-nums md:text-left ${scoreTone(s.accuracy)}`}>
-                {s.accuracy === null ? "—" : `${s.accuracy}%`}
+                {s.accuracy === null ? "-" : `${s.accuracy}%`}
               </span>
               <span className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10 md:block">
                 <span className={`block h-full rounded-full ${scoreBar(s.accuracy)}`} style={{ width: `${s.accuracy ?? 0}%` }} />
               </span>
             </span>
             <span className="hidden text-right text-sm tabular-nums text-slate-500 dark:text-slate-400 md:block">
-              {s.averageTime > 0 ? formatTimeSpent(s.averageTime) : "—"}
+              {s.averageTime > 0 ? formatTimeSpent(s.averageTime) : "-"}
             </span>
           </li>
         ))}
@@ -356,7 +356,7 @@ export default function TestAnalysisPage() {
         <div className={`${card} p-4 sm:p-5`}>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Accuracy</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {ps.accuracy === null ? "—" : ps.accuracy}
+            {ps.accuracy === null ? "-" : ps.accuracy}
             {ps.accuracy !== null && <span className="text-base font-normal text-slate-400">%</span>}
           </p>
           {bar(ps.accuracy ?? 0, "bg-green-600")}
@@ -388,7 +388,7 @@ export default function TestAnalysisPage() {
         <div className={`${card} p-4 sm:p-5`}>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">Avg time / question</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {hasTime ? formatTimeSpent(ps.averageTimePerQuestion) : "—"}
+            {hasTime ? formatTimeSpent(ps.averageTimePerQuestion) : "-"}
           </p>
           {bar(hasTime ? Math.min(100, (ps.averageTimePerQuestion / 120) * 100) : 0, "bg-slate-400 dark:bg-slate-500")}
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

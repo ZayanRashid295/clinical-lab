@@ -7,7 +7,7 @@ export default function FacultyAssignmentsRoute() {
   return (
     <>
       <Head>
-        <title>Assignments — Faculty</title>
+        <title>Assignments | Faculty</title>
       </Head>
       <FacultyGate>
         <FacultyLayout title="Assignments" subtitle="Create and publish work for your roster">

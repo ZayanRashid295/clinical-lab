@@ -682,7 +682,7 @@ export function SOAPNoteEditor({ conversation, medicalCase, student }: SOAPNoteE
                   Consultation complete
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  You have finished this practice case — interview, diagnosis, SOAP note, and
+                  You have finished this practice case: interview, diagnosis, SOAP note, and
                   grading. Return to practice cases to start another encounter.
                 </p>
               </div>
@@ -781,7 +781,7 @@ export function SOAPNoteEditor({ conversation, medicalCase, student }: SOAPNoteE
                       SOAP sections
                     </h3>
                     <p className="text-sm text-blue-700 dark:text-blue-200/90">
-                      Minimum length per section — not the same as ready to submit
+                      Minimum length per section, not the same as ready to submit
                     </p>
                   </div>
                   <div className="flex gap-4">

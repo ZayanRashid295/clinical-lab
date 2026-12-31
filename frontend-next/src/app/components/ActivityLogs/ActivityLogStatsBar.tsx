@@ -36,7 +36,7 @@ export default function ActivityLogStatsBar({
     {
       key: "top",
       label: "Most active area",
-      value: stats?.topComponents?.[0]?.label ?? "—",
+      value: stats?.topComponents?.[0]?.label ?? "-",
       hint: stats?.topComponents?.[0]
         ? `${stats.topComponents[0].count} events`
         : "No data yet",

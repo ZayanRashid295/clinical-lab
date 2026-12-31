@@ -41,7 +41,7 @@ function FieldGrid({ fields }: { fields: ActivityLogDetailSection["fields"] }) {
 }
 
 function formatTimeSpent(seconds: number | null | undefined): string {
-  if (seconds == null || seconds <= 0) return "—";
+  if (seconds == null || seconds <= 0) return "-";
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
@@ -208,7 +208,7 @@ function TestHistoryQuestions({
                     <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
                       Correct answer
                     </dt>
-                    <dd className="mt-1 text-gray-900">{correctDisplay ?? "—"}</dd>
+                    <dd className="mt-1 text-gray-900">{correctDisplay ?? "-"}</dd>
                   </div>
                 </dl>
               )}
@@ -235,11 +235,11 @@ function SectionBlock({ section }: { section: ActivityLogDetailSection }) {
               fields={[
                 {
                   label: "Test name",
-                  value: String(section.testHistory.questionPaper.name ?? "—"),
+                  value: String(section.testHistory.questionPaper.name ?? "-"),
                 },
                 {
                   label: "Test type",
-                  value: String(section.testHistory.questionPaper.type ?? "—"),
+                  value: String(section.testHistory.questionPaper.type ?? "-"),
                 },
                 {
                   label: "Time limit",

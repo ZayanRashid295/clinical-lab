@@ -152,7 +152,7 @@ export function QuickGuideModal({ open, onOpenChange }: QuickGuideModalProps) {
                 <h3 className="font-semibold text-foreground dark:text-slate-100">Choose systems & topics</h3>
               </div>
               <p className="text-sm text-muted-foreground dark:text-slate-400 leading-relaxed">
-                <span className="font-medium text-foreground dark:text-slate-100">Systems</span> (left) are required — e.g.
+                <span className="font-medium text-foreground dark:text-slate-100">Systems</span> (left) are required, e.g.
                 Cardiovascular, Hematology. Optionally narrow with{" "}
                 <span className="font-medium text-foreground dark:text-slate-100">topics</span> and{" "}
                 <span className="font-medium text-foreground dark:text-slate-100">subtopics</span> (right). Expand a topic to
@@ -162,7 +162,7 @@ export function QuickGuideModal({ open, onOpenChange }: QuickGuideModalProps) {
                 <Sparkles className="h-4 w-4 text-amber-500 dark:text-amber-400 mt-0.5 flex-shrink-0" />
                 <p className="text-xs text-muted-foreground dark:text-slate-400">
                   <span className="font-medium text-foreground dark:text-slate-100">Pro tip:</span> The Topics header checkbox
-                  selects all topics under your chosen systems only — not the whole question bank.
+                  selects all topics under your chosen systems only, not the whole question bank.
                 </p>
               </div>
             </div>

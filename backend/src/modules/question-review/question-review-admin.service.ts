@@ -938,7 +938,7 @@ export class QuestionReviewAdminService {
     }
     if (input.openIssues > 10) {
       insights.push(
-        `Inbox has ${input.openIssues} open issues — prioritize by severity and system.`
+        `Inbox has ${input.openIssues} open issues. Prioritize by severity and system.`
       );
     }
     const topSystem = input.issuesBySystem[0];

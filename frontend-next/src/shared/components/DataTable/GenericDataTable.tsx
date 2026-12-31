@@ -21,6 +21,7 @@ import { GenericDataTableProps, ColumnConfig } from "./types";
 function GenericDataTable<T extends { id: string }>({
   data,
   columns,
+  rowGroups,
   loading = false,
   error = null,
   pagination,
@@ -117,6 +118,9 @@ function GenericDataTable<T extends { id: string }>({
     );
   }
 
+  const groupOf = (row?: T) =>
+    row && rowGroups && rowGroups.sortKey === sortBy ? rowGroups.path(row) : [];
+
   const totalColumns =
     columns.length + (selectionMode ? 1 : 0) + (hasActions ? 1 : 0);
 
@@ -204,8 +208,31 @@ function GenericDataTable<T extends { id: string }>({
                 </td>
               </tr>
             ) : (
-              data.map((row, rowIndex) => (
-                <tr key={row.id} className="hover:bg-[color:var(--app-elevated)]">
+              data.map((row, rowIndex) => {
+                const group = groupOf(row);
+                const newGroup =
+                  group.length > 0 && group.join("\n") !== groupOf(data[rowIndex - 1]).join("\n");
+                return (
+                <React.Fragment key={row.id}>
+                {newGroup && (
+                  <tr className="bg-[color:var(--app-elevated)]">
+                    <th
+                      scope="colgroup"
+                      colSpan={totalColumns}
+                      className="px-6 py-2.5 text-left text-sm font-normal text-[color:var(--app-muted)]"
+                    >
+                      {group.map((part, i) => (
+                        <React.Fragment key={i}>
+                          {i > 0 && <span className="mx-2" aria-hidden="true">›</span>}
+                          <span className={i === group.length - 1 ? "font-semibold text-[color:var(--app-text)]" : ""}>
+                            {part}
+                          </span>
+                        </React.Fragment>
+                      ))}
+                    </th>
+                  </tr>
+                )}
+                <tr className="hover:bg-[color:var(--app-elevated)]">
                   {selectionMode && (
                     <td className="px-3 py-4">
                       <input
@@ -303,7 +330,9 @@ function GenericDataTable<T extends { id: string }>({
                     </td>
                   )}
                 </tr>
-              ))
+                </React.Fragment>
+                );
+              })
             )}
           </tbody>
         </table>

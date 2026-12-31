@@ -40,7 +40,7 @@ function DetailRow({
   label: string;
   value: React.ReactNode;
 }) {
-  if (value == null || value === "" || value === "—") return null;
+  if (value == null || value === "" || value === "-") return null;
   return (
     <div className="flex gap-3 py-3 border-b border-gray-100 last:border-0">
       <div className="mt-0.5 text-gray-400">

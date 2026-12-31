@@ -1,5 +1,5 @@
 import React from "react";
-import { HelpCircle, Tag, Award, TrendingUp } from "lucide-react";
+import { HelpCircle, Award, TrendingUp } from "lucide-react";
 import {
   TableConfig,
   ColumnConfig,
@@ -7,73 +7,52 @@ import {
   StatsConfig,
 } from "../../../shared/components/DataTable/types";
 import { Question, QuestionFilters } from "../../types/question";
+import { questionIdOf } from "../../utils/question-tags";
+
+export const subjectOf = (question: Question) =>
+  question.product?.name || question.system?.product?.name || "";
 
 const questionColumns: ColumnConfig<Question>[] = [
   {
-    key: "question",
-    label: "Question",
+    key: "questionId",
+    label: "Question ID",
     sortable: true,
-    render: (value, row) => (
-      <div className="flex items-center max-w-lg">
-        <div className="flex-shrink-0 h-10 w-10">
-          <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
-            <HelpCircle className="h-5 w-5 text-purple-600" />
-          </div>
-        </div>
-        <div className="ml-4">
-          <div className="text-sm font-medium text-gray-900 line-clamp-2">
-            {value}
-          </div>
-          {row.explanation && (
-            <div className="text-sm text-gray-500 truncate max-w-md mt-1">
-              {row.explanation.substring(0, 60)}...
-            </div>
-          )}
-        </div>
-      </div>
+    width: "nowrap",
+    render: (_value, row) => (
+      <span className="text-sm font-semibold tabular-nums text-gray-900">{questionIdOf(row) || "-"}</span>
     ),
+  },
+  {
+    key: "subject",
+    label: "Subject",
+    sortable: false,
+    render: (_value, row) => <span className="text-sm text-gray-900">{subjectOf(row) || "-"}</span>,
+  },
+  {
+    key: "system",
+    label: "System",
+    sortable: true,
+    sortKey: "curriculum",
+    render: (_value, row) => <span className="text-sm text-gray-900">{row.system?.name || "-"}</span>,
   },
   {
     key: "topic",
     label: "Topic",
     sortable: false,
-    render: (value, row) => {
-      const subtopicName = (row as any).subtopic?.name || "-";
-      const topicName = row.topic?.name;
-      const systemName = (row as any).system?.name;
-      return (
-        <div>
-          <div className="text-sm font-medium text-gray-900">{subtopicName}</div>
-          {topicName && (
-            <div className="text-xs text-gray-500">{topicName}</div>
-          )}
-          {systemName && (
-            <div className="text-xs text-gray-400">{systemName}</div>
-          )}
-        </div>
-      );
-    },
+    render: (_value, row) => (
+      <div className="min-w-[11rem]">
+        <div className="text-sm text-gray-900">{row.topic?.name || "-"}</div>
+        {row.subtopic?.name && <div className="text-xs text-gray-500">{row.subtopic.name}</div>}
+      </div>
+    ),
   },
   {
-    key: "system",
-    label: "System",
-    sortable: false,
-    render: (value, row) => {
-      const sys = (row as any).system;
-      if (!sys) return <span className="text-sm text-gray-400">-</span>;
-      return (
-        <span
-          className="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
-          style={{
-            backgroundColor: value.color ? `${value.color}20` : "#f3f4f6",
-            color: value.color || "#6b7280",
-          }}
-        >
-          <Tag className="h-3 w-3 mr-1" />
-          {sys.name}
-        </span>
-      );
-    },
+    key: "question",
+    label: "Question",
+    sortable: true,
+    render: (value) => (
+      <div className="min-w-[16rem] max-w-lg text-sm font-medium text-gray-900 line-clamp-3">{value}</div>
+    ),
   },
   {
     key: "difficulty",
@@ -172,12 +151,6 @@ const questionFilterConfig: FilterConfig<QuestionFilters> = {
       ],
     },
     {
-      key: "topicId",
-      label: "Topic",
-      type: "text",
-      placeholder: "Filter by topic ID",
-    },
-    {
       key: "dateFrom",
       label: "Date",
       type: "dateRange",
@@ -221,6 +194,15 @@ export const questionTableConfig: TableConfig<Question, QuestionFilters> = {
   title: "Question Management",
   description: "Manage questions and their answers",
   columns: questionColumns,
+  searchPlaceholder: "Search by Question ID, system, topic, title or any word of the question",
+  rowGroups: {
+    sortKey: "curriculum",
+    path: (row) => [
+      subjectOf(row) || "No subject",
+      row.system?.name || "No system",
+      row.topic?.name || "No topic",
+    ],
+  },
   filterConfig: questionFilterConfig,
   stats: questionStatsConfig,
   emptyStateIcon: (

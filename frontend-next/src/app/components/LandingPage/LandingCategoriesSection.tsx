@@ -77,8 +77,8 @@ export function LandingCategoriesSection({
             Explore by specialty & program
           </h2>
           <p className="mt-3 text-lg text-slate-400">
-            Browse categories your institution configures—FCPS, nursing, allied
-            health, and more—all in one platform.
+            Browse categories your institution configures: FCPS, nursing, allied
+            health, and more, all in one platform.
           </p>
         </div>
 

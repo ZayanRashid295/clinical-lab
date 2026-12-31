@@ -302,11 +302,11 @@ ${report.recommendations || "Follow-up as clinically indicated"}
             age:
               (selectedReport.patientInfo as { age?: string | number } | undefined)?.age ??
               (patientInfo as { age?: string | number } | undefined)?.age ??
-              "—",
+              "-",
             gender:
               (selectedReport.patientInfo as { gender?: string } | undefined)?.gender ||
               (patientInfo as { gender?: string } | undefined)?.gender ||
-              "—",
+              "-",
             findings: selectedReport.findings || selectedReport.summary || "",
             impression: selectedReport.impression || "",
             recommendations: selectedReport.recommendations || "",

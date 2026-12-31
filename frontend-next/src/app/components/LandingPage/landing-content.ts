@@ -29,7 +29,7 @@ export const LEARNING_MODES = [
     badge: "Perform",
     title: "Practice & OSCE",
     description:
-      "Lead the encounter yourself—interview, examine, investigate, diagnose, and submit SOAP notes for scoring.",
+      "Lead the encounter yourself: interview, examine, investigate, diagnose, and submit SOAP notes for scoring.",
     image: "/images/Student_practicing_virtual_patient_interview_225e435d.png",
     highlights: ["Full encounters", "SOAP grading", "Performance analytics"],
   },
@@ -67,7 +67,7 @@ export const AUDIENCE_BLOCKS = [
 export const TESTIMONIALS = [
   {
     quote:
-      "Shadow mode finally let me see how an attending thinks through a case—not just the right answer.",
+      "Shadow mode finally let me see how an attending thinks through a case, not just the right answer.",
     name: "Medical student",
     role: "Year 3, Internal Medicine",
   },
@@ -100,7 +100,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "What learning modes are included?",
-    a: "Shadow, Learning, Practice, Let Me Drive, Support, and Evaluation modes—plus institution-specific cases and faculty oversight where enabled.",
+    a: "Shadow, Learning, Practice, Let Me Drive, Support, and Evaluation modes, plus institution-specific cases and faculty oversight where enabled.",
   },
   {
     q: "Can faculty create custom cases?",

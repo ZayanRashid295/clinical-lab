@@ -395,7 +395,7 @@ export function LandingV2Chrome({
   children,
   cinematicNav = false,
   hideFooter = false,
-  footerBlurb = "Smart exam preparation for learners who want clarity — not cramming. Every option explained. Built for serious study.",
+  footerBlurb = "Smart exam preparation for learners who want clarity, not cramming. Every option explained. Built for serious study.",
   footerBottomNote = "Built for learners who refuse to guess · Pakistan",
 }: {
   activePage: LandingV2Page;

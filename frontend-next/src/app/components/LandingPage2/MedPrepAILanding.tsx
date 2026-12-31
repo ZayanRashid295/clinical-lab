@@ -33,7 +33,7 @@ export function MedPrepAILanding({ actions }: { actions: MedPrepLandingActions }
 
   return (
     <LandingV2Chrome activePage="home" actions={actions} cinematicNav>
-      <CinematicHero ariaLabel="UScorly — intelligent exam preparation">
+      <CinematicHero ariaLabel="UScorly: intelligent exam preparation">
         <CinematicHeroContent
           kicker="UScorly"
           title={"We Make Complex Stuff Easier to\u00a0Understand."}

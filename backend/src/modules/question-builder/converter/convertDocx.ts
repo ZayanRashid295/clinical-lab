@@ -287,7 +287,7 @@ function parseKeywords(
 
     if (isClassicTriadHeadingLine(paragraph)) {
       const title = normalizeTriadTitle(paragraph);
-      classicTriadTitle = classicTriadTitle ? `${classicTriadTitle} — ${title}` : title;
+      classicTriadTitle = classicTriadTitle ? `${classicTriadTitle} - ${title}` : title;
 
       const colonIndex = paragraph.lastIndexOf(":");
       const inline =
@@ -318,7 +318,7 @@ function parseKeywords(
         if (isClassicTriadHeadingLine(nextParagraph)) {
           const subtitle = normalizeTriadTitle(nextParagraph);
           classicTriadTitle = classicTriadTitle
-            ? `${classicTriadTitle} — ${subtitle}`
+            ? `${classicTriadTitle} - ${subtitle}`
             : subtitle;
           index += 1;
           continue;

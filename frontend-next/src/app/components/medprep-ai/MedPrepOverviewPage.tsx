@@ -237,7 +237,7 @@ export default function MedPrepOverviewPage() {
                 AI Simulation
               </h1>
               <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
-                Pick how you want to work through cases—solo practice, guided
+                Pick how you want to work through cases: solo practice, guided
                 learning, or structured evaluation. Your progress and limits
                 follow your subscription.
               </p>

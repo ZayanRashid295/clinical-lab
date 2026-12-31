@@ -43,7 +43,7 @@ export const MEDICINE_AND_ALLIED: ExamProductConfig = {
   slug: "medicine-and-allied",
   label: "Medicine and Allied",
   blurb:
-    "Scenario-based MCQs with every option explained — built for Medicine & Allied candidates.",
+    "Scenario-based MCQs with every option explained, built for Medicine & Allied candidates.",
 };
 
 export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
@@ -53,7 +53,7 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
     navLabel: "FCPS-1",
     heroTitle: "FCPS-1",
     heroSubtitle:
-      "Choose a product track built for FCPS-\u20601 preparation — starting with Medicine and Allied.",
+      "Choose a product track built for FCPS-\u20601 preparation, starting with Medicine and Allied.",
     landingBlurb:
       "Turn knowledge into exam performance with comprehensive question banks and deep explanations built for FCPS aspirants.",
     products: [MEDICINE_AND_ALLIED],
@@ -64,7 +64,7 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
     navLabel: "MDMS-1",
     heroTitle: "MDMS-1",
     heroSubtitle:
-      "Choose a product track built for the MDMS-\u20601 entrance exam — starting with Medicine and Allied.",
+      "Choose a product track built for the MDMS-\u20601 entrance exam, starting with Medicine and Allied.",
     landingBlurb:
       "Entrance exam preparation powered by clinical scenarios, reasoning-based questions, and complete answer breakdowns.",
     products: [MEDICINE_AND_ALLIED],
@@ -89,14 +89,14 @@ export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
     heroSubtitle:
       "A premium FCPS-\u20601 Qbank with high-yield questions, comprehensive explanations for every option, and performance analytics designed to help you think like a specialist.",
     stats: [
-      { num: "3,000+", label: "Questions at Exam-Level Difficulty" },
+      { num: "1,000+", label: "Questions at Exam-Level Difficulty" },
       { num: "100%", label: "Options Explained for Every MCQ" },
       { num: "Scenario", label: "Based QBank with Full Explanations" },
       { num: "Live", label: "Analytics to Track Your Performance" },
     ],
     qbankHeading: "What to Expect from Your FCPS-1 Question Bank",
     qbankText:
-      "Our FCPS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
+      "Our FCPS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 1,000+ practice questions and get comfortable with what you'll face on exam day.",
     resourcesHeading: "FCPS-1 Resources to Boost Your Confidence",
     resourcesText: "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day.",
     resources: [
@@ -111,14 +111,14 @@ export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
     heroSubtitle:
       "Master real-world clinical reasoning through challenging cases, detailed explanations of every option, and exam-focused practice for MDMS-\u20601 success.",
     stats: [
-      { num: "3,000+", label: "Questions at Exam-Level Difficulty" },
+      { num: "1,000+", label: "Questions at Exam-Level Difficulty" },
       { num: "100%", label: "Options Explained for Every MCQ" },
       { num: "Scenario", label: "Based QBank with Full Explanations" },
       { num: "Live", label: "Analytics to Track Your Performance" },
     ],
     qbankHeading: "What to Expect from Your MDMS-1 Question Bank",
     qbankText:
-      "Our MDMS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 3,000+ practice questions and get comfortable with what you'll face on exam day.",
+      "Our MDMS-\u20601 QBank gives you full control over what you study and how you study it. Build custom tests from 1,000+ practice questions and get comfortable with what you'll face on exam day.",
     resourcesHeading: "MDMS-1 Resources to Boost Your Confidence",
     resourcesText: "Fill in knowledge gaps and sharpen your clinical reasoning as you build toward exam day.",
     resources: [
@@ -146,7 +146,7 @@ export const MEDICINE_PRODUCT_COPY: Record<
       "Thousands of graduate candidates rely on our platform for focused, high-yield Medicine and Allied preparation. We pair a rigorous question bank with detailed explanations to build lasting clinical knowledge and exam confidence.",
     qbankHeading: "What to Expect from Your Medicine and Allied Question Bank",
     qbankText:
-      "Our Medicine and Allied QBank gives you full control over your revision. Build custom tests from 3,000+ practice questions and become familiar with the format you'll face on exam day.",
+      "Our Medicine and Allied QBank gives you full control over your revision. Build custom tests from 1,000+ practice questions and become familiar with the format you'll face on exam day.",
     resourcesHeading: "Medicine and Allied Resources to Boost Your Confidence",
     resources: [
       { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks mirror the real exam screen, so nothing feels unfamiliar on test day." },
@@ -156,7 +156,7 @@ export const MEDICINE_PRODUCT_COPY: Record<
     faqs: [
       {
         q: "How many practice questions does the Medicine and Allied QBank include?",
-        a: "The Medicine and Allied QBank includes 3,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
+        a: "The Medicine and Allied QBank includes 1,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
       },
       {
         q: "Are the questions similar to the real exam?",
@@ -177,7 +177,7 @@ export const MEDICINE_PRODUCT_COPY: Record<
       "Purpose-built for Medicine and Allied candidates. Scenario-heavy questions and full answer breakdowns build the clinical reasoning that high-stakes entrance exams test for.",
     qbankHeading: "What to Expect from Your Medicine and Allied Question Bank",
     qbankText:
-      "Our Medicine and Allied QBank gives you full control over your revision. Build custom tests from 3,000+ practice questions and become familiar with the format you'll face on exam day.",
+      "Our Medicine and Allied QBank gives you full control over your revision. Build custom tests from 1,000+ practice questions and become familiar with the format you'll face on exam day.",
     resourcesHeading: "Medicine and Allied Resources to Boost Your Confidence",
     resources: [
       { title: "Realistic Exam-Style Testing Interface", desc: "Timed practice blocks mirror the real exam screen, so nothing feels unfamiliar on test day." },
@@ -187,7 +187,7 @@ export const MEDICINE_PRODUCT_COPY: Record<
     faqs: [
       {
         q: "What does the Medicine and Allied QBank cover?",
-        a: "It includes 3,000+ scenario-based questions purpose-built for entrance-exam format and difficulty.",
+        a: "It includes 1,000+ scenario-based questions purpose-built for entrance-exam format and difficulty.",
       },
       {
         q: "How is this Medicine and Allied track structured?",
@@ -209,7 +209,7 @@ export const PROGRAM_FAQS: Record<ExamTrack, Array<{ q: string; a: string }>> = 
   fcps: [
     {
       q: "How many practice questions does the FCPS-\u20601 QBank include?",
-      a: "The FCPS-\u20601 QBank includes 3,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
+      a: "The FCPS-\u20601 QBank includes 1,000+ questions written at or above real exam difficulty, covering every subject in the syllabus.",
     },
     {
       q: "Are the questions similar to the real FCPS-1 exam?",
@@ -227,7 +227,7 @@ export const PROGRAM_FAQS: Record<ExamTrack, Array<{ q: string; a: string }>> = 
   jcat: [
     {
       q: "What does the MDMS-1 QBank cover?",
-      a: "It includes 3,000+ scenario-based questions purpose-built for the MDMS-\u20601 entrance exam's format and difficulty level.",
+      a: "It includes 1,000+ scenario-based questions purpose-built for the MDMS-\u20601 entrance exam's format and difficulty level.",
     },
     {
       q: "How is MDMS-1 prep different from FCPS-1 prep?",
@@ -261,7 +261,7 @@ export const PROGRAM_TESTIMONIALS: Record<ExamTrack, Array<{ name: string; city:
     { name: "Ali Hassan", city: "Rawalpindi", text: "Subject-wise breakdown helped me focus my last two weeks on exactly the right topics." },
     { name: "Mahnoor Iqbal", city: "Karachi", text: "Clear visuals in the explanations made tough concepts click much faster." },
     { name: "Saad Malik", city: "Multan", text: "The mock tests replicated the real block timing almost exactly. No surprises on exam day." },
-    { name: "Hira Shahid", city: "Faisalabad", text: "I liked that every option was explained — it forced me to actually understand, not memorize." },
+    { name: "Hira Shahid", city: "Faisalabad", text: "I liked that every option was explained. It forced me to actually understand, not memorize." },
     { name: "Tayyab Riaz", city: "Peshawar", text: "Went through the whole QBank twice. My accuracy on weak subjects improved a lot by the second pass." },
     { name: "Areeba Nadeem", city: "Islamabad", text: "The interface is close enough to the real exam screen that test day felt familiar." },
     { name: "Junaid Baig", city: "Sialkot", text: "Analytics made it obvious where I was losing marks. Fixed two weak subjects in ten days." },
@@ -297,7 +297,7 @@ export const SAMPLE_QUESTIONS: Record<ExamTrack, SampleQuestion> = {
         letter: "B",
         text: "CT pulmonary angiography",
         state: "correct",
-        explain: "Confirms or excludes PE — the leading diagnosis in this post-operative scenario.",
+        explain: "Confirms or excludes PE, the leading diagnosis in this post-operative scenario.",
       },
       { letter: "C", text: "Empirical beta-blocker", state: "wrong" },
     ],

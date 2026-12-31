@@ -219,10 +219,10 @@ export async function generateComprehensiveTabReports(
 
   const gradeHints = [
     input.conversationGrading
-      ? `Conversation scores — overall ${input.conversationGrading.overallGrade}, question quality ${input.conversationGrading.questionQualityGrade}, reasoning ${input.conversationGrading.clinicalReasoningGrade}.`
+      ? `Conversation scores: overall ${input.conversationGrading.overallGrade}, question quality ${input.conversationGrading.questionQualityGrade}, reasoning ${input.conversationGrading.clinicalReasoningGrade}.`
       : "",
     input.soapGrading
-      ? `SOAP scores — overall ${input.soapGrading.overallGrade}; S/O/A/P ${input.soapGrading.subjectiveGrade}/${input.soapGrading.objectiveGrade}/${input.soapGrading.assessmentGrade}/${input.soapGrading.planGrade}.`
+      ? `SOAP scores: overall ${input.soapGrading.overallGrade}; S/O/A/P ${input.soapGrading.subjectiveGrade}/${input.soapGrading.objectiveGrade}/${input.soapGrading.assessmentGrade}/${input.soapGrading.planGrade}.`
       : "",
   ]
     .filter(Boolean)

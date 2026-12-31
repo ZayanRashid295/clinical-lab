@@ -12,7 +12,7 @@ export default function FacultyStudentDetailRoute() {
   return (
     <>
       <Head>
-        <title>Student detail — Faculty</title>
+        <title>Student detail | Faculty</title>
       </Head>
       <FacultyGate>
         <FacultyLayout title="Student profile">

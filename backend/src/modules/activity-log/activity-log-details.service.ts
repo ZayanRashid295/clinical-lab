@@ -234,7 +234,7 @@ export class ActivityLogDetailsService {
     return {
       logId: log.id,
       detailType: log.component,
-      title: `${log.eventLabel} — full record`,
+      title: `${log.eventLabel}: full record`,
       sections,
     };
   }

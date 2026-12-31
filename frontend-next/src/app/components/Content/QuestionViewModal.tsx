@@ -8,6 +8,8 @@ import {
   BookOpen,
 } from "lucide-react";
 import { Question } from "../../types/question";
+import { questionIdOf } from "../../utils/question-tags";
+import { subjectOf } from "../../config/tables/question-table.config";
 
 interface QuestionViewModalProps {
   isOpen: boolean;
@@ -108,6 +110,17 @@ export default function QuestionViewModal({
               </h4>
 
               <div className="space-y-3">
+                {[
+                  ["Question ID", questionIdOf(question)],
+                  ["Subject", subjectOf(question)],
+                  ["System", question.system?.name],
+                ].map(([label, text]) => (
+                  <div key={label}>
+                    <p className="text-sm font-medium text-gray-500">{label}</p>
+                    <p className="mt-1 text-gray-900">{text || "N/A"}</p>
+                  </div>
+                ))}
+
                 <div>
                   <p className="text-sm font-medium text-gray-500">Topic</p>
                   <div className="flex items-center mt-1">

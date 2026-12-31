@@ -152,7 +152,7 @@ export function StudentAssignmentsPage() {
                       </Button>
                     ) : item.institutionQuestionSetId ? (
                       <span className="text-xs text-slate-500">
-                        MCQ set — review with faculty
+                        MCQ set, review with faculty
                       </span>
                     ) : null}
                   </div>

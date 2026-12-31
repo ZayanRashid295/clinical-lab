@@ -238,7 +238,7 @@ export function CaseGenerationUiScreenshot({
   return (
     <DemoScreenshot
       src={DEMO_CASE_GENERATION_UI_IMAGE}
-      alt={`${APP_DISPLAY_NAME} — dynamic case generation`}
+      alt={`${APP_DISPLAY_NAME}: dynamic case generation`}
       width={width}
       height={height}
       style={style}
@@ -260,7 +260,7 @@ export function ModesHubUiScreenshot({
   return (
     <DemoScreenshot
       src={DEMO_MODES_HUB_UI_IMAGE}
-      alt={`${APP_DISPLAY_NAME} — four simulation modes`}
+      alt={`${APP_DISPLAY_NAME}: four simulation modes`}
       width={width}
       height={height}
       style={style}

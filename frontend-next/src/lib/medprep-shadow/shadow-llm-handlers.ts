@@ -504,7 +504,7 @@ export async function handleGenerateSoapNote(body: Record<string, unknown>): Pro
       .map((dx: any) => {
         const prob = typeof dx.probability === "number" ? dx.probability : 0
         const pct = prob > 1 ? prob : Math.round(prob * 100)
-        return `- ${dx.condition}: ${pct}% — ${dx.reason || dx.reasoning || "per interview"}`
+        return `- ${dx.condition}: ${pct}%: ${dx.reason || dx.reasoning || "per interview"}`
       })
       .join("\n") || "No differential documented."
 

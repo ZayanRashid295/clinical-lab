@@ -172,7 +172,7 @@ function validateParagraphs(paragraphs: string[]): ValidationResult {
       "MISSING_KEY_CONCEPT",
       "Key Concept",
       "Key Concept heading not found.",
-      "Add a paragraph: Key Concept — then the summary text on the next line(s).",
+      "Add a paragraph: Key Concept, then the summary text on the next line(s).",
     );
   } else {
     let metadataStart = findMetadataBlockStart(paragraphs, keyConceptIndex + 1);
@@ -237,7 +237,7 @@ function validateParagraphs(paragraphs: string[]): ValidationResult {
       "MISSING_COMPETENCY",
       "Metadata",
       "Missing Competency Domain (or Domain: Diagnosis/Management).",
-      "Add: Competency Domain: Diagnosis — or Domain: Diagnosis",
+      "Add: Competency Domain: Diagnosis, or Domain: Diagnosis",
     );
   }
 

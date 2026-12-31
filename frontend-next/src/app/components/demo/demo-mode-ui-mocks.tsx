@@ -270,7 +270,7 @@ export function LearningModeUiMock({ style }: { style?: CSSProperties }) {
         <div className="min-w-0">
           <p className="text-lg text-zinc-500">Learning Simulator</p>
           <p className="truncate text-lg font-semibold text-white sm:text-xl">
-            COPD Exacerbation — Faculty Case
+            COPD Exacerbation, Faculty Case
           </p>
         </div>
         <span
@@ -286,7 +286,7 @@ export function LearningModeUiMock({ style }: { style?: CSSProperties }) {
             { t: "Robert Chen", s: "62M · Retired teacher", accent: true },
             { t: "Medical History", s: "HTN, T2DM, prior pneumonia" },
             { t: "Social History", s: "Former smoker · married" },
-            { t: "Family History", s: "Mother — asthma" },
+            { t: "Family History", s: "Mother: asthma" },
           ].map((c, i) => (
             <div
               key={c.t}

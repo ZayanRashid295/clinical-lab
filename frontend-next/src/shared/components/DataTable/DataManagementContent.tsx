@@ -75,8 +75,17 @@ function DataManagementContent<T extends { id: string }, TFilters extends Record
     }
   }, [loading, data.length]);
 
+  // A new search or filter starts at page 1; a later page of the old list may not exist in the new one.
+  const changeFilters = (changes: Partial<TFilters>) =>
+    onFiltersChange({ page: 1, ...changes } as unknown as Partial<TFilters>);
+
+  const clearFilters = () => {
+    onClearFilters();
+    onPageChange(1);
+  };
+
   const handleSearchChange = (value: string) => {
-    onFiltersChange({ search: value || undefined } as unknown as Partial<TFilters>);
+    changeFilters({ search: value || undefined } as unknown as Partial<TFilters>);
   };
 
   const searchValue = (filters as any).search || "";
@@ -142,7 +151,7 @@ function DataManagementContent<T extends { id: string }, TFilters extends Record
           </div>
           <input
             type="text"
-            placeholder={`Search ${config.title.toLowerCase()}...`}
+            placeholder={config.searchPlaceholder ?? `Search ${config.title.toLowerCase()}...`}
             value={searchValue}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="block w-full pl-10 pr-3 py-2 border border-[color:var(--app-border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -291,8 +300,8 @@ function DataManagementContent<T extends { id: string }, TFilters extends Record
         <GenericFilters
           filters={filters}
           filterConfig={config.filterConfig}
-          onFiltersChange={onFiltersChange}
-          onClearFilters={onClearFilters}
+          onFiltersChange={changeFilters}
+          onClearFilters={clearFilters}
         />
       )}
 
@@ -331,6 +340,7 @@ function DataManagementContent<T extends { id: string }, TFilters extends Record
               <GenericDataTable
                 data={data}
                 columns={config.columns}
+                rowGroups={config.rowGroups}
                 loading={loading}
                 pagination={pagination}
                 onPageChange={onPageChange}

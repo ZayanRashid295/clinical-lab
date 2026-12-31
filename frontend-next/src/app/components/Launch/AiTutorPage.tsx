@@ -518,7 +518,7 @@ export default function AiTutorPage() {
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     Pick a starter or type your own question. Long-form answers stay in this
-                    pane—scroll inside the chat, not the whole page.
+                    pane. Scroll inside the chat, not the whole page.
                   </p>
                 </div>
 

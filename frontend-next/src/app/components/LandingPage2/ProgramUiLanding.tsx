@@ -74,7 +74,7 @@ const PAGE = {
     ),
     rating: "Rated 4.9/5 by more than 1,200 FCPS-1 candidates for explanation quality and realism.",
     diagramText:
-      "Labeled diagrams sit right inside the explanation, with each numbered callout matched to a line of reasoning — so complex clinical concepts are easier to picture and easier to retain.",
+      "Labeled diagrams sit right inside the explanation, with each numbered callout matched to a line of reasoning, so complex clinical concepts are easier to picture and easier to retain.",
   },
   jcat: {
     image: "/images/landing-v2/program-ui/jcat-hero.png",
@@ -166,7 +166,7 @@ export function ProgramUiLanding({
         <SectionHead kicker="Inside The Question Bank" title={p.qbankHeading} lead={p.qbankText} />
         <FeatureRow
           title="Practice like it's exam day"
-          body={`Timed blocks that mirror the real ${p.badge} screen, paired with a full walkthrough of every option — not just an answer key — so the reasoning behind each choice actually sticks.`}
+          body={`Timed blocks that mirror the real ${p.badge} screen, paired with a full walkthrough of every option, not just an answer key, so the reasoning behind each choice actually sticks.`}
         >
           <QuestionPreview question={SAMPLE_QUESTIONS[track]} />
         </FeatureRow>
@@ -192,11 +192,11 @@ export function ProgramUiLanding({
         <SectionHead
           kicker="Built Into Every Question"
           title="Everything included, every time you practice"
-          lead={`No add-ons, no separate purchases — every question in the ${p.badge} QBank ships with the same depth of support.`}
+          lead={`No add-ons, no separate purchases: every question in the ${p.badge} QBank ships with the same depth of support.`}
         />
         <div className="ps-included">
           <span>Included With Every Question</span>
-          <strong>3,000+ Questions</strong>
+          <strong>1,000+ Questions</strong>
         </div>
         <FeatureGrid items={FEATURES} columns={3} />
       </ProductSection>
@@ -231,7 +231,7 @@ export function ProgramUiLanding({
         secondary={samples}
       >
         <ul className="ps-pills">
-          <li>3,000+ Questions</li>
+          <li>1,000+ Questions</li>
           <li>100% Options Explained</li>
           <li>Live Analytics</li>
         </ul>

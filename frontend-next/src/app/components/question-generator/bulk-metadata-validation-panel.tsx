@@ -22,7 +22,7 @@ export function BulkMetadataValidationPanel({
             {report.issues.map((issue) => (
               <li key={issue.fileName} className="break-words">
                 <span className="font-medium">{issue.fileName}</span>
-                {" — "}
+                {": "}
                 missing {issue.missingLabels.join(", ")}
               </li>
             ))}

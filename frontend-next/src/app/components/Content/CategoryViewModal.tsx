@@ -137,7 +137,7 @@ export default function CategoryViewModal({
                     </span>
                     {product.description && (
                       <span className="text-xs text-gray-500">
-                        — {product.description}
+                        {product.description}
                       </span>
                     )}
                   </div>

@@ -300,7 +300,7 @@ export function buildActivitySubtext(log: ActivityLog): string | null {
 
   const meta = log.metadata as Record<string, unknown> | null;
   if (meta?.score != null && meta?.totalQuestions != null) {
-    return `Score: ${meta.score}% · ${meta.correctAnswers ?? "—"}/${meta.totalQuestions} correct`;
+    return `Score: ${meta.score}% · ${meta.correctAnswers ?? "-"}/${meta.totalQuestions} correct`;
   }
   if (meta?.succeeded != null && meta?.total != null) {
     return `${meta.succeeded} of ${meta.total} files imported successfully`;

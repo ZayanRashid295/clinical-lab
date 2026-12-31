@@ -81,7 +81,7 @@ export function FacultyComparePage() {
                   </TableCell>
                   <TableCell>{row.casesCompleted ?? 0}</TableCell>
                   <TableCell>
-                    {row.avgScore != null ? Math.round(row.avgScore) : "—"}
+                    {row.avgScore != null ? Math.round(row.avgScore) : "-"}
                   </TableCell>
                   <TableCell>{row.totalHints ?? 0}</TableCell>
                 </TableRow>

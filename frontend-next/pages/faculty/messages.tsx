@@ -7,7 +7,7 @@ export default function FacultyMessagesRoute() {
   return (
     <>
       <Head>
-        <title>Messages — Faculty</title>
+        <title>Messages | Faculty</title>
       </Head>
       <FacultyGate>
         <FacultyLayout title="Messages" subtitle="Advise students in one-to-one threads">

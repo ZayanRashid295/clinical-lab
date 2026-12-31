@@ -58,7 +58,7 @@ export function DemoTitleHero() {
               className={cn("mt-4 max-w-xl text-zinc-300 lg:mt-5", demoType.introSub)}
               style={anim("demo-fade-up", 1100)}
             >
-              {AI_SIMULATION_MODULE} and {CLINICAL_LAB_MODULE} on one platform — AI patient
+              {AI_SIMULATION_MODULE} and {CLINICAL_LAB_MODULE} on one platform: AI patient
               cases, faculty tools, and board-style MCQs.
             </p>
 

@@ -287,7 +287,7 @@ export function CaseGenerationScene() {
             className={cn(demoType.stackedDescSplit, demoTheme.muted)}
             style={anim("demo-fade-up", 700)}
           >
-            Generate by specialty, difficulty, and type — or browse the library.
+            Generate by specialty, difficulty, and type, or browse the library.
           </p>
         </header>
       }

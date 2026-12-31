@@ -48,7 +48,7 @@ export function institutionCaseToMedicalCase(
     title: row.title,
     description:
       row.learningObjectives?.trim() ||
-      `Institution case — ${row.disease}`,
+      `Institution case: ${row.disease}`,
     difficulty,
     disease: row.disease,
     diseaseName: row.diseaseName ?? row.disease,

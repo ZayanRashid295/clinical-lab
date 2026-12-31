@@ -5,6 +5,10 @@ export interface Question {
   subtopicId?: string;
   topicId?: string;
   title?: string;
+  /** Holds the Question Id, see `questionIdOf`. */
+  tags?: unknown;
+  product?: { id: string; name: string } | null;
+  system?: { id: string; name: string; product?: { id: string; name: string } | null } | null;
   question: string;
   explanation?: string;
   difficulty: "easy" | "medium" | "hard";
@@ -50,12 +54,22 @@ export interface QuestionChoice {
 export interface QuestionQueryParams {
   page?: number;
   limit?: number;
-  sortBy?: "createdAt" | "updatedAt" | "question" | "difficulty" | "points" | "isActive";
+  /** "curriculum" is the order of the source files: subject, system, topic, Question Id. */
+  sortBy?:
+    | "createdAt"
+    | "updatedAt"
+    | "question"
+    | "difficulty"
+    | "points"
+    | "isActive"
+    | "curriculum"
+    | "questionId";
   sortOrder?: "asc" | "desc";
   search?: string;
   status?: "ACTIVE" | "INACTIVE";
   difficulty?: "easy" | "medium" | "hard";
   topicId?: string;
+  systemId?: string;
   systemName?: string;
   summary?: boolean;
   dateFrom?: string;

@@ -313,7 +313,7 @@ export class StudyGroupsService {
     }
     if (newOwnerUserId === userId) {
       throw new BadRequestException(
-        "Choose another member — you are already the owner"
+        "Choose another member. You are already the owner"
       );
     }
 

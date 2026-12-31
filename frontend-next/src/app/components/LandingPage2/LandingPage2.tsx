@@ -16,7 +16,7 @@ export function LandingPage2() {
   return (
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
-        <title>UScorly — Exam preparation for FCPS-1 and MDMS-1</title>
+        <title>UScorly | Exam preparation for FCPS-1 and MDMS-1</title>
         <link rel="stylesheet" href={HEADING_FONT_URL} />
       </Head>
       <LenisScrollProvider>
@@ -34,7 +34,7 @@ export function LandingPage2Category({ category }: { category: ExamTrack }) {
     <MarketingThemeShell className="medprep-landing-v2">
       <Head>
         <title>{`${CATEGORIES[category].label} Preparation | UScorly`}</title>
-        <meta name="description" content={`Scenario-based ${PROGRAMS[category].badge} QBank with 3,000+ exam-level questions, full option-level explanations, and live performance analytics.`} />
+        <meta name="description" content={`Scenario-based ${PROGRAMS[category].badge} QBank with 1,000+ exam-level questions, full option-level explanations, and live performance analytics.`} />
         <link rel="stylesheet" href={HEADING_FONT_URL} />
       </Head>
       <LenisScrollProvider>

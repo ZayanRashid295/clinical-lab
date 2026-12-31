@@ -99,7 +99,7 @@ export function ReviewerFeedbackPanel({
       <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
         {active.annotations.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No inline annotations — see overall review below the question.
+            No inline annotations. See overall review below the question.
           </p>
         ) : (
           active.annotations.map((annotation, idx) => (

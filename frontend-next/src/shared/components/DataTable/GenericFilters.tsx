@@ -2,6 +2,17 @@ import React from "react";
 import { X } from "lucide-react";
 import { GenericFiltersProps } from "./types";
 
+/** "date" for a range named "date" or "dateFrom". */
+const dateBase = (key: PropertyKey) => String(key).replace(/From$/, "");
+
+/** The day of a stored moment, as a date field needs it. */
+const toDay = (moment: unknown) =>
+  moment ? new Date(String(moment)).toLocaleDateString("en-CA") : "";
+
+/** The first or last moment of a day here, so that the last day counts in full. */
+const fromDay = (day: string, end = false) =>
+  day ? new Date(`${day}T${end ? "23:59:59.999" : "00:00:00"}`).toISOString() : undefined;
+
 /**
  * Generic Filters Component
  * 
@@ -109,8 +120,8 @@ function GenericFilters<TFilters extends Record<string, any>>({
       case "dateRange":
         // For dateRange, we expect the field.key to be the base name
         // and we'll look for dateFrom and dateTo variants
-        const fromKey = `${String(field.key)}From` as keyof TFilters;
-        const toKey = `${String(field.key)}To` as keyof TFilters;
+        const fromKey = `${dateBase(field.key)}From` as keyof TFilters;
+        const toKey = `${dateBase(field.key)}To` as keyof TFilters;
         return (
           <div key={String(field.key)} className="grid grid-cols-2 gap-4">
             <div>
@@ -123,9 +134,9 @@ function GenericFilters<TFilters extends Record<string, any>>({
               <input
                 type="date"
                 id={`${fieldId}-from`}
-                value={filters[fromKey] || ""}
+                value={toDay(filters[fromKey])}
                 onChange={(e) =>
-                  handleFilterChange(fromKey, e.target.value || undefined)
+                  handleFilterChange(fromKey, fromDay(e.target.value))
                 }
                 className="block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
@@ -140,9 +151,9 @@ function GenericFilters<TFilters extends Record<string, any>>({
               <input
                 type="date"
                 id={`${fieldId}-to`}
-                value={filters[toKey] || ""}
+                value={toDay(filters[toKey])}
                 onChange={(e) =>
-                  handleFilterChange(toKey, e.target.value || undefined)
+                  handleFilterChange(toKey, fromDay(e.target.value, true))
                 }
                 className="block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
@@ -218,22 +229,23 @@ function GenericFilters<TFilters extends Record<string, any>>({
             {filterConfig.fields.map((field) => {
               const fieldValue = filters[field.key];
               if (
-                fieldValue === undefined ||
+                field.type !== "dateRange" &&
+                (fieldValue === undefined ||
                 fieldValue === null ||
                 fieldValue === "" ||
-                (Array.isArray(fieldValue) && fieldValue.length === 0)
+                (Array.isArray(fieldValue) && fieldValue.length === 0))
               ) {
                 return null;
               }
 
               let displayValue: string;
               if (field.type === "dateRange") {
-                const fromKey = `${String(field.key)}From` as keyof TFilters;
-                const toKey = `${String(field.key)}To` as keyof TFilters;
+                const fromKey = `${dateBase(field.key)}From` as keyof TFilters;
+                const toKey = `${dateBase(field.key)}To` as keyof TFilters;
                 const fromValue = filters[fromKey];
                 const toValue = filters[toKey];
                 if (!fromValue && !toValue) return null;
-                displayValue = `${fromValue || "∞"} - ${toValue || "∞"}`;
+                displayValue = `${toDay(fromValue) || "∞"} - ${toDay(toValue) || "∞"}`;
               } else if (field.type === "multiselect") {
                 displayValue = Array.isArray(fieldValue)
                   ? fieldValue.join(", ")
@@ -256,8 +268,8 @@ function GenericFilters<TFilters extends Record<string, any>>({
                   <button
                     onClick={() => {
                       if (field.type === "dateRange") {
-                        const fromKey = `${String(field.key)}From` as keyof TFilters;
-                        const toKey = `${String(field.key)}To` as keyof TFilters;
+                        const fromKey = `${dateBase(field.key)}From` as keyof TFilters;
+                        const toKey = `${dateBase(field.key)}To` as keyof TFilters;
                         removeFilter(fromKey);
                         removeFilter(toKey);
                       } else {

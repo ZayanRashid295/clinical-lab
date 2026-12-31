@@ -12,7 +12,7 @@ export function ShadowModePage() {
           title: "Shadow Mode",
           subtitle: "Observe AI clinical reasoning and replay full encounters",
           description:
-            "Follow an AI physician through a case: history, internal reasoning, differentials, investigations, and documentation—then step through a replay timeline to consolidate patterns. Ideal for learning clinical flow without being in the hot seat.",
+            "Follow an AI physician through a case: history, internal reasoning, differentials, investigations, and documentation, then step through a replay timeline to consolidate patterns. Ideal for learning clinical flow without being in the hot seat.",
           highlight1Title: "Physician playthrough",
           highlight1Subtitle: "Watch questions and reasoning unfold",
           highlight2Title: "Differentials & workups",

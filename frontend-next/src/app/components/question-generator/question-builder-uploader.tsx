@@ -600,7 +600,7 @@ export default function QuestionBuilderUploader({
                     {saving ? (loadingId ? "Loading next question" : "Saving question") : "Loading question"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground dark:text-gray-400">
-                    Please wait — do not save again until this finishes.
+                    Please wait. Do not save again until this finishes.
                   </p>
                 </div>
               </div>
@@ -682,7 +682,7 @@ export default function QuestionBuilderUploader({
           <div>
             <h2 className="text-lg font-semibold">Question Builder</h2>
             <p className="text-sm text-muted-foreground dark:text-gray-400">
-              Upload structured .docx files — validated and converted without AI
+              Upload structured .docx files, validated and converted without AI
             </p>
           </div>
           <div className="flex gap-2">
@@ -720,7 +720,7 @@ export default function QuestionBuilderUploader({
           <Upload className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
           <p className="mb-1 text-sm font-medium">Drop .docx files here</p>
           <p className="mb-3 text-xs text-muted-foreground">
-            or browse — multiple files supported (MCQ template format)
+            or browse, multiple files supported (MCQ template format)
           </p>
           <input
             ref={fileInputRef}

@@ -1,3 +1,4 @@
+import { questionIdOf, tagValue } from "@/app/utils/question-tags";
 import {
   normalizeStemBlocksForDisplay,
   stripOptionsAndExplanationsFromStemString,
@@ -21,15 +22,10 @@ export interface TestQuestion {
   explanationText: string;
 }
 
-function tagValue(tags: unknown, prefix: string): string {
-  const tag = Array.isArray(tags) ? tags.find((t) => typeof t === "string" && t.startsWith(prefix)) : undefined;
-  return tag ? tag.slice(prefix.length).trim() : "";
-}
-
 export function toTestQuestion(question: any): TestQuestion {
   return {
     id: question.id,
-    number: tagValue(question.tags, "__questionId:") || null,
+    number: questionIdOf(question) || null,
     system: (question.system?.name ?? "").trim(),
     topic: (question.topic?.name ?? "").trim(),
     title: (tagValue(question.tags, "__mcqTitle:") || question.title || "").trim(),

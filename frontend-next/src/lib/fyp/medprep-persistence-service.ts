@@ -231,7 +231,7 @@ export async function saveSoapDraft(
         (typeof data.details === "string" && data.details) ||
         (typeof data.error === "string" && data.error) ||
         (isHtml
-          ? `Save failed — server returned HTML (${response.status}). Check API route / backend.`
+          ? `Save failed: server returned HTML (${response.status}). Check API route / backend.`
           : `Save failed (${response.status})`),
     }
   }

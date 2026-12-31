@@ -15,7 +15,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(200).json(out)
   } catch (e) {
     console.error("follow-up-greeting:", e)
-    return res.status(500).json({ greeting: "Welcome back—how have you been since your last visit?" })
+    return res.status(500).json({ greeting: "Welcome back. How have you been since your last visit?" })
   }
 }
 

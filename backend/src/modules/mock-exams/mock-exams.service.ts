@@ -45,7 +45,7 @@ export class MockExamsService {
           {
             type: "MOCK_EXAM_PUBLISHED",
             title: "New mock exam available",
-            message: `"${exam.title}" — ${exam.totalQuestions} questions, ${exam.durationMinutes} min.`,
+            message: `"${exam.title}": ${exam.totalQuestions} questions, ${exam.durationMinutes} min.`,
             data: { mockExamId: exam.id },
           },
           createdById
@@ -113,7 +113,7 @@ export class MockExamsService {
         .emitToRoles(["STUDENT"], {
           type: "MOCK_EXAM_PUBLISHED",
           title: "New mock exam available",
-          message: `"${exam.title}" — ${exam.totalQuestions} questions, ${exam.durationMinutes} min.`,
+          message: `"${exam.title}": ${exam.totalQuestions} questions, ${exam.durationMinutes} min.`,
           data: { mockExamId: exam.id },
         })
         .catch(() => undefined);

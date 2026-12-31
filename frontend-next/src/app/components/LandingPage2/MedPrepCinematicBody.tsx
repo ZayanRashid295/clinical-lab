@@ -19,17 +19,17 @@ const PILLARS: FeatureItem[] = [
   {
     icon: Timer,
     title: "Built for High-Stakes Exams",
-    body: "Content matches real exam difficulty and format — so every practice session feels like the real thing, not a warm-up.",
+    body: "Content matches real exam difficulty and format, so every practice session feels like the real thing, not a warm-up.",
   },
   {
     icon: ListChecks,
     title: "Every Option Explained",
-    body: "Each question breaks down every choice — correct and incorrect — so you build understanding, not memorisation.",
+    body: "Each question breaks down every choice, correct and incorrect, so you build understanding, not memorisation.",
   },
   {
     icon: Brain,
     title: "Reasoning Over Rote Learning",
-    body: "Scenario-based questions train you to think through problems — the skill that separates top scorers from the rest.",
+    body: "Scenario-based questions train you to think through problems, the skill that separates top scorers from the rest.",
   },
   {
     icon: BarChart3,
@@ -59,7 +59,7 @@ const STEPS = [
 
 const REVIEWS: Review[] = [
   {
-    text: "The every-option-explained approach changed how I study. I finally understand why wrong answers are wrong — not just which bubble to fill.",
+    text: "The every-option-explained approach changed how I study. I finally understand why wrong answers are wrong, not just which bubble to fill.",
     name: "Ayesha K.",
     detail: "Exam Candidate",
   },
@@ -78,11 +78,11 @@ const REVIEWS: Review[] = [
 const FAQ_DATA = [
   {
     q: "What is UScorly?",
-    a: "UScorly is an AI-powered exam preparation platform. We combine scenario-based question banks with full option-level explanations and performance analytics — so you understand the material, not just the answers.",
+    a: "UScorly is an AI-powered exam preparation platform. We combine scenario-based question banks with full option-level explanations and performance analytics, so you understand the material, not just the answers.",
   },
   {
     q: "What does 'Every Option Explained' mean?",
-    a: "For every question, we explain not only the correct answer but each incorrect option as well. You learn why something is wrong — not just what to pick.",
+    a: "For every question, we explain not only the correct answer but each incorrect option as well. You learn why something is wrong, not just what to pick.",
   },
   {
     q: "How many questions are available?",
@@ -94,7 +94,7 @@ const FAQ_DATA = [
   },
   {
     q: "What does the performance analytics feature include?",
-    a: "Analytics include subject-wise breakdowns, time-per-question tracking, and improvement trends across sessions — giving you a clear, actionable picture of your progress.",
+    a: "Analytics include subject-wise breakdowns, time-per-question tracking, and improvement trends across sessions, giving you a clear, actionable picture of your progress.",
   },
 ];
 
@@ -143,7 +143,7 @@ export function MedPrepCinematicBody({
         <SectionHead
           kicker="Our Distinction"
           title="What Sets UScorly Apart"
-          lead="Four reasons learners switch — and stay."
+          lead="Four reasons learners switch and stay."
         />
         <FeatureGrid items={PILLARS} columns={4} />
       </ProductSection>
@@ -176,7 +176,7 @@ export function MedPrepCinematicBody({
         id="pricing"
         kicker="Ready when you are"
         title="Your Next Score Starts Here"
-        lead="Join thousands of learners who prep with clarity — not chaos."
+        lead="Join thousands of learners who prep with clarity, not chaos."
         primary={{
           label: isAuthenticated ? "Open question bank" : "Create your account",
           onClick: onStartTrial,

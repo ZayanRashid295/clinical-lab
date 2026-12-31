@@ -3,6 +3,7 @@ import { Download, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { CategoriesService } from "@/app/services/categories/categories.service";
 import type { Question } from "@/app/types/question";
+import { questionIdOf } from "@/app/utils/question-tags";
 import { PageHeader, PageShell, StatTile } from "@/shared/ui/page";
 import { Button } from "@/shared/ui/button";
 import { isAdminUser } from "@/app/utils/is-admin-user";
@@ -17,6 +18,8 @@ interface NamedItem {
 /** One question, flattened to the columns the inventory shows. */
 interface InventoryRow {
   id: string;
+  /** Printed in the source file, "" when the question has none. */
+  questionId: string;
   /** Main category first, then the additional ones. */
   categories: NamedItem[];
   system: string;
@@ -104,6 +107,7 @@ function toRow(q: Question): InventoryRow {
   if (topic && !subtopic) [topic, subtopic] = splitTopic(topic);
   return {
     id: q.id,
+    questionId: questionIdOf(q),
     categories: [
       ...(anyQ.category ? [anyQ.category] : []),
       ...(anyQ.additionalCategories ?? []).map((link) => link.category),
@@ -128,6 +132,7 @@ function sortRows(rows: InventoryRow[]): InventoryRow[] {
       byText(a.system, b.system) ||
       byText(a.topic, b.topic) ||
       byText(a.subtopic, b.subtopic) ||
+      byText(a.questionId || NONE, b.questionId || NONE) ||
       a.title.localeCompare(b.title)
   );
 }
@@ -200,6 +205,7 @@ async function downloadWorkbook(counts: CountRow[], rows: InventoryRow[], label:
   const all = wb.addWorksheet("All questions");
   all.columns = [
     { width: 6 },
+    { width: 13 },
     { width: 30 },
     { width: 34 },
     { width: 40 },
@@ -208,15 +214,15 @@ async function downloadWorkbook(counts: CountRow[], rows: InventoryRow[], label:
     { width: 8 },
     { width: 24 },
   ];
-  const h2 = all.addRow(["#", "System", "Topic", "Subtopic", "Question title", "Active", "Demo", "Categories"]);
+  const h2 = all.addRow(["#", "Question ID", "System", "Topic", "Subtopic", "Question title", "Active", "Demo", "Categories"]);
   h2.eachCell((c) => {
     c.font = headFont;
     c.fill = headFill;
   });
   rows.forEach((r, n) => {
-    all.addRow([n + 1, r.system, r.topic, r.subtopic, r.title, r.active ? "Yes" : "No", r.demo ? "Yes" : "No", categoryNames(r)]).font = font;
+    all.addRow([n + 1, r.questionId, r.system, r.topic, r.subtopic, r.title, r.active ? "Yes" : "No", r.demo ? "Yes" : "No", categoryNames(r)]).font = font;
   });
-  all.autoFilter = { from: "A1", to: `H${rows.length + 1}` };
+  all.autoFilter = { from: "A1", to: `I${rows.length + 1}` };
   all.views = [{ state: "frozen", ySplit: 1 }];
 
   const buf = await wb.xlsx.writeBuffer();
@@ -360,7 +366,9 @@ function QuestionInventory() {
         (active === "all" || r.active === (active === "yes")) &&
         (demo === "all" || r.demo === (demo === "yes")) &&
         (!q ||
+          r.questionId.startsWith(q) ||
           r.title.toLowerCase().includes(q) ||
+          r.system.toLowerCase().includes(q) ||
           r.subtopic.toLowerCase().includes(q) ||
           r.topic.toLowerCase().includes(q))
     );
@@ -551,7 +559,7 @@ function QuestionInventory() {
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[color:var(--app-muted)]" />
             <input
               className={`${CONTROL} w-60 pl-8`}
-              placeholder="Title, topic or subtopic"
+              placeholder="Question ID, title, system or topic"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -749,6 +757,7 @@ function QuestionInventory() {
                     />
                   </th>
                   <th className={`${TH} w-12`}>#</th>
+                  <th className={`${TH} whitespace-nowrap`}>Question ID</th>
                   <th className={TH}>System</th>
                   <th className={TH}>Topic</th>
                   <th className={TH}>Subtopic</th>
@@ -771,6 +780,7 @@ function QuestionInventory() {
                       />
                     </td>
                     <td className={`${TD} tabular-nums text-[color:var(--app-muted)]`}>{n + 1}</td>
+                    <td className={`${TD} tabular-nums`}>{r.questionId || "-"}</td>
                     <td className={TD}>{r.system}</td>
                     <td className={TD}>{r.topic}</td>
                     <td className={`${TD} text-[color:var(--app-muted)]`}>{r.subtopic}</td>

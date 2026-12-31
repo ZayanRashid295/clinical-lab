@@ -173,7 +173,7 @@ export function ProgramBrandLanding({
         >
           <CinematicHeroContent
             composition={track === "jcat" ? "visual-right" : "centered"}
-            kicker={track === "fcps" ? "FCPS-1 product" : "MDMS-1 product"}
+            kicker={track === "fcps" ? "FCPS-1" : "MDMS-1"}
             title={pageTitle}
             subtitle={copy.heroSubtitle}
             blendedVisual={

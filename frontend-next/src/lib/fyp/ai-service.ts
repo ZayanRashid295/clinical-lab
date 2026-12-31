@@ -25,7 +25,7 @@ function evaluateStudentQuestionHeuristic(studentQuestion: string): AIResponse {
     }
   }
   return {
-    content: "Good question — continue building the history.",
+    content: "Good question. Continue building the history.",
     confidence: 0.65,
     shouldIntervene: false,
   }
@@ -41,13 +41,13 @@ function generatePatientResponseHeuristic(
 
   if (/when|start|begin|onset|how long/.test(q)) {
     return {
-      content: `They started a few days ago — the ${symptom.toLowerCase()} came on gradually and has been bothering me since.`,
+      content: `They started a few days ago. The ${symptom.toLowerCase()} came on gradually and has been bothering me since.`,
       confidence: 0.55,
     }
   }
   if (/pain|hurt|severe|scale|bad|worse/.test(q)) {
     return {
-      content: `It's uncomfortable — I'd say moderate most of the time, and it can feel worse with activity.`,
+      content: `It's uncomfortable. I'd say moderate most of the time, and it can feel worse with activity.`,
       confidence: 0.55,
     }
   }
