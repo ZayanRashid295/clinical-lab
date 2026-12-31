@@ -1261,6 +1261,13 @@ export const LANDING_V2_CSS = `
     max-width: min(calc(100vw - 2rem), 1440px) !important;
     max-height: 96vh;
     z-index: 320 !important;
+    /* a click beside the picture reaches the dark background, which closes it */
+    pointer-events: none !important;
+  }
+
+  .landing-v2-gallery-dialog img,
+  .landing-v2-gallery-dialog button {
+    pointer-events: auto;
   }
 
   body:has(.landing-v2-gallery-dialog) [data-slot="dialog-overlay"] {
@@ -1305,7 +1312,6 @@ export const LANDING_V2_CSS = `
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1314,8 +1320,9 @@ export const LANDING_V2_CSS = `
   .landing-v2-lightbox-scroll img {
     display: block;
     width: auto;
-    max-width: min(100%, 1400px);
-    max-height: min(90vh, calc(100vh - 3rem));
+    max-width: min(100%, 68vw, 1040px);
+    max-height: 80vh;
+    border-radius: 10px;
     height: auto;
     margin: 0 auto;
     object-fit: contain;
@@ -1361,6 +1368,18 @@ export const LANDING_V2_CSS = `
     font-weight: 600;
     letter-spacing: 0.02em;
     pointer-events: none;
+  }
+
+  @media (max-width: 900px) {
+    /* no room beside the picture: use the full width, with the cross above it */
+    .landing-v2-lightbox-scroll img {
+      max-width: 100%;
+      max-height: calc(100vh - 9rem);
+    }
+    .landing-v2-gallery-dialog .landing-v2-lightbox-close {
+      top: -3.25rem;
+      right: 0;
+    }
   }
 
   @media (max-width: 640px) {
