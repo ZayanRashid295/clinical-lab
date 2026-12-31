@@ -47,7 +47,7 @@ export function MedPrepAILanding({ actions }: { actions: MedPrepLandingActions }
             onClick: () => scrollTo("how-it-works"),
           }}
           stats={[
-            { num: "3,000+", label: "Exam-level questions" },
+            { num: "1,000+", label: "Exam-level questions" },
             { num: "100%", label: "Options explained" },
             { num: "Real", label: "Exam interface" },
             { num: "Live", label: "Progress tracking" },

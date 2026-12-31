@@ -86,7 +86,7 @@ const FAQ_DATA = [
   },
   {
     q: "How many questions are available?",
-    a: "Our question banks contain over 3,000 fully explained questions, all set at exam-level difficulty and organised by subject and topic.",
+    a: "Our question banks contain over 1,000 fully explained questions, all set at exam-level difficulty and organised by subject and topic.",
   },
   {
     q: "Is a free trial available?",
