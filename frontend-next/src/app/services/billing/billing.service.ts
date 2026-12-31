@@ -171,6 +171,23 @@ export interface PromotionQuote {
   accessEndsAt: string | null;
 }
 
+/** What the server accepts when a plan is saved. It calls the feature list `features`. */
+const planInput = (plan: Partial<BillingPlan>) => ({
+  name: plan.name,
+  description: plan.description ?? undefined,
+  monthlyPrice: plan.monthlyPrice,
+  yearlyPrice: plan.yearlyPrice,
+  currency: plan.currency,
+  trialEnabled: plan.trialEnabled,
+  trialDurationDays: plan.trialDurationDays,
+  features: plan.featuresJson,
+  displayOrder: plan.displayOrder,
+  isPopular: plan.isPopular,
+  isActive: plan.isActive,
+  isPublic: plan.isPublic,
+  isDefault: plan.isDefault,
+});
+
 export class BillingService extends BaseApiService {
   async getPublicPlans(): Promise<BillingPlan[]> {
     return this.get("/billing/plans/public");
@@ -181,11 +198,11 @@ export class BillingService extends BaseApiService {
   }
 
   async createPlan(data: Partial<BillingPlan>): Promise<BillingPlan> {
-    return this.post("/billing/plans", data);
+    return this.post("/billing/plans", planInput(data));
   }
 
   async updatePlan(id: string, data: Partial<BillingPlan>): Promise<BillingPlan> {
-    return this.patch(`/billing/plans/${id}`, data);
+    return this.patch(`/billing/plans/${id}`, planInput(data));
   }
 
   async deletePlan(id: string): Promise<void> {

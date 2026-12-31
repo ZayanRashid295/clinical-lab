@@ -28,10 +28,17 @@ export default function BillingPlanManagement() {
   const [featureKey, setFeatureKey] = useState("");
   const [featureName, setFeatureName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const openPlan = (plan: Partial<BillingPlan> | null) => {
+    setSaveError("");
+    setEditing(plan);
+  };
 
   const handleSave = async () => {
     if (!editing?.name) return;
     setSaving(true);
+    setSaveError("");
     try {
       if (editing.id) {
         await billingService.updatePlan(editing.id, editing);
@@ -40,6 +47,8 @@ export default function BillingPlanManagement() {
       }
       setEditing(null);
       await reload(true);
+    } catch (error) {
+      setSaveError(error instanceof Error && error.message ? error.message : "Please try again.");
     } finally {
       setSaving(false);
     }
@@ -60,7 +69,7 @@ export default function BillingPlanManagement() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--app-text)]">Subscription Plans</h1>
         <button
-          onClick={() => setEditing({ ...EMPTY_PLAN })}
+          onClick={() => openPlan({ ...EMPTY_PLAN })}
           className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
         >
           Create Plan
@@ -90,12 +99,12 @@ export default function BillingPlanManagement() {
                 <td className="p-3">${Number(plan.monthlyPrice).toFixed(2)}</td>
                 <td className="p-3">${Number(plan.yearlyPrice).toFixed(2)}</td>
                 <td className="p-3">
-                  {plan.trialEnabled ? `${plan.trialDurationDays} days` : "—"}
+                  {plan.trialEnabled ? `${plan.trialDurationDays} days` : "-"}
                 </td>
                 <td className="p-3">{plan.isActive ? "Active" : "Inactive"}</td>
                 <td className="p-3">
                   <button
-                    onClick={() => setEditing(plan)}
+                    onClick={() => openPlan(plan)}
                     className="text-primary-600 hover:underline dark:text-primary-400"
                   >
                     Edit
@@ -217,8 +226,13 @@ export default function BillingPlanManagement() {
                 </ul>
               </div>
             </div>
+            {saveError && (
+              <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+                The plan was not saved. {saveError}
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setEditing(null)} className="rounded border px-4 py-2 text-sm">
+              <button onClick={() => openPlan(null)} className="rounded border px-4 py-2 text-sm">
                 Cancel
               </button>
               <button
