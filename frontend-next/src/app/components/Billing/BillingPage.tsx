@@ -18,6 +18,7 @@ import {
 } from "@/app/services/billing/billing.service";
 import { CardForm } from "./CardForm";
 import { formatDay, formatMoney, per, planStatus } from "./billing-format";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 /** What the plan costs and what happens next, in one or two sentences. */
 function describe(summary: BillingSummary): string {
@@ -79,6 +80,7 @@ export default function BillingPage() {
   const [resuming, setResuming] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const checked = useRef(false);
+  useAutoRefresh(() => refresh(true), { every: 60_000, enabled: !confirmCancel && !changingCard && !resuming });
 
   const sub = summary?.subscription ?? null;
   const paid = !!summary?.managedByStripe;
@@ -90,7 +92,7 @@ export default function BillingPage() {
   useEffect(() => {
     if (!late || checked.current) return;
     checked.current = true;
-    void billingService.sync().then(refresh, () => undefined);
+    void billingService.sync().then(() => refresh(), () => undefined);
   }, [late, refresh]);
 
   const cancel = async () => {

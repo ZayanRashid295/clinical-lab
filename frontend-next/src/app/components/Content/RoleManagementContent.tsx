@@ -7,6 +7,7 @@ import RoleFormModal from "../Roles/RoleFormModal";
 import RoleViewModal from "../Roles/RoleViewModal";
 import DataManagementContent from "../../../shared/components/DataTable/DataManagementContent";
 import { roleTableConfig } from "../../config/tables/role-table.config";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function RoleManagementContent() {
   const { config } = useTheme();
@@ -22,7 +23,7 @@ export default function RoleManagementContent() {
       limit: 10,
     });
 
-  const { stats, loading: statsLoading, error: statsError } = useRoleStats();
+  const { stats, loading: statsLoading, refetch: refetchStats } = useRoleStats();
 
   const handleFiltersChange = (newFilters: Partial<any>) => {
     updateFilters(newFilters);
@@ -49,8 +50,11 @@ export default function RoleManagementContent() {
     updateFilters({ sortBy, sortOrder });
   };
 
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
+    void refetchStats();
   };
 
   const handleViewRole = (role: Role) => {
@@ -73,6 +77,7 @@ export default function RoleManagementContent() {
   const handleRoleSaved = (savedRole: Role) => {
     // Refresh the roles list to show updated data
     refetch();
+    void refetchStats();
   };
 
   const handleCloseFormModal = () => {

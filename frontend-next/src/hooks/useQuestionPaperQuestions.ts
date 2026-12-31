@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { QuestionPaperQuestionsService } from "../app/services/assessments/question-paper-questions.service";
 import {
   QuestionPaperQuestion,
@@ -15,7 +15,8 @@ interface UseQuestionPaperQuestionsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (
     newFilters: Partial<QuestionPaperQuestionQueryParams>
   ) => void;
@@ -47,13 +48,21 @@ const useQuestionPaperQuestions = (
 
   const questionPaperQuestionsService = useMemo(() => new QuestionPaperQuestionsService(), []);
 
-  const fetchQuestionPaperQuestions = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchQuestionPaperQuestions = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response =
         await questionPaperQuestionsService.getQuestionPaperQuestions(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setQuestionPaperQuestions(response);
@@ -63,6 +72,7 @@ const useQuestionPaperQuestions = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error
           ? err.message
@@ -70,7 +80,7 @@ const useQuestionPaperQuestions = (
       );
       setQuestionPaperQuestions([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [questionPaperQuestionsService, filters]);
 
@@ -85,9 +95,7 @@ const useQuestionPaperQuestions = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchQuestionPaperQuestions();
-  }, [fetchQuestionPaperQuestions]);
+  const refetch = useCallback((quiet = false) => fetchQuestionPaperQuestions(quiet), [fetchQuestionPaperQuestions]);
 
   return {
     questionPaperQuestions,

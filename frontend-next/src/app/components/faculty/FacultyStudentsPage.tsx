@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { facultyApiService } from "@/app/services/faculty/faculty-api.service";
 import { Input } from "@/components/ui/input";
@@ -14,17 +14,27 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyStudentsPage() {
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState<any[]>([]);
+  /** Only the answer for the latest search may be shown. */
+  const latest = useRef(0);
+
+  const load = useCallback(async () => {
+    const request = latest.current;
+    const students = await facultyApiService.listStudents(search || undefined);
+    if (request === latest.current) setRows(students);
+  }, [search]);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      void facultyApiService.listStudents(search || undefined).then(setRows);
-    }, 300);
+    latest.current++;
+    const t = setTimeout(() => void load(), 300);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [load]);
+
+  useAutoRefresh(load, { every: 60_000 });
 
   return (
     <div className="space-y-4">

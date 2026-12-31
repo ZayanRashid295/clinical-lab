@@ -9,6 +9,7 @@ import SystemFormModal from "./SystemFormModal";
 import SystemViewModal from "./SystemViewModal";
 import { SystemsService } from "../../services/systems/systems.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function SystemManagementContent() {
   const systemsService = useMemo(() => new SystemsService(), []);
@@ -30,6 +31,8 @@ export default function SystemManagementContent() {
   const handlePageChange = (page: number) => updateFilters({ page });
   const handlePageSizeChange = (pageSize: number) => updateFilters({ limit: pageSize, page: 1 });
   const handleSortChange = (sortBy: string, sortOrder: "asc" | "desc") => updateFilters({ sortBy: sortBy as SystemQueryParams["sortBy"], sortOrder });
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
     void refetchStats();

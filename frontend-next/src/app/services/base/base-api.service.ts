@@ -1,4 +1,5 @@
 import { ApiHttpError } from "./api-http-error";
+import { announceDataChange } from "./data-changes";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
@@ -20,6 +21,10 @@ function normalizeApiErrorBodyMessage(errorData: unknown, status: number): strin
 
 /** HTTP statuses that are normal “business rule” outcomes — avoid noisy dev logs. */
 const QUIET_HTTP_STATUSES = new Set([400, 401, 403, 404, 409, 422, 429]);
+
+/** Requests that change nothing other pages show, although they are not GET. */
+const READ_ONLY =
+  /^\/billing\/(sync|setup-intent|promotions\/quote)$|^\/study-groups\/[^/]+\/read$|^\/auth\/profile\/ui-preferences$/;
 
 export abstract class BaseApiService {
   protected baseURL: string;
@@ -79,6 +84,10 @@ export abstract class BaseApiService {
         }
 
         throw new ApiHttpError(msg, response.status, errorData);
+      }
+
+      if (config.method && config.method !== "GET" && !READ_ONLY.test(endpoint)) {
+        announceDataChange();
       }
 
       const text = await response.text();

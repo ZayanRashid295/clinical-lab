@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/shared/utils/cn";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type Message = {
   id: string;
@@ -35,20 +36,27 @@ export function FacultyThreadChat({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const refresh = useCallback(async () => {
+  /** Only the messages of the open conversation may be shown. */
+  const latest = useRef(0);
+
+  /** `quiet` keeps the messages on the page while they are refreshed. */
+  const refresh = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     if (!threadId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     try {
       const data = await loadThread(threadId);
-      setMessages(data.messages ?? []);
+      if (request === latest.current) setMessages(data.messages ?? []);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [threadId, loadThread]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useAutoRefresh(() => refresh(true), { every: 10_000, enabled: !!threadId && !sending });
 
   const onSend = async () => {
     const text = draft.trim();
@@ -57,7 +65,7 @@ export function FacultyThreadChat({
     try {
       await sendMessage(threadId, text);
       setDraft("");
-      await refresh();
+      await refresh(true);
     } finally {
       setSending(false);
     }

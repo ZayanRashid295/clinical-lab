@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TopicsService } from "../app/services/content/topics.service";
 import { Topic, TopicQueryParams } from "../app/types/content";
 
@@ -12,7 +12,8 @@ interface UseTopicsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<TopicQueryParams>) => void;
   filters: TopicQueryParams;
 }
@@ -39,12 +40,20 @@ const useTopics = (
 
   const topicsService = useMemo(() => new TopicsService(), []);
 
-  const fetchTopics = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchTopics = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await topicsService.getTopics(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setTopics(response);
@@ -54,12 +63,13 @@ const useTopics = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch topics"
       );
       setTopics([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [topicsService, filters]);
 
@@ -74,9 +84,7 @@ const useTopics = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchTopics();
-  }, [fetchTopics]);
+  const refetch = useCallback((quiet = false) => fetchTopics(quiet), [fetchTopics]);
 
   return {
     topics,

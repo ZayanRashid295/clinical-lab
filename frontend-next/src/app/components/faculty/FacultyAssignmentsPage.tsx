@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyAssignmentsPage() {
   const [list, setList] = useState<any[]>([]);
@@ -19,10 +20,11 @@ export function FacultyAssignmentsPage() {
   const [instructions, setInstructions] = useState("");
   const [dueAt, setDueAt] = useState("");
 
-  const reload = () => void facultyApiService.listAssignments().then(setList);
+  const reload = () => facultyApiService.listAssignments().then(setList);
+  useAutoRefresh(reload);
 
   useEffect(() => {
-    reload();
+    void reload();
   }, []);
 
   const create = async () => {
@@ -36,12 +38,12 @@ export function FacultyAssignmentsPage() {
     setTitle("");
     setInstructions("");
     setDueAt("");
-    reload();
+    void reload();
   };
 
   const publish = async (id: string) => {
     await facultyApiService.publishAssignment(id);
-    reload();
+    void reload();
   };
 
   return (

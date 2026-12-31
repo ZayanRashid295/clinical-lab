@@ -45,6 +45,7 @@ import {
 } from "@/hooks/useSubscriptionUpgradeModal";
 import { APP_GLASS_CARD, APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const DIFF_COLORS: Record<string, string> = {
   easy: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
@@ -122,6 +123,8 @@ export default function MockExamsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAutoRefresh(() => load(true), { every: 60_000 });
 
   // While an exam is open: say when its time is up, and then fetch its result.
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, Upload } from "lucide-react";
 import {
@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "@/app/services/base/api-http-error";
 import { isAdminUser } from "@/app/utils/is-admin-user";
 import { PageHeader, PageShell } from "@/shared/ui/page";
 import { Button } from "@/shared/ui/button";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 25;
 const SURFACE =
@@ -59,7 +60,6 @@ function UploadHistory() {
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,19 +71,36 @@ function UploadHistory() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  /** `quiet` keeps the list on the page while loading, and when it fails. */
+  const load = useCallback(
+    async (quiet = false) => {
+      const request = quiet ? latest.current : ++latest.current;
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const res = await service.listUploads({ page, limit: PAGE_SIZE, status, search });
+        if (request !== latest.current) return;
+        setResult(res);
+        setError(null);
+      } catch (e) {
+        if (!quiet && request === latest.current) setError(getApiErrorMessage(e, "Could not load the upload history."));
+      } finally {
+        if (!quiet && request === latest.current) setLoading(false);
+      }
+    },
+    [service, page, status, search]
+  );
+
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    service
-      .listUploads({ page, limit: PAGE_SIZE, status, search })
-      .then((res) => !cancelled && setResult(res))
-      .catch((e) => !cancelled && setError(getApiErrorMessage(e, "Could not load the upload history.")))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [service, page, status, search, reload]);
+    void load();
+  }, [load]);
+
+  useAutoRefresh(() => load(true));
 
   const pickStatus = useCallback((next?: UploadStatus) => {
     setStatus(next);
@@ -102,7 +119,7 @@ function UploadHistory() {
         description="Every question file uploaded, whether it was saved, and why not if it wasn't."
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setReload((n) => n + 1)} disabled={loading}>
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
               <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
@@ -145,7 +162,7 @@ function UploadHistory() {
         {error ? (
           <div className="p-10 text-center text-sm text-red-600 dark:text-red-400">
             {error}{" "}
-            <button type="button" className="underline" onClick={() => setReload((n) => n + 1)}>
+            <button type="button" className="underline" onClick={() => void load()}>
               Try again
             </button>
           </div>

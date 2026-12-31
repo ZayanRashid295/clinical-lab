@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { QuestionPapersService } from "../app/services/assessments/question-papers.service";
 import {
   QuestionPaper,
@@ -15,7 +15,8 @@ interface UseQuestionPapersResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<QuestionPaperQueryParams>) => void;
   filters: QuestionPaperQueryParams;
 }
@@ -42,12 +43,20 @@ const useQuestionPapers = (
 
   const questionPapersService = useMemo(() => new QuestionPapersService(), []);
 
-  const fetchQuestionPapers = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchQuestionPapers = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await questionPapersService.getQuestionPapers(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setQuestionPapers(response);
@@ -57,6 +66,7 @@ const useQuestionPapers = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error
           ? err.message
@@ -64,7 +74,7 @@ const useQuestionPapers = (
       );
       setQuestionPapers([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [questionPapersService, filters]);
 
@@ -79,9 +89,7 @@ const useQuestionPapers = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchQuestionPapers();
-  }, [fetchQuestionPapers]);
+  const refetch = useCallback((quiet = false) => fetchQuestionPapers(quiet), [fetchQuestionPapers]);
 
   return {
     questionPapers,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import {
   Select,
@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { qaAdminService, type QaIssueCard } from "@/app/services/question-review/qa-admin.service";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { IssueCard } from "./IssueCard";
 import { InboxSummaryBar } from "./InboxSummaryBar";
 
@@ -19,28 +20,27 @@ export function QAInbox() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
   const load = useCallback(async (showLoading = false) => {
+    const request = showLoading ? ++latest.current : latest.current;
     if (showLoading) setLoading(true);
     try {
       const data = await qaAdminService.listInbox(filters);
-      setIssues(data);
+      if (request === latest.current) setIssues(data);
     } catch {
       // Keep the last successful result during a transient refresh failure.
     } finally {
-      if (showLoading) setLoading(false);
+      if (showLoading && request === latest.current) setLoading(false);
     }
   }, [filters]);
 
   useEffect(() => {
     void load(true);
-    const interval = window.setInterval(() => void load(), 15_000);
-    const refreshOnFocus = () => void load();
-    window.addEventListener("focus", refreshOnFocus);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", refreshOnFocus);
-    };
   }, [load]);
+
+  useAutoRefresh(() => load(), { every: 15_000 });
 
   const setFilter = (key: string, value: string) => {
     setFilters((f) => {

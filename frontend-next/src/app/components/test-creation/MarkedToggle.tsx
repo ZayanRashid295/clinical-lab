@@ -20,13 +20,12 @@ export function MarkedToggle({ isMarked, onMarkedChange, selectedPool, refreshTr
   useEffect(() => {
     const fetchMarkedCount = async () => {
       try {
-        setLoading(true);
         // Fetch stats to get marked count
         const data = await questionPapersService.getUserQuestionPoolStats(undefined);
         setMarkedCount(data.marked);
       } catch (error) {
         console.error("Failed to fetch marked count:", error);
-        setMarkedCount(0);
+        setMarkedCount((known) => known ?? 0);
       } finally {
         setLoading(false);
       }

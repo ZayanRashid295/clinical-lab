@@ -11,7 +11,8 @@ interface UseTopicStatsResult {
   stats: TopicStats | null;
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  /** `quiet` keeps the numbers on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
 }
 
 const useTopicStats = (): UseTopicStatsResult => {
@@ -21,18 +22,21 @@ const useTopicStats = (): UseTopicStatsResult => {
 
   const topicsService = useMemo(() => new TopicsService(), []);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       const response = await topicsService.getTopicStats();
       setStats(response);
     } catch (err) {
+      if (quiet) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch topic stats"
       );
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [topicsService]);
 

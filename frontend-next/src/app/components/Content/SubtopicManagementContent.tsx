@@ -8,6 +8,7 @@ import SubtopicFormModal from "./SubtopicFormModal";
 import SubtopicViewModal from "./SubtopicViewModal";
 import { SubtopicsService } from "../../services/content/subtopics.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function SubtopicManagementContent() {
   const subtopicsService = useMemo(() => new SubtopicsService(), []);
@@ -29,6 +30,8 @@ export default function SubtopicManagementContent() {
   const handlePageChange = (page: number) => updateFilters({ page });
   const handlePageSizeChange = (pageSize: number) => updateFilters({ limit: pageSize, page: 1 });
   const handleSortChange = (sortBy: string, sortOrder: "asc" | "desc") => updateFilters({ sortBy: sortBy as SubtopicQueryParams["sortBy"], sortOrder });
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
     void refetchStats();

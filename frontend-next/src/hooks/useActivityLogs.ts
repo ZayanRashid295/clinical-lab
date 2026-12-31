@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ActivityLogsService } from "../app/services/admin/activity-logs.service";
 import {
   ActivityLog,
@@ -17,7 +17,8 @@ interface UseActivityLogsResult {
     totalPages: number;
   } | null;
   filterOptions: ActivityLogFilterOptions | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<ActivityLogQueryParams>) => void;
   filters: ActivityLogQueryParams;
   exportCsv: () => Promise<void>;
@@ -49,18 +50,27 @@ const useActivityLogs = (
 
   const service = useMemo(() => new ActivityLogsService(), []);
 
-  const fetchLogs = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchLogs = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       const response = await service.getLogs(filters);
+      if (request !== latest.current) return;
+      setError(null);
       setLogs(response.data);
       setPagination(response.pagination);
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch activity logs");
       setLogs([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [service, filters]);
 
@@ -82,9 +92,7 @@ const useActivityLogs = (
     [],
   );
 
-  const refetch = useCallback(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+  const refetch = useCallback((quiet = false) => fetchLogs(quiet), [fetchLogs]);
 
   const exportCsv = useCallback(async () => {
     try {

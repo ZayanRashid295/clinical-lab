@@ -8,16 +8,20 @@ export function useBilling(enabled = true) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const data = await billingService.getMyBilling();
       setSummary(data);
+      setError(null);
     } catch (e: unknown) {
-      setError(getApiErrorMessage(e, "Please try again."));
+      if (!quiet) setError(getApiErrorMessage(e, "Please try again."));
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
@@ -33,17 +37,20 @@ export function useBillingPlans(publicOnly = true) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const reload = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       setPlans(
         publicOnly ? await billingService.getPublicPlans() : await billingService.getAdminPlans()
       );
+      setError(null);
     } catch (e: unknown) {
-      setError(getApiErrorMessage(e, "Please try again."));
+      if (!quiet) setError(getApiErrorMessage(e, "Please try again."));
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [publicOnly]);
 

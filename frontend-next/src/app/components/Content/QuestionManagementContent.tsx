@@ -8,6 +8,7 @@ import QuestionFormModal from "./QuestionFormModal";
 import QuestionViewModal from "./QuestionViewModal";
 import { QuestionsService } from "../../services/questions/questions.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function QuestionManagementContent() {
   const questionsService = useMemo(() => new QuestionsService(), []);
@@ -64,6 +65,8 @@ export default function QuestionManagementContent() {
       sortOrder,
     });
   };
+
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
 
   const handleRefresh = () => {
     refetch();

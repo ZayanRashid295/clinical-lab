@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { TestModeSelector } from "./TestModeSelector";
 import { QuestionPoolSelector } from "./QuestionPoolSelector";
 import { MarkedToggle } from "./MarkedToggle";
@@ -36,6 +36,7 @@ import {
   useStudyFeatureGate,
 } from "@/hooks/useSubscriptionUpgradeModal";
 import { POOL_LABELS, type QuestionPool } from "@/app/utils/question-pool";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 interface ValidationErrors {
   systems?: string;
@@ -69,27 +70,16 @@ export default function StudyCreateTestPage() {
   const [loadingCount, setLoadingCount] = useState(false);
   const [showInsufficientQuestionsDialog, setShowInsufficientQuestionsDialog] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  /** Tell a refresh, which leaves the page as it is, from a change of the choices. */
+  const seenSystems = useRef(refreshTrigger);
+  const seenCounts = useRef(refreshTrigger);
   const [showQuickGuide, setShowQuickGuide] = useState(false);
   const {
     ensureAccess,
     UpgradeModal: SubscriptionUpgradeModal,
   } = useStudyFeatureGate(STUDY_FEATURE_KEYS.createTest, "Create Test");
 
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        setRefreshTrigger((prev) => prev + 1);
-      }
-    };
-    const handleFocus = () => setRefreshTrigger((prev) => prev + 1);
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("focus", handleFocus);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("focus", handleFocus);
-    };
-  }, []);
+  useAutoRefresh(() => setRefreshTrigger((prev) => prev + 1), { every: 60_000 });
 
   const handleSystemsChange = (changed: CurriculumSystem[], selected: boolean) => {
     const next = setSystems(selection, changed, selected);
@@ -105,6 +95,8 @@ export default function StudyCreateTestPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const quiet = seenSystems.current !== refreshTrigger;
+    seenSystems.current = refreshTrigger;
     new QuestionsService()
       .getTestCreationData({ pool: selectedPool, marked: isMarked ? true : undefined })
       .then((data) => {
@@ -115,6 +107,7 @@ export default function StudyCreateTestPage() {
       .catch((err) => {
         if (cancelled) return;
         console.error("Failed to fetch test creation data:", err);
+        if (quiet) return;
         setSystemsError("Failed to load systems and topics. Please try again.");
       });
     return () => {
@@ -134,7 +127,8 @@ export default function StudyCreateTestPage() {
   useEffect(() => {
     // Only the answer for the latest selection may be shown.
     let cancelled = false;
-    setLoadingCount(true);
+    if (seenCounts.current === refreshTrigger) setLoadingCount(true);
+    seenCounts.current = refreshTrigger;
     const timeoutId = setTimeout(async () => {
       try {
         const stats = await fetchPoolStats();

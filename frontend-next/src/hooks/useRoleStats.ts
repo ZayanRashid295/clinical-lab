@@ -11,7 +11,8 @@ interface UseRoleStatsResult {
   stats: RoleStats | null;
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  /** `quiet` keeps the numbers on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
 }
 
 const useRoleStats = (): UseRoleStatsResult => {
@@ -21,20 +22,23 @@ const useRoleStats = (): UseRoleStatsResult => {
 
   const rolesService = useMemo(() => new RolesService(), []);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await rolesService.getRoleStats();
       setStats(response);
     } catch (err) {
+      if (quiet) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch role stats"
       );
       setStats(null);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [rolesService]);
 
@@ -42,9 +46,7 @@ const useRoleStats = (): UseRoleStatsResult => {
     fetchStats();
   }, [fetchStats]);
 
-  const refetch = useCallback(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const refetch = useCallback((quiet = false) => fetchStats(quiet), [fetchStats]);
 
   return {
     stats,

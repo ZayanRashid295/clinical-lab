@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { billingService, BillingPromotion, BillingPromotionType } from "@/app/services/billing/billing.service";
 import { useBillingPlans } from "@/hooks/useBilling";
 import { Plus, Copy, Archive, Loader2 } from "lucide-react";
 import { useConfirm } from "@/hooks/useConfirm";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PROMO_TYPES: { value: BillingPromotionType; label: string }[] = [
   { value: "PERCENTAGE", label: "Percentage off" },
@@ -27,28 +28,34 @@ const emptyForm: Partial<BillingPromotion> = {
 
 export default function PromotionManagement() {
   const { confirm } = useConfirm();
-  const { plans } = useBillingPlans(false);
+  const { plans, reload: reloadPlans } = useBillingPlans(false);
   const [promotions, setPromotions] = useState<BillingPromotion[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Partial<BillingPromotion> | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  /** Only the answer for the latest search may be shown. */
+  const latest = useRef(0);
+
+  const load = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
+    if (!quiet) setLoading(true);
     try {
       const res = await billingService.getPromotions(
         search ? { search } : undefined
       );
-      setPromotions(res.data);
+      if (request === latest.current) setPromotions(res.data);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [search]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useAutoRefresh(() => Promise.all([load(true), reloadPlans(true)]));
 
   const handleSave = async () => {
     if (!editing?.code) return;

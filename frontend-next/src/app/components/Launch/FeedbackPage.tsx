@@ -36,6 +36,7 @@ import {
 } from "./feedback-options";
 import { FeedbackTicketView } from "./FeedbackTicketView";
 import { Choice, FormDialog } from "./FormDialog";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 30;
 /** The most the server sends at once. */
@@ -139,8 +140,11 @@ function TicketList() {
     [load]
   );
 
+  useAutoRefresh(() => load(true), { enabled: !loadingMore });
+
   const loadMore = async () => {
-    const request = latest.current;
+    // A refresh that is still under way knows fewer rows.
+    const request = ++latest.current;
     setLoadingMore(true);
     try {
       const { rows, more } = await fetchPage(items?.length ?? 0);

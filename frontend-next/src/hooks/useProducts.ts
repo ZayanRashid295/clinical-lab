@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ProductsService } from "../app/services/products/products.service";
 import { Product, ProductQueryParams } from "../app/types/product";
 
@@ -12,7 +12,8 @@ interface UseProductsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<ProductQueryParams>) => void;
   filters: ProductQueryParams;
 }
@@ -39,12 +40,20 @@ const useProducts = (
 
   const productsService = useMemo(() => new ProductsService(), []);
 
-  const fetchProducts = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchProducts = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await productsService.getProducts(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       // Handle both PaginatedResponse and Product[] return types
       if (Array.isArray(response)) {
@@ -55,12 +64,13 @@ const useProducts = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch products"
       );
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [productsService, filters]);
 
@@ -75,9 +85,7 @@ const useProducts = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  const refetch = useCallback((quiet = false) => fetchProducts(quiet), [fetchProducts]);
 
   return {
     products,

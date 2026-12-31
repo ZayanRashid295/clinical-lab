@@ -24,6 +24,7 @@ import {
   SelectValue,
   SELECT_EMPTY_VALUE,
 } from "@/shared/ui/select";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 function FilterSelect({
   label,
@@ -214,6 +215,8 @@ export default function ActivityLogsManagementContent() {
       page: 1,
     });
   };
+
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
 
   const handleRefresh = () => {
     refetch();

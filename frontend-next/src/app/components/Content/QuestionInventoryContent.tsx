@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { Download, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { QuestionsService } from "@/app/services/questions/questions.service";
 import { CategoriesService } from "@/app/services/categories/categories.service";
@@ -7,6 +7,7 @@ import { PageHeader, PageShell, StatTile } from "@/shared/ui/page";
 import { Button } from "@/shared/ui/button";
 import { isAdminUser } from "@/app/utils/is-admin-user";
 import { useToast } from "@/shared/ui/use-toast";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 interface NamedItem {
   id: string;
@@ -268,10 +269,17 @@ function QuestionInventory() {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"counts" | "questions">("counts");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setProgress(null);
+  /** Only the latest full load may fill the list. */
+  const latest = useRef(0);
+
+  /** `quiet` keeps the list on the page while loading, and when it fails. */
+  const load = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+      setProgress(null);
+    }
     try {
       const out: InventoryRow[] = [];
       let page = 1;
@@ -288,14 +296,17 @@ function QuestionInventory() {
         out.push(...data.map(toRow));
         if (Array.isArray(res)) break;
         totalPages = res.pagination?.totalPages ?? 1;
-        setProgress({ loaded: out.length, total: res.pagination?.total ?? out.length });
+        if (request !== latest.current) return;
+        if (!quiet) setProgress({ loaded: out.length, total: res.pagination?.total ?? out.length });
         page += 1;
       } while (page <= totalPages);
+      if (request !== latest.current) return;
       setRows(sortRows(out));
+      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load questions.");
+      if (!quiet) setError(e instanceof Error ? e.message : "Could not load questions.");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [service]);
 
@@ -303,12 +314,24 @@ function QuestionInventory() {
     void load();
   }, [load]);
 
+  const loadCategories = useCallback(
+    () =>
+      new CategoriesService()
+        .getCategories({ status: "ACTIVE", listAll: true })
+        .then((res) => setCategories(Array.isArray(res) ? res : res.data))
+        .catch((e) => console.error("Could not load categories:", e)),
+    []
+  );
+
   useEffect(() => {
-    new CategoriesService()
-      .getCategories({ status: "ACTIVE", listAll: true })
-      .then((res) => setCategories(Array.isArray(res) ? res : res.data))
-      .catch((e) => console.error("Could not load categories:", e));
-  }, []);
+    void loadCategories();
+  }, [loadCategories]);
+
+  // This page holds the whole question bank, so it is loaded less often than others.
+  useAutoRefresh(() => Promise.all([load(true), loadCategories()]), {
+    every: 120_000,
+    enabled: !loading && !assigning && !exporting,
+  });
 
   // Options narrow as the parent filter is chosen.
   const systems = useMemo(() => uniq(rows.map((r) => r.system)), [rows]);

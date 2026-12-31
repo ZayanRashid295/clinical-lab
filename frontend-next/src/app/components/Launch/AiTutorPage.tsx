@@ -41,6 +41,7 @@ import {
 import { APP_GLASS_CARD } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
 import { AI_TUTOR_DRAFT_KEY } from "@/app/config/ai-tutor";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const STARTERS: Array<{
   text: string;
@@ -167,6 +168,23 @@ export default function AiTutorPage() {
   useEffect(() => {
     loadActive();
   }, [loadActive]);
+
+  useAutoRefresh(
+    async () => {
+      const [list, open] = await Promise.all([
+        aiTutorService.listConversations(),
+        activeId ? aiTutorService.getConversation(activeId) : null,
+      ]);
+      if (Array.isArray(list)) setConvos(list);
+      // Not when another chat was opened, or a message sent, in the meantime.
+      if (open) {
+        setActive((prev) =>
+          prev?.id === open.id && open.messages.length >= prev.messages.length ? open : prev
+        );
+      }
+    },
+    { every: 0, enabled: !sending && !creating }
+  );
 
   useEffect(() => {
     if (scrollRef.current) {

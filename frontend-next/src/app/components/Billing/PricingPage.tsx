@@ -21,6 +21,7 @@ import {
 } from "@/app/services/billing/billing.service";
 import { Checkout } from "./Checkout";
 import { formatDay, formatMoney, INTERVAL_LABELS, per, planPrice } from "./billing-format";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 function PlanCard({
   plan,
@@ -105,6 +106,7 @@ export default function PricingPage() {
   const signedIn = authService.isAuthenticated();
   const { plans, loading: plansLoading, error: plansError, reload } = useBillingPlans();
   const { summary, loading, error: billingError, refresh } = useBilling(signedIn);
+  useAutoRefresh(() => Promise.all([reload(true), signedIn && refresh(true)]), { every: 60_000 });
   const [chosenInterval, setChosenInterval] = useState<BillingInterval | null>(null);
   const [switchTo, setSwitchTo] = useState<BillingPlan | null>(null);
 

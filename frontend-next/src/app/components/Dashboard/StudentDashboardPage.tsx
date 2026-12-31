@@ -68,6 +68,7 @@ import {
   rankedRows,
   useDashboardAchievements,
 } from "@/app/components/Dashboard/DashboardAchievements";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type CaseLimitsPayload = {
   hasMedprepAccess: boolean;
@@ -257,8 +258,9 @@ export default function StudentDashboardPage() {
     setDisplayName(raw?.split("@")[0]?.trim() || "there");
   }, []);
 
-  const loadAll = async () => {
-    setLoading(true);
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  const loadAll = async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const [dashResult, tasksResult] = await Promise.allSettled([
         studentStatsService.dashboard(),
@@ -272,17 +274,20 @@ export default function StudentDashboardPage() {
       // What was loaded before stays on the page when a refresh fails.
       if (dashResult.status === "fulfilled") setStats(dashResult.value);
       if (tasksResult.status === "fulfilled") setTasks(tasksResult.value ?? []);
-      setLoadFailed(
-        dashResult.status === "rejected" || (tasksResult.status === "rejected" && !blocked)
-      );
+      const failed =
+        dashResult.status === "rejected" || (tasksResult.status === "rejected" && !blocked);
+      if (!quiet || !failed) setLoadFailed(failed);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   };
 
   useEffect(() => {
     void loadAll();
   }, []);
+
+  // Achievements and features update themselves.
+  useAutoRefresh(() => Promise.all([loadAll(true), refreshBilling(true)]), { every: 60_000 });
 
   const refreshAll = () => {
     void loadAll();

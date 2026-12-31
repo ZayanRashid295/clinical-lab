@@ -11,6 +11,7 @@ import { isTestFinished } from "@/app/utils/test-completion";
 import { MIN_ANSWERED_TO_JUDGE, scoreBar, scoreTone, STRONG_FROM, WEAK_BELOW } from "@/app/utils/score-level";
 import { modeLabel } from "@/app/utils/test-labels";
 import { cn } from "@/shared/utils/cn";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 interface TestSummary {
   id: string;
@@ -116,9 +117,12 @@ export default function PerformanceDashboardPage() {
   const [topics, setTopics] = useState<TopicPerformance[] | null>([]);
   const [showAll, setShowAll] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setFailed(false);
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setFailed(false);
+    }
     try {
       const user = authService.getCurrentUser();
       if (!user?.id) return;
@@ -129,6 +133,8 @@ export default function PerformanceDashboardPage() {
         console.error("Failed to load the topics:", err);
         return null;
       });
+
+      if (quiet && !topicRows) return;
 
       const summaries = papers
         .map((paper): TestSummary => {
@@ -156,17 +162,20 @@ export default function PerformanceDashboardPage() {
       setTests(finished);
       setUnfinishedCount(summaries.length - finished.length);
       setTopics(topicRows);
+      setFailed(false);
     } catch (err) {
       console.error("Failed to load the tests:", err);
-      setFailed(true);
+      if (!quiet) setFailed(true);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAutoRefresh(() => load(true), { every: 60_000 });
 
   const totals = useMemo(() => {
     const questions = tests.reduce((sum, t) => sum + t.questionCount, 0);

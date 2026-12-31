@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { UsersService } from "../app/services/users/users.service";
 import { User, UserQueryParams, UserFilters } from "../app/types/user";
 
@@ -12,7 +12,8 @@ interface UseUsersResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<UserFilters>) => void;
   filters: UserQueryParams;
 }
@@ -37,12 +38,20 @@ const useUsers = (initialFilters: UserQueryParams = {}): UseUsersResult => {
 
   const usersService = useMemo(() => new UsersService(), []);
 
-  const fetchUsers = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchUsers = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await usersService.getUsers(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       // Handle both PaginatedResponse and User[] return types
       if (Array.isArray(response)) {
@@ -53,10 +62,11 @@ const useUsers = (initialFilters: UserQueryParams = {}): UseUsersResult => {
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch users");
       setUsers([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [usersService, filters]);
 
@@ -68,9 +78,7 @@ const useUsers = (initialFilters: UserQueryParams = {}): UseUsersResult => {
     setFilters((prev) => ({ ...prev, ...newFilters } as UserQueryParams));
   }, []);
 
-  const refetch = useCallback(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+  const refetch = useCallback((quiet = false) => fetchUsers(quiet), [fetchUsers]);
 
   return {
     users,

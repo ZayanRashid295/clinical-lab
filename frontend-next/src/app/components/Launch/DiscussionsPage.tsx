@@ -20,8 +20,11 @@ import { getApiErrorMessage, toastApiError } from "@/app/services/base/api-http-
 import { DiscussionDetail } from "./DiscussionDetail";
 import { DiscussionFormDialog, EMPTY_DRAFT } from "./DiscussionDialogs";
 import { CATEGORIES, categoryLabel, plainPreview, replyCountLabel, timeAgo } from "./discussion-text";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 30;
+/** The server sends no more than this at once. */
+const MAX_TAKE = 100;
 const SEARCH_DELAY_MS = 300;
 
 export default function DiscussionsPage() {
@@ -46,6 +49,8 @@ function DiscussionList() {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   /** Only the newest request may fill the list. */
   const latest = useRef(0);
+  const shown = useRef(items);
+  shown.current = items;
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS);
@@ -53,33 +58,35 @@ function DiscussionList() {
   }, [searchText]);
 
   const fetchPage = useCallback(
-    async (skip: number) => {
+    async (skip: number, size = PAGE_SIZE) => {
       // One more than shown tells whether there is a next page.
       const rows = await discussionsService.list({
         search: search || undefined,
         context: context === "ALL" ? undefined : context,
         skip,
-        take: PAGE_SIZE + 1,
+        take: size + 1,
       });
-      return { rows: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE };
+      return { rows: rows.slice(0, size), more: rows.length > size };
     },
     [search, context]
   );
 
-  const load = useCallback(async () => {
-    const request = ++latest.current;
-    setLoading(true);
+  /** `quiet` keeps the list on the page while it is refreshed. */
+  const load = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
+    if (!quiet) setLoading(true);
     try {
-      const { rows, more } = await fetchPage(0);
+      const size = quiet ? Math.min(Math.max(shown.current?.length ?? 0, PAGE_SIZE), MAX_TAKE - 1) : PAGE_SIZE;
+      const { rows, more } = await fetchPage(0, size);
       if (request !== latest.current) return;
       setItems(rows);
       setHasMore(more);
       setError(null);
     } catch (e: unknown) {
-      if (request !== latest.current) return;
+      if (quiet || request !== latest.current) return;
       setError(getApiErrorMessage(e, "Couldn’t load the discussions."));
     } finally {
-      if (request === latest.current) {
+      if (!quiet && request === latest.current) {
         setLoading(false);
         setLoadingMore(false);
       }
@@ -93,8 +100,11 @@ function DiscussionList() {
     };
   }, [load]);
 
+  useAutoRefresh(() => load(true), { enabled: !loadingMore });
+
   const loadMore = async () => {
-    const request = latest.current;
+    // A refresh that is still under way knows fewer rows.
+    const request = ++latest.current;
     setLoadingMore(true);
     try {
       const { rows, more } = await fetchPage(items?.length ?? 0);
@@ -163,7 +173,7 @@ function DiscussionList() {
           title="Discussions couldn’t be loaded"
           description={error}
           action={
-            <Button onClick={load} disabled={loading}>
+            <Button onClick={() => void load()} disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Try again
             </Button>

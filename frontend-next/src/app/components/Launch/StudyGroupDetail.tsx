@@ -55,6 +55,7 @@ import {
   TransferDialog,
   type GroupDraft,
 } from "./StudyGroupDialogs";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 /** As many messages as the server sends at once. */
 const POSTS_PER_PAGE = 50;
@@ -105,18 +106,25 @@ export function StudyGroupDetail({ id }: { id: string }) {
   const [unseen, setUnseen] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const loaded = useRef(false);
+  /** Counts changes made here, so that an answer asked for before them is not shown. */
+  const changes = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   /** What the next change of the messages does to the scroll position. */
   const scrollTo = useRef<"bottom" | { fromBottom: number } | null>("bottom");
   const meId = authService.getCurrentUser()?.id;
 
-  const update = (change: (prev: Group) => Group) => setG((prev) => (prev ? change(prev) : prev));
+  const update = (change: (prev: Group) => Group) => {
+    changes.current++;
+    setG((prev) => (prev ? change(prev) : prev));
+  };
 
   /** The first load shows a spinner; later ones refresh what is on the page. */
   const load = useCallback(async () => {
     if (!loaded.current) setProblem(null);
+    const before = changes.current;
     try {
       const group = await studyGroupsService.findOne(id);
+      if (loaded.current && before !== changes.current) return;
       const newest = mergePosts(group.posts);
       setG(group);
       setPosts((prev) => {
@@ -144,6 +152,8 @@ export function StudyGroupDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  useAutoRefresh(load, { every: 60_000, enabled: !loadingOlder });
+
   // Whoever has the group on screen has read what they were notified about.
   useEffect(() => {
     const markRead = () => {
@@ -168,15 +178,20 @@ export function StudyGroupDetail({ id }: { id: string }) {
   };
 
   const showPost = (post: StudyGroupPost) => {
+    changes.current++;
     if (post.authorId === meId || nearBottom()) scrollTo.current = "bottom";
     else setUnseen(true);
     setPosts((prev) => mergePosts(prev, [post]));
   };
   const changePost = (post: StudyGroupPost) => {
+    changes.current++;
     if (nearBottom()) scrollTo.current = "bottom";
     setPosts((prev) => (post.pinned || prev.some((p) => p.id === post.id) ? mergePosts(prev, [post]) : prev));
   };
-  const dropPost = (postId: string) => setPosts((prev) => prev.filter((p) => p.id !== postId));
+  const dropPost = (postId: string) => {
+    changes.current++;
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+  };
   const dropMember = (userId: string, memberCount: number) =>
     update((prev) => ({
       ...prev,

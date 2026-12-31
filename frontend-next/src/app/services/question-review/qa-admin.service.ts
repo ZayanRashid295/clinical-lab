@@ -1,3 +1,5 @@
+import { announceDataChange } from "@/app/services/base/data-changes";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 function authHeaders(): Record<string, string> {
@@ -26,6 +28,7 @@ async function adminRequest<T>(
         : `Request failed (${response.status})`
     );
   }
+  if (options.method && options.method !== "GET") announceDataChange();
   return data as T;
 }
 

@@ -20,8 +20,11 @@ import {
   JoinByCodeDialog,
   memberCountLabel,
 } from "./StudyGroupDialogs";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 30;
+/** The server sends no more than this at once. */
+const MAX_TAKE = 100;
 const SEARCH_DELAY_MS = 300;
 
 type Tab = "mine" | "discover";
@@ -48,6 +51,8 @@ function GroupList() {
   const [draft, setDraft] = useState(EMPTY_GROUP);
   /** Only the newest request may fill the list. */
   const latest = useRef(0);
+  const shown = useRef(items);
+  shown.current = items;
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS);
@@ -58,31 +63,36 @@ function GroupList() {
   const query = tab === "discover" ? search : "";
 
   const fetchPage = useCallback(
-    async (skip: number) => {
+    async (skip: number, size = PAGE_SIZE) => {
       if (tab === "mine") return { rows: await studyGroupsService.listMine(), more: false };
       // One more than shown tells whether there is a next page.
       const rows = await studyGroupsService.discover({
         search: query || undefined,
         skip,
-        take: PAGE_SIZE + 1,
+        take: size + 1,
       });
-      return { rows: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE };
+      return { rows: rows.slice(0, size), more: rows.length > size };
     },
     [tab, query]
   );
 
-  const load = useCallback(async () => {
-    const request = ++latest.current;
-    setItems(null);
-    setError(null);
-    setLoadingMore(false);
+  /** `quiet` keeps the list on the page while it is refreshed. */
+  const load = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
+    if (!quiet) {
+      setItems(null);
+      setError(null);
+      setLoadingMore(false);
+    }
     try {
-      const { rows, more } = await fetchPage(0);
+      const size = quiet ? Math.min(Math.max(shown.current?.length ?? 0, PAGE_SIZE), MAX_TAKE - 1) : PAGE_SIZE;
+      const { rows, more } = await fetchPage(0, size);
       if (request !== latest.current) return;
       setItems(rows);
       setHasMore(more);
+      setError(null);
     } catch (e: unknown) {
-      if (request === latest.current) {
+      if (!quiet && request === latest.current) {
         setError(getApiErrorMessage(e, "Couldn’t load the study groups."));
       }
     }
@@ -95,8 +105,11 @@ function GroupList() {
     };
   }, [load]);
 
+  useAutoRefresh(() => load(true), { enabled: !loadingMore });
+
   const loadMore = async () => {
-    const request = latest.current;
+    // A refresh that is still under way knows fewer rows.
+    const request = ++latest.current;
     setLoadingMore(true);
     try {
       const { rows, more } = await fetchPage(items?.length ?? 0);
@@ -177,7 +190,7 @@ function GroupList() {
           icon={RefreshCw}
           title="Study groups couldn’t be loaded"
           description={error}
-          action={<Button onClick={load}>Try again</Button>}
+          action={<Button onClick={() => void load()}>Try again</Button>}
         />
       ) : !items ? (
         <div className={cn("flex items-center justify-center p-12 text-sm", MUTED)} role="status">

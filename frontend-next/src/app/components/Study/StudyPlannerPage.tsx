@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/router";
 import {
   Card,
@@ -45,6 +45,7 @@ import { cn } from "@/shared/utils/cn";
 import { PlanDialog, TaskDialog, typeLabel } from "./StudyPlanDialogs";
 import { dateTime } from "@/app/utils/test-labels";
 import { dateLabel, daysLeft, daysUntilStart, planStage, taskState, type TaskState } from "./study-plan-dates";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 /** Completed tasks shown before "Show all". */
 const COMPLETED_SHOWN = 20;
@@ -66,19 +67,28 @@ export default function StudyPlannerPage() {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
+  /** A refresh that started before a change must not undo it on the page. */
+  const latest = useRef(0);
+
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  const load = async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [activePlan, allTasks] = await Promise.all([
         studyPlansService.getActive(),
         studyPlansService.listTasks(),
       ]);
+      if (request !== latest.current) return;
       // Without a plan the server sends an empty answer.
       setPlan(activePlan?.id ? activePlan : null);
       setTasks(allTasks);
       setLoaded(true);
     } catch (e: unknown) {
+      if (quiet) return;
       if (isSubscriptionUpgradeRequiredError(e)) {
         setPlan(null);
         setTasks([]);
@@ -88,13 +98,15 @@ export default function StudyPlannerPage() {
         setError(getApiErrorMessage(e, "Could not load your study plan."));
       }
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  useAutoRefresh(() => load(true), { every: 60_000 });
 
   // Open the new plan window if the link asks for it
   useEffect(() => {
@@ -129,6 +141,7 @@ export default function StudyPlannerPage() {
 
   /** Runs a change, closes the window and reloads. */
   const change = async (run: () => Promise<unknown>) => {
+    latest.current++;
     try {
       await run();
     } catch (e: unknown) {
@@ -217,7 +230,7 @@ export default function StudyPlannerPage() {
         </div>
         {loaded && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="icon" onClick={load} disabled={loading} aria-label="Refresh" title="Refresh">
+            <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label="Refresh" title="Refresh">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
             <Button variant="outline" onClick={() => setDialog({ kind: "plan", plan: null })}>
@@ -237,7 +250,7 @@ export default function StudyPlannerPage() {
         >
           <p>{loaded ? error : "Your study plan could not be loaded. Check your connection and try again."}</p>
           {!loaded && (
-            <Button variant="outline" size="sm" onClick={load}>
+            <Button variant="outline" size="sm" onClick={() => void load()}>
               Try again
             </Button>
           )}

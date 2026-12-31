@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { QuestionsService } from "../app/services/questions/questions.service";
 import { Question, QuestionQueryParams } from "../app/types/question";
 
@@ -12,7 +12,8 @@ interface UseQuestionsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<QuestionQueryParams>) => void;
   filters: QuestionQueryParams;
 }
@@ -39,12 +40,20 @@ const useQuestions = (
 
   const questionsService = useMemo(() => new QuestionsService(), []);
 
-  const fetchQuestions = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchQuestions = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await questionsService.getQuestions(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setQuestions(response);
@@ -54,12 +63,13 @@ const useQuestions = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch questions"
       );
       setQuestions([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [questionsService, filters]);
 
@@ -74,9 +84,7 @@ const useQuestions = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+  const refetch = useCallback((quiet = false) => fetchQuestions(quiet), [fetchQuestions]);
 
   return {
     questions,

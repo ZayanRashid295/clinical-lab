@@ -11,6 +11,7 @@ import QuestionChoiceFormModal from "./QuestionChoiceFormModal";
 import QuestionChoiceViewModal from "./QuestionChoiceViewModal";
 import { QuestionChoicesService } from "../../services/questions/question-choices.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function QuestionChoiceManagementContent() {
   const choicesService = useMemo(() => new QuestionChoicesService(), []);
@@ -67,6 +68,8 @@ export default function QuestionChoiceManagementContent() {
     });
   };
 
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
     void refetchStats();
@@ -95,6 +98,7 @@ export default function QuestionChoiceManagementContent() {
 
   const handleQuestionChoiceSaved = () => {
     refetch();
+    void refetchStats();
     handleCloseFormModal();
   };
 

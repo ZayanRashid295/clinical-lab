@@ -42,6 +42,7 @@ import {
   statusLabel,
   STATUSES,
 } from "./feedback-options";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -56,6 +57,8 @@ export function FeedbackTicketView({ id }: { id: string }) {
   const [sending, setSending] = useState(false);
   const [saving, setSaving] = useState(false);
   const loaded = useRef(false);
+  /** Counts changes made here, so that an answer asked for before them is not shown. */
+  const changes = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const toBottom = useRef(false);
   const meId = authService.getCurrentUser()?.id;
@@ -63,8 +66,10 @@ export function FeedbackTicketView({ id }: { id: string }) {
   /** The first load shows a spinner; later ones refresh what is on the page. */
   const load = useCallback(async () => {
     if (!loaded.current) setProblem(null);
+    const before = changes.current;
     try {
       const ticket = await feedbackService.findOne(id);
+      if (loaded.current && before !== changes.current) return;
       // A ticket without answers starts at its text, a conversation at its end.
       if (!loaded.current) toBottom.current = ticket.replies.length > 0;
       loaded.current = true;
@@ -82,6 +87,8 @@ export function FeedbackTicketView({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  useAutoRefresh(load, { every: 60_000 });
+
   // Also covers a lost live connection
   useEffect(
     () =>
@@ -92,6 +99,7 @@ export function FeedbackTicketView({ id }: { id: string }) {
   );
 
   const showReply = (reply: FeedbackReply) => {
+    changes.current++;
     const el = scrollRef.current;
     toBottom.current =
       reply.authorId === meId ||
@@ -108,7 +116,11 @@ export function FeedbackTicketView({ id }: { id: string }) {
     // Back after a lost connection: fetch what was missed
     connect: () => loaded.current && void load(),
     "ticket:reply:created": (p) => p?.reply && showReply(p.reply),
-    "ticket:updated": (p) => p?.ticket && setT((prev) => (prev ? { ...prev, ...p.ticket } : prev)),
+    "ticket:updated": (p) => {
+      if (!p?.ticket) return;
+      changes.current++;
+      setT((prev) => (prev ? { ...prev, ...p.ticket } : prev));
+    },
   });
 
   useLayoutEffect(() => {

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { MessageSquare, ArrowLeft } from "lucide-react";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
   const router = useRouter();
@@ -23,6 +24,11 @@ export function FacultyStudentDetailPage({ studentId }: { studentId: string }) {
     if (!studentId) return;
     void facultyApiService.getStudent(studentId).then(setData).catch(console.error);
   }, [studentId]);
+
+  useAutoRefresh(() => facultyApiService.getStudent(studentId).then(setData), {
+    every: 60_000,
+    enabled: !!studentId,
+  });
 
   const user = data?.user;
 

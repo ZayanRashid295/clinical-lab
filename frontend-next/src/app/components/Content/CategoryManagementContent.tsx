@@ -9,6 +9,7 @@ import CategoryFormModal from "./CategoryFormModal";
 import CategoryViewModal from "./CategoryViewModal";
 import { CategoriesService } from "../../services/categories/categories.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function CategoryManagementContent() {
   const { config } = useTheme();
@@ -66,6 +67,8 @@ export default function CategoryManagementContent() {
       sortOrder,
     });
   };
+
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
 
   const handleRefresh = () => {
     refetch();

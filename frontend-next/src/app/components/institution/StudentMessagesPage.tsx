@@ -14,6 +14,7 @@ import {
   threadListPreviewClass,
   threadListTitleClass,
 } from "@/app/components/institution/institution-page-shell";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function StudentMessagesPage() {
   const router = useRouter();
@@ -24,9 +25,14 @@ export function StudentMessagesPage() {
   const [loading, setLoading] = useState(true);
   const userId = authService.getCurrentUser()?.id ?? null;
 
-  const loadThreads = useCallback(() => {
-    void studentInstitutionApiService.listMessageThreads().then(setThreads);
-  }, []);
+  const loadThreads = useCallback(
+    () => studentInstitutionApiService.listMessageThreads().then(setThreads),
+    [],
+  );
+
+  useAutoRefresh(async () => {
+    if (ctx?.linked) await loadThreads();
+  });
 
   useEffect(() => {
     void (async () => {
@@ -34,7 +40,7 @@ export function StudentMessagesPage() {
       try {
         const c = await studentInstitutionApiService.getContext();
         setCtx(c);
-        loadThreads();
+        void loadThreads();
       } finally {
         setLoading(false);
       }
@@ -49,7 +55,7 @@ export function StudentMessagesPage() {
           setActiveId(data.thread.id);
           setActiveFaculty(data.faculty);
         }
-        loadThreads();
+        void loadThreads();
       });
     }
   }, [router.query.facultyId, ctx?.linked, loadThreads]);
@@ -78,7 +84,7 @@ export function StudentMessagesPage() {
     if (data?.thread?.id) {
       setActiveId(data.thread.id);
       setActiveFaculty(data.faculty ?? ctx.primaryFaculty);
-      loadThreads();
+      void loadThreads();
     }
   };
 

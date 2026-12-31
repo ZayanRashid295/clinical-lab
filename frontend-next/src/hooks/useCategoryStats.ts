@@ -11,7 +11,8 @@ interface UseCategoryStatsResult {
   stats: CategoryStats | null;
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  /** `quiet` keeps the numbers on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
 }
 
 const useCategoryStats = (): UseCategoryStatsResult => {
@@ -21,18 +22,21 @@ const useCategoryStats = (): UseCategoryStatsResult => {
 
   const categoriesService = useMemo(() => new CategoriesService(), []);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       const response = await categoriesService.getCategoryStats();
       setStats(response);
     } catch (err) {
+      if (quiet) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch category stats"
       );
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [categoriesService]);
 

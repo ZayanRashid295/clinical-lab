@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/shared/ui/card";
 import { qaAdminService } from "@/app/services/question-review/qa-admin.service";
 import { ExternalLink } from "lucide-react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const NAV = [
   { href: "/admin/content/question-review", label: "Inbox", icon: Inbox },
@@ -30,6 +31,10 @@ function UatLinksPanel() {
       .then((list) => setBundles(Array.isArray(list) ? list : []))
       .catch(() => {});
   }, []);
+
+  useAutoRefresh(() =>
+    qaAdminService.listBundles().then((list) => setBundles(Array.isArray(list) ? list : []))
+  );
 
   return (
     <Card className="p-4 space-y-3">

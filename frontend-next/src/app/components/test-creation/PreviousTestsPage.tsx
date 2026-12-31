@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { type Test, TestTable } from "./TestTable";
 import { openTestUrl } from "@/app/utils/test-completion";
@@ -36,6 +36,7 @@ import { poolFromDescription } from "@/app/utils/question-pool";
 import type { QuestionPaper } from "@/app/types/assessment";
 import { APP_PAGE_PADDING, APP_PAGE_SHELL } from "@/app/config/app-shell";
 import { cn } from "@/shared/utils/cn";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const questionPapersService = new QuestionPapersService();
 
@@ -69,30 +70,42 @@ export default function PreviousTestsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [requestedPage, setPage] = useState(1);
   const [columns, setColumns] = useState<ColumnChoice>({});
+  /** Counts changes made here, so that a list asked for before them is not shown. */
+  const changes = useRef(0);
   const [openDialog, setOpenDialog] = useState<{ kind: "mode" | "delete"; testId: string } | null>(null);
 
   useEffect(() => setColumns(loadColumnChoice()), []);
 
-  useEffect(() => {
-    const fetchPapers = async () => {
-      try {
-        const user = authService.getCurrentUser();
-        if (!user?.id) {
-          setLoadFailed(true);
-          return;
-        }
-        const papers = await questionPapersService.getAllQuestionPapers({ userId: user.id, status: "ACTIVE" });
-        setTests(papers.map(toTest));
-      } catch (error) {
-        console.error("Failed to fetch tests:", error);
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  const load = useCallback(async (quiet = false) => {
+    const before = changes.current;
+    if (!quiet) {
+      setIsLoading(true);
+      setLoadFailed(false);
+    }
+    try {
+      const user = authService.getCurrentUser();
+      if (!user?.id) {
         setLoadFailed(true);
-      } finally {
-        setIsLoading(false);
+        return;
       }
-    };
-
-    fetchPapers();
+      const papers = await questionPapersService.getAllQuestionPapers({ userId: user.id, status: "ACTIVE" });
+      if (before !== changes.current) return;
+      setTests(papers.map(toTest));
+      setLoadFailed(false);
+    } catch (error) {
+      console.error("Failed to fetch tests:", error);
+      if (!quiet) setLoadFailed(true);
+    } finally {
+      if (!quiet) setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useAutoRefresh(() => load(true), { every: 60_000, enabled: !openDialog });
 
   const filteredTests = useMemo(() => {
     const words = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
@@ -152,6 +165,7 @@ export default function PreviousTestsPage() {
     const saved = (await questionPapersService.updateQuestionPaper(id, { type })) as { type?: string };
     // The server keeps the old mode when it can't be changed any more.
     if (saved.type !== type) throw new Error("The mode of this test can no longer be changed");
+    changes.current++;
     setTests((prev) =>
       prev.map((t) => (t.id === id ? { ...t, type, timeLimit: null, mode: modeLabel(type) } : t))
     );
@@ -159,6 +173,7 @@ export default function PreviousTestsPage() {
 
   const handleDelete = async (id: string) => {
     await questionPapersService.delete(id);
+    changes.current++;
     setTests((prev) => prev.filter((t) => t.id !== id));
   };
 
@@ -246,7 +261,7 @@ export default function PreviousTestsPage() {
           role="alert"
         >
           <p>Your tests could not be loaded. Check your connection and try again.</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={() => window.location.reload()}>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => void load()}>
             Try again
           </Button>
         </div>

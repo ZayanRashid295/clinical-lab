@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { Card } from "@/shared/ui/card";
 import { qaAdminService } from "@/app/services/question-review/qa-admin.service";
 
@@ -12,8 +13,8 @@ export function InboxSummaryBar() {
     activeReviewers: number;
   } | null>(null);
 
-  useEffect(() => {
-    const load = () => {
+  const load = useCallback(
+    () =>
       qaAdminService
         .getDashboard()
         .then((d) =>
@@ -24,17 +25,15 @@ export function InboxSummaryBar() {
             activeReviewers: d.cards.activeReviewers as number,
           })
         )
-        .catch(() => {});
-    };
-    load();
-    const interval = window.setInterval(load, 15_000);
-    const refreshOnFocus = () => load();
-    window.addEventListener("focus", refreshOnFocus);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", refreshOnFocus);
-    };
-  }, []);
+        .catch(() => {}),
+    []
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useAutoRefresh(load, { every: 15_000 });
 
   if (!stats) return null;
 

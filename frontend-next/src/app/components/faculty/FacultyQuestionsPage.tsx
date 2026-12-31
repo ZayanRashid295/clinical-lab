@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyQuestionsPage() {
   const [questions, setQuestions] = useState<any[]>([]);
@@ -20,13 +21,15 @@ export function FacultyQuestionsPage() {
   const [choices, setChoices] = useState("A|B|C|D");
   const [correct, setCorrect] = useState("0");
 
-  const reload = () => {
-    void facultyApiService.listQuestions().then(setQuestions);
-    void facultyApiService.listQuestionSets().then(setSets);
-  };
+  const reload = () =>
+    Promise.all([
+      facultyApiService.listQuestions().then(setQuestions),
+      facultyApiService.listQuestionSets().then(setSets),
+    ]);
+  useAutoRefresh(reload);
 
   useEffect(() => {
-    reload();
+    void reload();
   }, []);
 
   const create = async () => {
@@ -40,7 +43,7 @@ export function FacultyQuestionsPage() {
       choices: options,
     });
     setStem("");
-    reload();
+    void reload();
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { billingService } from "@/app/services/billing/billing.service";
 
 export function useBillingFeatures() {
@@ -22,6 +23,8 @@ export function useBillingFeatures() {
       cancelled = true;
     };
   }, []);
+
+  useAutoRefresh(() => billingService.getMyFeatures().then(setFeatures), { every: 120_000 });
 
   const entitlements = useMemo(() => {
     const map: Record<string, { enabled: boolean } | boolean> = {};

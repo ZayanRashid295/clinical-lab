@@ -11,6 +11,7 @@ import ProductSubtypeFormModal from "./ProductSubtypeFormModal";
 import ProductSubtypeViewModal from "./ProductSubtypeViewModal";
 import { ProductSubtypesService } from "../../services/products/product-subtypes.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function ProductSubtypeManagementContent() {
   const subtypesService = useMemo(() => new ProductSubtypesService(), []);
@@ -66,6 +67,8 @@ export default function ProductSubtypeManagementContent() {
       sortOrder,
     });
   };
+
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
 
   const handleRefresh = () => {
     refetch();

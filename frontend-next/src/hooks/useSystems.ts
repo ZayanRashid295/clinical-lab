@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { SystemsService } from "../app/services/systems/systems.service";
 import { System, SystemQueryParams } from "../app/types/content";
 
@@ -12,7 +12,8 @@ interface UseSystemsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<SystemQueryParams>) => void;
   filters: SystemQueryParams;
 }
@@ -39,12 +40,20 @@ const useSystems = (
 
   const service = useMemo(() => new SystemsService(), []);
 
-  const fetchSystems = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchSystems = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await service.getSystems(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setSystems(response);
@@ -54,12 +63,13 @@ const useSystems = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch systems"
       );
       setSystems([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [service, filters]);
 
@@ -74,9 +84,7 @@ const useSystems = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchSystems();
-  }, [fetchSystems]);
+  const refetch = useCallback((quiet = false) => fetchSystems(quiet), [fetchSystems]);
 
   return {
     systems,

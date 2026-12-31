@@ -9,6 +9,7 @@ import DataManagementContent from "../../../shared/components/DataTable/DataMana
 import { questionPaperQuestionTableConfig } from "../../config/tables/question-paper-question-table.config";
 import QuestionPaperQuestionFormModal from "./QuestionPaperQuestionFormModal";
 import QuestionPaperQuestionViewModal from "./QuestionPaperQuestionViewModal";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function QuestionPaperQuestionManagementContent() {
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -33,6 +34,7 @@ export default function QuestionPaperQuestionManagementContent() {
   const {
     stats,
     loading: statsLoading,
+    refetch: refetchStats,
   } = useQuestionPaperQuestionStats();
 
   const handleFiltersChange = (newFilters: Partial<any>) => {
@@ -65,8 +67,11 @@ export default function QuestionPaperQuestionManagementContent() {
     });
   };
 
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
+    void refetchStats();
   };
 
   const handleViewQuestionPaperQuestion = (
@@ -96,6 +101,7 @@ export default function QuestionPaperQuestionManagementContent() {
 
   const handleQuestionPaperQuestionSaved = () => {
     refetch();
+    void refetchStats();
     handleCloseFormModal();
   };
 

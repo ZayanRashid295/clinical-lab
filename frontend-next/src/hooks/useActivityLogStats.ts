@@ -9,16 +9,19 @@ export default function useActivityLogStats() {
 
   const service = useMemo(() => new ActivityLogsService(), []);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       const data = await service.getStats();
       setStats(data);
     } catch (err) {
+      if (quiet) return;
       setError(err instanceof Error ? err.message : "Failed to load stats");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [service]);
 

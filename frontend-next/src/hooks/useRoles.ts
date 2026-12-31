@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { RolesService } from "../app/services/roles/roles.service";
 import { Role, RoleQueryParams, RoleFilters } from "../app/types/user";
 
@@ -12,7 +12,8 @@ interface UseRolesResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<RoleFilters>) => void;
   filters: RoleQueryParams;
 }
@@ -37,12 +38,20 @@ const useRoles = (initialFilters: RoleQueryParams = {}): UseRolesResult => {
 
   const rolesService = useMemo(() => new RolesService(), []);
 
-  const fetchRoles = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchRoles = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await rolesService.getRoles(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       // Handle both PaginatedResponse and Role[] return types
       if (Array.isArray(response)) {
@@ -53,10 +62,11 @@ const useRoles = (initialFilters: RoleQueryParams = {}): UseRolesResult => {
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch roles");
       setRoles([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [rolesService, filters]);
 
@@ -68,9 +78,7 @@ const useRoles = (initialFilters: RoleQueryParams = {}): UseRolesResult => {
     setFilters((prev) => ({ ...prev, ...newFilters } as RoleQueryParams));
   }, []);
 
-  const refetch = useCallback(() => {
-    fetchRoles();
-  }, [fetchRoles]);
+  const refetch = useCallback((quiet = false) => fetchRoles(quiet), [fetchRoles]);
 
   return {
     roles,

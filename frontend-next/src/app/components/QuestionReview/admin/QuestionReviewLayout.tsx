@@ -18,6 +18,7 @@ import type {
 } from "../review/review-types";
 import { DEFAULT_OVERALL_REVIEW } from "../review/review-types";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 function overallFromBundle(
   bundle: ReviewerFeedbackBundle | null
@@ -48,20 +49,22 @@ export function QuestionReviewLayout({ questionId }: { questionId: string }) {
   const [activeTargetKey, setActiveTargetKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     try {
       const review = await qaAdminService.getQuestionReview(questionId);
       setData(review);
       const bundles = review.reviewerBundles ?? [];
       setActiveReviewerAttemptId((prev) => prev ?? bundles[0]?.attemptId ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load question");
+      if (!quiet) setError(e instanceof Error ? e.message : "Failed to load question");
     }
   }, [questionId]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useAutoRefresh(() => load(true));
 
   const reviewerBundles = (data?.reviewerBundles ??
     []) as ReviewerFeedbackBundle[];

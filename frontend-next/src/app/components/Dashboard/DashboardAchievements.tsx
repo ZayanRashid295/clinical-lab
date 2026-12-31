@@ -46,6 +46,7 @@ import { useRealtimeEvent } from "@/app/services/realtime/use-realtime-room";
 import { getSocket } from "@/app/services/realtime/socket";
 import { authService } from "@/shared";
 import { cn } from "@/shared/utils/cn";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const CATEGORY_LABEL: Record<string, string> = {
   STUDY: "Study",
@@ -151,8 +152,8 @@ export function useDashboardAchievements() {
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const [o, l] = await Promise.all([
         achievementsService.overview(),
@@ -163,13 +164,16 @@ export function useDashboardAchievements() {
     } catch {
       /* keep what was already loaded; pages say so when there is nothing */
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Changes arrive over the live connection; without it they are asked for.
+  useAutoRefresh(() => load(true), { every: live ? 0 : 60_000 });
 
   const rankTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -194,7 +198,7 @@ export function useDashboardAchievements() {
   });
 
   useRealtimeEvent("achievements:updated", () => {
-    void load();
+    void load(true);
   });
 
   useEffect(() => {

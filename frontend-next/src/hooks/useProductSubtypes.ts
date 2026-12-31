@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ProductSubtypesService } from "../app/services/products/product-subtypes.service";
 import {
   ProductSubtype,
@@ -15,7 +15,8 @@ interface UseProductSubtypesResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<ProductSubtypeQueryParams>) => void;
   filters: ProductSubtypeQueryParams;
 }
@@ -42,12 +43,20 @@ const useProductSubtypes = (
 
   const subtypesService = useMemo(() => new ProductSubtypesService(), []);
 
-  const fetchSubtypes = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchSubtypes = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await subtypesService.getSubtypes(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       // Handle both PaginatedResponse and ProductSubtype[] return types
       if (Array.isArray(response)) {
@@ -58,12 +67,13 @@ const useProductSubtypes = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch product subtypes"
       );
       setSubtypes([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [subtypesService, filters]);
 
@@ -78,9 +88,7 @@ const useProductSubtypes = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchSubtypes();
-  }, [fetchSubtypes]);
+  const refetch = useCallback((quiet = false) => fetchSubtypes(quiet), [fetchSubtypes]);
 
   return {
     subtypes,

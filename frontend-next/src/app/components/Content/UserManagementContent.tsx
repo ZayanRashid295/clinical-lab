@@ -7,6 +7,7 @@ import UserFormModal from "../Users/UserFormModal";
 import UserViewModal from "../Users/UserViewModal";
 import DataManagementContent from "../../../shared/components/DataTable/DataManagementContent";
 import { userTableConfig } from "../../config/tables/user-table.config";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function UserManagementContent() {
   const { config } = useTheme();
@@ -22,7 +23,7 @@ export default function UserManagementContent() {
       limit: 10,
     });
 
-  const { stats, loading: statsLoading, error: statsError } = useUserStats();
+  const { stats, loading: statsLoading, refetch: refetchStats } = useUserStats();
 
   const handleFiltersChange = (newFilters: Partial<any>) => {
     updateFilters(newFilters);
@@ -50,8 +51,11 @@ export default function UserManagementContent() {
     updateFilters({ sortBy, sortOrder });
   };
 
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
+    void refetchStats();
   };
 
   const handleViewUser = (user: User) => {
@@ -74,6 +78,7 @@ export default function UserManagementContent() {
   const handleUserSaved = (savedUser: User) => {
     // Refresh the users list to show updated data
     refetch();
+    void refetchStats();
   };
 
   const handleCloseFormModal = () => {

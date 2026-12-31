@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Users, Activity, ClipboardList, MessageSquare, Stethoscope } from "lucide-react";
 import { AI_SIMULATION_ENABLED } from "@/app/config/features";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyCommandCenter() {
   const [data, setData] = useState<any>(null);
@@ -19,6 +20,8 @@ export function FacultyCommandCenter() {
   useEffect(() => {
     void facultyApiService.getDashboard().then(setData).catch(console.error);
   }, []);
+
+  useAutoRefresh(() => facultyApiService.getDashboard().then(setData), { every: 60_000 });
 
   const stats = data?.stats ?? {};
 

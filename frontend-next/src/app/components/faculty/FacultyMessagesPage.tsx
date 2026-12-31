@@ -10,6 +10,7 @@ import {
   threadListPreviewClass,
   threadListTitleClass,
 } from "@/app/components/institution/institution-page-shell";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyMessagesPage() {
   const router = useRouter();
@@ -18,12 +19,12 @@ export function FacultyMessagesPage() {
   const [activeStudent, setActiveStudent] = useState<any>(null);
   const userId = authService.getCurrentUser()?.id ?? null;
 
-  const loadThreads = useCallback(() => {
-    void facultyApiService.listThreads().then(setThreads);
-  }, []);
+  const loadThreads = useCallback(() => facultyApiService.listThreads().then(setThreads), []);
+
+  useAutoRefresh(loadThreads);
 
   useEffect(() => {
-    loadThreads();
+    void loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {

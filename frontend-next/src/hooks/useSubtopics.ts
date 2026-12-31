@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { SubtopicsService } from "../app/services/content/subtopics.service";
 import { Subtopic, SubtopicQueryParams } from "../app/types/content";
 
@@ -12,7 +12,8 @@ interface UseSubtopicsResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<SubtopicQueryParams>) => void;
   filters: SubtopicQueryParams;
 }
@@ -39,12 +40,20 @@ const useSubtopics = (
 
   const service = useMemo(() => new SubtopicsService(), []);
 
-  const fetchSubtopics = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchSubtopics = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await service.getSubtopics(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setSubtopics(response);
@@ -54,12 +63,13 @@ const useSubtopics = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch subtopics"
       );
       setSubtopics([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [service, filters]);
 
@@ -74,9 +84,7 @@ const useSubtopics = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchSubtopics();
-  }, [fetchSubtopics]);
+  const refetch = useCallback((quiet = false) => fetchSubtopics(quiet), [fetchSubtopics]);
 
   return {
     subtopics,

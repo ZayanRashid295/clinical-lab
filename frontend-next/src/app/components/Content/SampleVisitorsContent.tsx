@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { ChevronLeft, ChevronRight, Download, Loader2, RefreshCw, Search } from "lucide-react";
 import {
@@ -14,8 +14,11 @@ import { getApiErrorMessage } from "@/app/services/base/api-http-error";
 import { isAdminUser } from "@/app/utils/is-admin-user";
 import { PageHeader, PageShell, Panel, StatTile, SURFACE } from "@/shared/ui/page";
 import { Button } from "@/shared/ui/button";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 25;
+/** Visitors in the middle of the sample are followed closely. */
+const REFRESH_MS = 15_000;
 const PATH = "/admin/sample-visitors";
 const MUTED = "text-[color:var(--app-muted)]";
 const TH =
@@ -90,7 +93,6 @@ function VisitorList({
   const service = useMemo(() => new SampleVisitorsService(), []);
   const [result, setResult] = useState<SampleVisitorList | null>(null);
   const [searchText, setSearchText] = useState(filters.search ?? "");
-  const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -111,19 +113,36 @@ function VisitorList({
     return () => clearTimeout(timer);
   }, [searchText, filters.search, setFilters, setPage]);
 
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  /** `quiet` keeps the list on the page while loading, and when it fails. */
+  const load = useCallback(
+    async (quiet = false) => {
+      const request = quiet ? latest.current : ++latest.current;
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const res = await service.list({ ...filters, search: filters.search || undefined, page, limit: PAGE_SIZE });
+        if (request !== latest.current) return;
+        setResult(res);
+        setError(null);
+      } catch (e) {
+        if (!quiet && request === latest.current) setError(getApiErrorMessage(e, "Could not load the visitors."));
+      } finally {
+        if (!quiet && request === latest.current) setLoading(false);
+      }
+    },
+    [service, filters, page]
+  );
+
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    service
-      .list({ ...filters, search: filters.search || undefined, page, limit: PAGE_SIZE })
-      .then((res) => !cancelled && setResult(res))
-      .catch((e) => !cancelled && setError(getApiErrorMessage(e, "Could not load the visitors.")))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [service, filters, page, reload]);
+    void load();
+  }, [load]);
+
+  useAutoRefresh(() => load(true), { every: REFRESH_MS });
 
   const download = async () => {
     setExporting(true);
@@ -149,7 +168,7 @@ function VisitorList({
         description="Everyone who filled in the free sample form, and what they did in the sample."
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setReload((n) => n + 1)} disabled={loading}>
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
               <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
@@ -215,7 +234,7 @@ function VisitorList({
 
       <div className={`${SURFACE} mt-4 overflow-hidden`}>
         {error ? (
-          <LoadError message={error} onRetry={() => setReload((n) => n + 1)} />
+          <LoadError message={error} onRetry={() => void load()} />
         ) : !result ? (
           <Loading text="Loading visitors…" />
         ) : rows.length === 0 ? (
@@ -332,20 +351,26 @@ function VisitorDetail({ id, onOpen }: { id: string; onOpen: (id: string | null)
   const service = useMemo(() => new SampleVisitorsService(), []);
   const [visitor, setVisitor] = useState<SampleVisitorDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [reload, setReload] = useState(0);
   const [filter, setFilter] = useState<QuestionFilter>("answered");
 
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!quiet) setError(null);
+      try {
+        setVisitor(await service.detail(id));
+        setError(null);
+      } catch (e) {
+        if (!quiet) setError(getApiErrorMessage(e, "Could not load this visitor."));
+      }
+    },
+    [service, id]
+  );
+
   useEffect(() => {
-    let cancelled = false;
-    setError(null);
-    service
-      .detail(id)
-      .then((res) => !cancelled && setVisitor(res))
-      .catch((e) => !cancelled && setError(getApiErrorMessage(e, "Could not load this visitor.")));
-    return () => {
-      cancelled = true;
-    };
-  }, [service, id, reload]);
+    void load();
+  }, [load]);
+
+  useAutoRefresh(() => load(true), { every: REFRESH_MS });
 
   const back = (
     <button
@@ -363,7 +388,7 @@ function VisitorDetail({ id, onOpen }: { id: string; onOpen: (id: string | null)
         {back}
         <div className={SURFACE}>
           {error ? (
-            <LoadError message={error} onRetry={() => setReload((n) => n + 1)} />
+            <LoadError message={error} onRetry={() => void load()} />
           ) : (
             <Loading text="Loading visitor…" />
           )}

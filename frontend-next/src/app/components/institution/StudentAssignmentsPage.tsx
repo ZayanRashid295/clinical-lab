@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { studentInstitutionApiService } from "@/app/services/faculty/student-institution-api.service";
 import { medprepRouteForAssignmentItem } from "@/lib/fyp/institution-case";
@@ -21,27 +21,31 @@ import {
 } from "@/app/components/institution/institution-page-shell";
 import { cn } from "@/shared/utils/cn";
 import { APP_GLASS_CARD } from "@/app/config/app-shell";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function StudentAssignmentsPage() {
   const [ctx, setCtx] = useState<any>(null);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    void (async () => {
-      setLoading(true);
-      try {
-        const [c, a] = await Promise.all([
-          studentInstitutionApiService.getContext(),
-          studentInstitutionApiService.listAssignments(),
-        ]);
-        setCtx(c);
-        setAssignments(Array.isArray(a) ? a : []);
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const [c, a] = await Promise.all([
+        studentInstitutionApiService.getContext(),
+        studentInstitutionApiService.listAssignments(),
+      ]);
+      setCtx(c);
+      setAssignments(Array.isArray(a) ? a : []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useAutoRefresh(load, { every: 60_000 });
 
   if (loading) {
     return (

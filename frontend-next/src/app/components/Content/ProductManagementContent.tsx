@@ -9,6 +9,7 @@ import ProductFormModal from "./ProductFormModal";
 import ProductViewModal from "./ProductViewModal";
 import { ProductsService } from "../../services/products/products.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function ProductManagementContent() {
   const productsService = useMemo(() => new ProductsService(), []);
@@ -65,6 +66,8 @@ export default function ProductManagementContent() {
       sortOrder,
     });
   };
+
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
 
   const handleRefresh = () => {
     refetch();

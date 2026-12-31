@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/shared/utils/cn";
 import { studentInstitutionApiService } from "@/app/services/faculty/student-institution-api.service";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type InstContext =
   | { linked: false }
@@ -53,22 +54,26 @@ export function DashboardInstitutionPanel() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [threads, setThreads] = useState<any[]>([]);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const [c, a, t] = await Promise.all([
-          studentInstitutionApiService.getContext(),
-          studentInstitutionApiService.listAssignments(),
-          studentInstitutionApiService.listMessageThreads(),
-        ]);
-        setCtx(c);
-        setAssignments(Array.isArray(a) ? a : []);
-        setThreads(Array.isArray(t) ? t : []);
-      } catch {
-        setCtx({ linked: false });
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const [c, a, t] = await Promise.all([
+        studentInstitutionApiService.getContext(),
+        studentInstitutionApiService.listAssignments(),
+        studentInstitutionApiService.listMessageThreads(),
+      ]);
+      setCtx(c);
+      setAssignments(Array.isArray(a) ? a : []);
+      setThreads(Array.isArray(t) ? t : []);
+    } catch {
+      setCtx((known) => known ?? { linked: false });
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useAutoRefresh(load, { every: 60_000 });
 
   if (!ctx?.linked) return null;
 

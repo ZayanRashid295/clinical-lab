@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { authService } from "@/shared/services/auth.service";
 import { billingService } from "@/app/services/billing/billing.service";
 
@@ -30,7 +31,8 @@ export function useAccessControl() {
   });
   const [loading, setLoading] = useState(true);
 
-  const loadAccessInfo = useCallback(async () => {
+  /** `quiet` keeps the known access when it cannot be loaded. */
+  const loadAccessInfo = useCallback(async (quiet = false) => {
     if (!authService.isAuthenticated()) {
       setAccessInfo({
         roles: [],
@@ -67,6 +69,7 @@ export function useAccessControl() {
           subscriptionKnown = true;
           features.push(...(await billingService.getMyFeatures()));
         } catch {
+          if (quiet) return;
           /* keep whatever was loaded */
         }
       }
@@ -80,6 +83,7 @@ export function useAccessControl() {
         subscription,
       });
     } catch {
+      if (quiet) return;
       setAccessInfo({
         roles: [],
         permissions: [],
@@ -96,6 +100,9 @@ export function useAccessControl() {
   useEffect(() => {
     loadAccessInfo();
   }, [loadAccessInfo]);
+
+  // A subscription or role given by an admin works without signing in again.
+  useAutoRefresh(() => loadAccessInfo(true), { every: 120_000 });
 
   const hasAccess = useCallback(
     (requirements: AccessRequirements): boolean => {

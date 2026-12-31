@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { QuestionChoicesService } from "../app/services/questions/question-choices.service";
 import {
   QuestionChoice,
@@ -15,7 +15,8 @@ interface UseQuestionChoicesResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (
     newFilters: Partial<QuestionChoiceQueryParams>
   ) => void;
@@ -44,12 +45,20 @@ const useQuestionChoices = (
 
   const questionChoicesService = useMemo(() => new QuestionChoicesService(), []);
 
-  const fetchQuestionChoices = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchQuestionChoices = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await questionChoicesService.getQuestionChoices(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setQuestionChoices(response);
@@ -59,6 +68,7 @@ const useQuestionChoices = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error
           ? err.message
@@ -66,7 +76,7 @@ const useQuestionChoices = (
       );
       setQuestionChoices([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [questionChoicesService, filters]);
 
@@ -81,9 +91,7 @@ const useQuestionChoices = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchQuestionChoices();
-  }, [fetchQuestionChoices]);
+  const refetch = useCallback((quiet = false) => fetchQuestionChoices(quiet), [fetchQuestionChoices]);
 
   return {
     questionChoices,

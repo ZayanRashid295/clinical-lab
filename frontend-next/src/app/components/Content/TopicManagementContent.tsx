@@ -8,6 +8,7 @@ import TopicFormModal from "./TopicFormModal";
 import TopicViewModal from "./TopicViewModal";
 import { TopicsService } from "../../services/content/topics.service";
 import { useContentManagementDestructiveActions } from "../../../hooks/useContentManagementDestructiveActions";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export default function TopicManagementContent() {
   const topicsService = useMemo(() => new TopicsService(), []);
@@ -64,8 +65,11 @@ export default function TopicManagementContent() {
     });
   };
 
+  useAutoRefresh(() => Promise.all([refetch(true), refetchStats(true)]));
+
   const handleRefresh = () => {
     refetch();
+    void refetchStats();
   };
 
   const handleViewTopic = (topic: Topic) => {

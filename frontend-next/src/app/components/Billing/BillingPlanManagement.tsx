@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { billingService, BillingPlan, PlanFeature } from "@/app/services/billing/billing.service";
 import { useBillingPlans } from "@/hooks/useBilling";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const EMPTY_PLAN: Partial<BillingPlan> = {
   name: "",
@@ -21,13 +22,12 @@ const EMPTY_PLAN: Partial<BillingPlan> = {
 };
 
 export default function BillingPlanManagement() {
-  const { plans, loading } = useBillingPlans(false);
+  const { plans, loading, reload } = useBillingPlans(false);
+  useAutoRefresh(() => reload(true));
   const [editing, setEditing] = useState<Partial<BillingPlan> | null>(null);
   const [featureKey, setFeatureKey] = useState("");
   const [featureName, setFeatureName] = useState("");
   const [saving, setSaving] = useState(false);
-
-  const refresh = () => window.location.reload();
 
   const handleSave = async () => {
     if (!editing?.name) return;
@@ -39,7 +39,7 @@ export default function BillingPlanManagement() {
         await billingService.createPlan(editing);
       }
       setEditing(null);
-      refresh();
+      await reload(true);
     } finally {
       setSaving(false);
     }

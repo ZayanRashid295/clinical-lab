@@ -7,6 +7,7 @@ import {
   productPath,
   type ExamTrack,
 } from "./landing-v2-data";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export interface LandingNavProduct {
   id: string;
@@ -69,6 +70,14 @@ const FALLBACK: LandingNavCategory[] = Object.values(CATEGORIES).map((category) 
 
 let cached: LandingNavCategory[] | null = null;
 
+async function loadCategories(): Promise<LandingNavCategory[]> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:43817";
+  const response = await fetch(`${baseUrl}/categories/public`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Categories request failed: ${response.status}`);
+  cached = ((await response.json()) as PublicCategory[]).map(toNavCategory);
+  return cached;
+}
+
 /** Active categories and products from Content Management, for the landing menu. */
 export function useLandingCategories(): LandingNavCategory[] {
   const [categories, setCategories] = useState<LandingNavCategory[]>([]);
@@ -79,15 +88,9 @@ export function useLandingCategories(): LandingNavCategory[] {
       return;
     }
     let cancelled = false;
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:43817";
-    fetch(`${baseUrl}/categories/public`, { signal: AbortSignal.timeout(8000) })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Categories request failed: ${response.status}`);
-        return response.json() as Promise<PublicCategory[]>;
-      })
-      .then((data) => {
-        cached = data.map(toNavCategory);
-        if (!cancelled) setCategories(cached);
+    loadCategories()
+      .then((loaded) => {
+        if (!cancelled) setCategories(loaded);
       })
       .catch((error) => {
         console.error("Could not load landing categories:", error);
@@ -97,6 +100,8 @@ export function useLandingCategories(): LandingNavCategory[] {
       cancelled = true;
     };
   }, []);
+
+  useAutoRefresh(() => loadCategories().then(setCategories), { every: 300_000 });
 
   return categories;
 }

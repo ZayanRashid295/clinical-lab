@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const MODES = ["LEARNING", "PRACTICE", "AI_EVALUATION", "SHADOW"];
 
@@ -27,10 +28,11 @@ export function FacultyCasesPage() {
   const [disease, setDisease] = useState("");
   const [mode, setMode] = useState("LEARNING");
 
-  const reload = () => void facultyApiService.listCases().then(setCases);
+  const reload = () => facultyApiService.listCases().then(setCases);
+  useAutoRefresh(reload);
 
   useEffect(() => {
-    reload();
+    void reload();
   }, []);
 
   const create = async () => {
@@ -44,12 +46,12 @@ export function FacultyCasesPage() {
     });
     setTitle("");
     setDisease("");
-    reload();
+    void reload();
   };
 
   const publish = async (id: string) => {
     await facultyApiService.publishCase(id);
-    reload();
+    void reload();
   };
 
   return (

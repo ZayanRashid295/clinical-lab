@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export function FacultyComparePage() {
   const [students, setStudents] = useState<any[]>([]);
@@ -21,6 +22,8 @@ export function FacultyComparePage() {
   useEffect(() => {
     void facultyApiService.listStudents().then(setStudents);
   }, []);
+
+  useAutoRefresh(() => facultyApiService.listStudents().then(setStudents), { every: 60_000 });
 
   const toggle = (id: string) => {
     setSelected((prev) =>

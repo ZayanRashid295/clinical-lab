@@ -48,6 +48,7 @@ import {
 import { ActionMenu, type Action } from "./ActionMenu";
 import { ConfirmDialog } from "./FormDialog";
 import { categoryLabel, isModerator, MAX_BODY, replyCountLabel, timeAgo } from "./discussion-text";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type OpenDialog =
   | { kind: "edit"; value: DiscussionDraft }
@@ -88,18 +89,25 @@ export function DiscussionDetail({ id }: { id: string }) {
   const [voting, setVoting] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const loaded = useRef(false);
+  /** Counts changes made here, so that an answer asked for before them is not shown. */
+  const changes = useRef(0);
   const meId = authService.getCurrentUser()?.id;
   const moderator = isModerator();
 
-  const update = (change: (prev: DiscussionWithReplies) => DiscussionWithReplies) =>
+  const update = (change: (prev: DiscussionWithReplies) => DiscussionWithReplies) => {
+    changes.current++;
     setD((prev) => (prev ? change(prev) : prev));
+  };
 
   /** The first load shows a spinner; later ones refresh what is on the page. */
   const load = useCallback(async () => {
     if (!loaded.current) setLoading(true);
     setError(null);
+    const before = changes.current;
     try {
-      setD(await discussionsService.findOne(id));
+      const discussion = await discussionsService.findOne(id);
+      if (loaded.current && before !== changes.current) return;
+      setD(discussion);
       loaded.current = true;
     } catch (e: unknown) {
       if (ApiHttpError.is(e) && e.status === 404) setGone(true);
@@ -120,6 +128,8 @@ export function DiscussionDetail({ id }: { id: string }) {
       }),
     [id, load]
   );
+
+  useAutoRefresh(load, { every: 60_000 });
 
   // Changes by others show up at once
   useRealtimeRoom("discussion", id, {

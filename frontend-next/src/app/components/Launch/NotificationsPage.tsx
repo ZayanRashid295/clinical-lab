@@ -31,6 +31,7 @@ import { getApiErrorMessage, toastApiError } from "@/app/services/base/api-http-
 import { useRealtimeEvent } from "@/app/services/realtime/use-realtime-room";
 import { getNotificationRoute } from "@/lib/notifications/notification-routes";
 import { plainPreview, timeAgo } from "./discussion-text";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 const PAGE_SIZE = 30;
 /** The most the server sends at once. */
@@ -117,8 +118,11 @@ export default function NotificationsPage() {
   useRealtimeEvent("notification", () => void load(true));
   useRealtimeEvent("notification:read", () => void load(true));
 
+  useAutoRefresh(() => load(true), { enabled: !loadingMore });
+
   const loadMore = async () => {
-    const request = latest.current;
+    // A refresh that is still under way knows fewer rows.
+    const request = ++latest.current;
     setLoadingMore(true);
     try {
       const { rows, more } = await fetchPage(items?.length ?? 0);

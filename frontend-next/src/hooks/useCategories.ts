@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { CategoriesService } from "../app/services/categories/categories.service";
 import { Category, CategoryQueryParams } from "../app/types/category";
 
@@ -12,7 +12,8 @@ interface UseCategoriesResult {
     total: number;
     totalPages: number;
   } | null;
-  refetch: () => void;
+  /** `quiet` keeps what is on the page while loading, and when it fails. */
+  refetch: (quiet?: boolean) => Promise<void>;
   updateFilters: (newFilters: Partial<CategoryQueryParams>) => void;
   filters: CategoryQueryParams;
 }
@@ -39,12 +40,20 @@ const useCategories = (
 
   const service = useMemo(() => new CategoriesService(), []);
 
-  const fetchCategories = useCallback(async () => {
+  /** Only the answer for the latest filters may be shown. */
+  const latest = useRef(0);
+
+  const fetchCategories = useCallback(async (quiet = false) => {
+    const request = quiet ? latest.current : ++latest.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
 
       const response = await service.getCategories(filters);
+      if (request !== latest.current) return;
+      setError(null);
 
       if (Array.isArray(response)) {
         setCategories(response);
@@ -54,12 +63,13 @@ const useCategories = (
         setPagination(response.pagination);
       }
     } catch (err) {
+      if (quiet || request !== latest.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to fetch categories"
       );
       setCategories([]);
     } finally {
-      setLoading(false);
+      if (!quiet && request === latest.current) setLoading(false);
     }
   }, [service, filters]);
 
@@ -74,9 +84,7 @@ const useCategories = (
     []
   );
 
-  const refetch = useCallback(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+  const refetch = useCallback((quiet = false) => fetchCategories(quiet), [fetchCategories]);
 
   return {
     categories,
