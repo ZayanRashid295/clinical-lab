@@ -21,6 +21,8 @@ import type { QuestionCreatorData } from "../question-generator/question-creator
 /** Same pace as timed tests in the product. */
 const TARGET_SECONDS = 90;
 const TOPICS_SHOWN = 6;
+/** Above this many bars there is no room for the time over each one. */
+const TIMES_SHOWN = 12;
 /** One lucky or unlucky answer says nothing about a whole system. */
 const MIN_ANSWERS_TO_COMPARE = 3;
 
@@ -115,9 +117,12 @@ function buildInsights(rows: Row[], systems: Group[]): string[] {
 
 const CSS = `
   .drs { --ok: #16a34a; --bad: #dc2626; --soft: color-mix(in srgb, var(--mkt-text) 7%, transparent);
-         height: 100%; min-height: 0; overflow-y: auto; padding: 28px 20px 48px; color: var(--mkt-text);
+         height: 100%; min-height: 0; overflow-y: auto; padding: 20px clamp(16px, 2.6vw, 48px); color: var(--mkt-text);
          background: radial-gradient(ellipse 70% 420px at 50% 0, color-mix(in srgb, var(--mkt-accent) 12%, transparent), transparent 75%), var(--mkt-bg); }
-  .drs-in { width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .drs-in { height: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .drs-in > * { flex: none; }
+  .drs-in::after { content: ""; flex: none; height: 4px; }
+  .drs-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .drs-card { background: var(--mkt-bg-elevated); border: 1px solid var(--mkt-border); border-radius: 16px; padding: 20px; min-width: 0; }
   .drs h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.35; color: var(--mkt-text); }
   .drs-sub { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--mkt-text-muted); }
@@ -147,8 +152,10 @@ const CSS = `
   .drs-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
   .drs-list li { display: flex; gap: 10px; font-size: 14.5px; line-height: 1.55; }
   .drs-list li::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 8px; border-radius: 50%; background: var(--mkt-accent); }
-  .drs-pace { position: relative; height: 150px; margin-top: 20px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--mkt-border); }
-  .drs-pace button { appearance: none; border: 0; padding: 0; flex: 1 1 0; min-width: 2px; max-width: 34px; border-radius: 4px 4px 0 0; cursor: pointer; background: var(--ok); }
+  .drs-pace { position: relative; height: 150px; margin-top: 20px; display: flex; align-items: flex-end; justify-content: space-evenly; gap: 3px; border-bottom: 1px solid var(--mkt-border); }
+  .drs-pace button { appearance: none; border: 0; padding: 0; flex: 1 1 0; min-width: 2px; max-width: 56px; border-radius: 4px 4px 0 0; cursor: pointer; background: var(--ok); }
+  .drs-pace button { position: relative; }
+  .drs-pace button span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; font-size: 12.5px; white-space: nowrap; color: var(--mkt-text-muted); }
   .drs-pace button.is-bad { background: var(--bad); }
   .drs-pace button:hover { opacity: .75; }
   .drs-target { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--mkt-text-muted); pointer-events: none; }
@@ -159,7 +166,7 @@ const CSS = `
   .drs-filters { display: flex; flex-wrap: wrap; gap: 6px; }
   .drs-filters button { appearance: none; font: inherit; font-size: 13px; font-weight: 550; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--mkt-border); background: transparent; color: var(--mkt-text-muted); cursor: pointer; }
   .drs-filters button[aria-pressed="true"] { border-color: var(--mkt-accent); color: var(--mkt-accent); background: color-mix(in srgb, var(--mkt-accent) 9%, transparent); }
-  .drs-rows { margin-top: 14px; max-height: 430px; overflow-y: auto; border-top: 1px solid var(--mkt-border); }
+  .drs-rows { margin-top: 14px; max-height: 430px; overflow-y: auto; border-top: 1px solid var(--mkt-border); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); column-gap: 28px; }
   .drs-row { appearance: none; width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 6px; border: 0; border-bottom: 1px solid var(--mkt-border); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .drs-row:hover { background: var(--soft); }
   .drs-mark { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--mkt-text-muted); background: var(--soft); }
@@ -197,6 +204,22 @@ const CSS = `
     .drs-cta { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; text-align: left; align-items: center; padding: 28px 32px; }
   }
   @media (min-width: 900px) { .drs-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) {
+    /* the first screen is the whole report: score on the left, details beside it, down to the end of the window */
+    .drs-top { min-height: 100%; grid-template-columns: minmax(330px, 27%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .drs-hero { grid-row: 1 / -1; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; text-align: center; gap: clamp(16px, 3vh, 40px); padding: 20px 24px; }
+    .drs-ring { width: clamp(150px, 25vh, 280px); height: clamp(150px, 25vh, 280px); }
+    .drs-ring strong { font-size: clamp(38px, 6vh, 66px); }
+    .drs-hero .drs-actions { flex-direction: column; }
+    .drs-stat { padding: 16px 20px; }
+    .drs-stat strong { font-size: clamp(24px, 3.8vh, 34px); }
+    .drs-pace-card, .drs-sys-card { display: flex; flex-direction: column; }
+    .drs-pace { flex: 1 1 110px; height: auto; min-height: 110px; }
+    /* a long list scrolls inside its card, so it never pushes the first screen past the window */
+    .drs-sys { flex: 1 1 200px; min-height: 200px; contain: size; overflow-y: auto; margin-right: -10px; padding-right: 10px; }
+    .drs-tour { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .drs-rows { max-height: 60vh; }
+  }
   @media (max-width: 599px) {
     .drs-row { flex-wrap: wrap; row-gap: 4px; }
     .drs-row-side { order: 1; flex-basis: 100%; display: flex; gap: 10px; padding-left: 38px; text-align: left; }
@@ -257,7 +280,7 @@ export function DemoResults({
     .filter((t) => missed(t) > 0)
     .sort((a, b) => missed(b) - missed(a));
   const insights = buildInsights(rows, systems);
-  const paceMax = Math.max(20, ...answered.map((r) => r.answer!.seconds)) * 1.1;
+  const paceMax = Math.max(4, ...answered.map((r) => r.answer!.seconds)) * 1.15;
   const showTarget = paceMax > TARGET_SECONDS;
 
   const filters = [
@@ -273,155 +296,158 @@ export function DemoResults({
     <div className="drs" data-testid="demo-results">
       <style>{CSS}</style>
       <div className="drs-in">
-        <section className="drs-card drs-hero">
-          <div className="drs-ring" role="img" aria-label={`Score ${score}%`}>
-            <svg viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="53" stroke="var(--soft)" />
-              {score > 0 ? (
-                <circle className="arc" cx="60" cy="60" r="53" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - score} />
-              ) : null}
-            </svg>
+        <div className="drs-top">
+          <section className="drs-card drs-hero">
+            <div className="drs-ring" role="img" aria-label={`Score ${score}%`}>
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="53" stroke="var(--soft)" />
+                {score > 0 ? (
+                  <circle className="arc" cx="60" cy="60" r="53" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - score} />
+                ) : null}
+              </svg>
+              <div>
+                <strong>{score}%</strong>
+                <span>
+                  {correct} of {answered.length} right
+                </span>
+              </div>
+            </div>
             <div>
-              <strong>{score}%</strong>
-              <span>
-                {correct} of {answered.length} right
-              </span>
-            </div>
-          </div>
-          <div>
-            <p className="drs-eyebrow">{trackLabel} · Medicine and Allied · free sample</p>
-            <h1>{headline(score)}</h1>
-            <p className="drs-lead">
-              {skipped
-                ? `You answered ${answered.length} of ${rows.length} questions. This score counts only the ones you answered.`
-                : `You answered ${rows.length === 1 ? "the question" : `all ${rows.length} questions`}.`}{" "}
-              This is the kind of report you get after every test in UScorly.
-            </p>
-            <div className="drs-actions">
-              <button type="button" className="drs-btn is-primary" onClick={onBeginPrep}>
-                Create your account <ArrowRight size={16} />
-              </button>
-              {incorrect > 0 ? (
-                <button type="button" className="drs-btn" onClick={onRetryIncorrect}>
-                  <RotateCcw size={15} /> Retry {incorrect} incorrect
+              <p className="drs-eyebrow">{trackLabel} · Medicine and Allied · free sample</p>
+              <h1>{headline(score)}</h1>
+              <p className="drs-lead">
+                {skipped
+                  ? `You answered ${answered.length} of ${rows.length} questions. This score counts only the ones you answered.`
+                  : `You answered ${rows.length === 1 ? "the question" : `all ${rows.length} questions`}.`}{" "}
+                This is the kind of report you get after every test in UScorly.
+              </p>
+              <div className="drs-actions">
+                <button type="button" className="drs-btn is-primary" onClick={onBeginPrep}>
+                  Create your account <ArrowRight size={16} />
                 </button>
-              ) : null}
-              <button type="button" className="drs-btn" onClick={onNewSample}>
-                Try other systems
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section className="drs-stats" aria-label="Summary">
-          <div className="drs-card drs-stat">
-            <p>
-              <Check size={15} color="var(--ok)" /> Correct
-            </p>
-            <strong>{correct}</strong>
-          </div>
-          <div className="drs-card drs-stat">
-            <p>
-              <X size={15} color="var(--bad)" /> Incorrect
-            </p>
-            <strong>{incorrect}</strong>
-          </div>
-          <div className="drs-card drs-stat">
-            <p>
-              <Clock size={15} /> Time per question
-            </p>
-            <strong>{duration(averageSeconds)}</strong>
-          </div>
-          <div className="drs-card drs-stat">
-            <p>
-              <History size={15} /> Total time
-            </p>
-            <strong>{duration(totalSeconds)}</strong>
-          </div>
-        </section>
-
-        <div className="drs-two">
-          <section className="drs-card">
-            <h2>Score by system</h2>
-            <p className="drs-sub">Weakest first, so you know what to study next.</p>
-            <div className="drs-bars">
-              {systems.map((s) => (
-                <div key={s.name}>
-                  <div className="drs-bar-top">
-                    <span>{s.name}</span>
-                    <span>
-                      {s.correct} of {s.answered} · {percent(s.correct, s.answered)}%
-                    </span>
-                  </div>
-                  <div className="drs-track">
-                    <i style={{ width: `${percent(s.correct, s.answered)}%` }} />
-                  </div>
-                </div>
-              ))}
+                {incorrect > 0 ? (
+                  <button type="button" className="drs-btn" onClick={onRetryIncorrect}>
+                    <RotateCcw size={15} /> Retry {incorrect} incorrect
+                  </button>
+                ) : null}
+                <button type="button" className="drs-btn" onClick={onNewSample}>
+                  Try other systems
+                </button>
+              </div>
             </div>
           </section>
 
-          <section className="drs-card">
-            <h2>What your answers show</h2>
+          <section className="drs-stats" aria-label="Summary">
+            <div className="drs-card drs-stat">
+              <p>
+                <Check size={15} color="var(--ok)" /> Correct
+              </p>
+              <strong>{correct}</strong>
+            </div>
+            <div className="drs-card drs-stat">
+              <p>
+                <X size={15} color="var(--bad)" /> Incorrect
+              </p>
+              <strong>{incorrect}</strong>
+            </div>
+            <div className="drs-card drs-stat">
+              <p>
+                <Clock size={15} /> Time per question
+              </p>
+              <strong>{duration(averageSeconds)}</strong>
+            </div>
+            <div className="drs-card drs-stat">
+              <p>
+                <History size={15} /> Total time
+              </p>
+              <strong>{duration(totalSeconds)}</strong>
+            </div>
+          </section>
+
+          <div className="drs-two">
+            <section className="drs-card drs-sys-card">
+              <h2>Score by system</h2>
+              <p className="drs-sub">Weakest first, so you know what to study next.</p>
+              <div className="drs-sys">
+                <div className="drs-bars">
+                  {systems.map((s) => (
+                    <div key={s.name}>
+                      <div className="drs-bar-top">
+                        <span>{s.name}</span>
+                        <span>
+                          {s.correct} of {s.answered} · {percent(s.correct, s.answered)}%
+                        </span>
+                      </div>
+                      <div className="drs-track">
+                        <i style={{ width: `${percent(s.correct, s.answered)}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <h2 style={{ marginTop: 24 }}>Topics to revisit</h2>
+                {weakTopics.length ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 12, fontSize: 13.5 }}>
+                    {weakTopics.slice(0, TOPICS_SHOWN).map((t) => (
+                      <span key={t.name} className="drs-pill" style={{ whiteSpace: "normal" }}>
+                        {t.name} · {missed(t)} missed
+                      </span>
+                    ))}
+                    {weakTopics.length > TOPICS_SHOWN ? (
+                      <span className="drs-pill">+{weakTopics.length - TOPICS_SHOWN} more</span>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="drs-sub">None. You got every answer right.</p>
+                )}
+              </div>
+            </section>
+
+          <section className="drs-card drs-pace-card">
+            <h2>Your pace</h2>
+            <p className="drs-sub">Time to answer each question. Select a bar to open its question.</p>
+            <div className="drs-pace">
+              {showTarget ? (
+                <div className="drs-target" style={{ bottom: `${(TARGET_SECONDS / paceMax) * 100}%` }} />
+              ) : null}
+              {answered.map((r) => {
+                const label = `Question ${r.index + 1}: ${r.answer!.correct ? "correct" : "incorrect"}, ${duration(r.answer!.seconds)}`;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={r.answer!.correct ? "" : "is-bad"}
+                    style={{ height: `${Math.max(4, (r.answer!.seconds / paceMax) * 100)}%` }}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => onReview(r.index)}
+                  >
+                    {answered.length <= TIMES_SHOWN ? <span>{duration(r.answer!.seconds)}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="drs-key">
+              <span>
+                <i style={{ background: "var(--ok)" }} /> Correct
+              </span>
+              <span>
+                <i style={{ background: "var(--bad)" }} /> Incorrect
+              </span>
+              {showTarget ? (
+                <span>
+                  <Minus size={14} /> {TARGET_SECONDS}-second pace of a timed test
+                </span>
+              ) : null}
+            </div>
+            <h2 style={{ marginTop: 22 }}>What your answers show</h2>
             <ul className="drs-list">
               {insights.map((text) => (
                 <li key={text}>{text}</li>
               ))}
             </ul>
-            <h2 style={{ marginTop: 24 }}>Topics to revisit</h2>
-            {weakTopics.length ? (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 12, fontSize: 13.5 }}>
-                {weakTopics.slice(0, TOPICS_SHOWN).map((t) => (
-                  <span key={t.name} className="drs-pill" style={{ whiteSpace: "normal" }}>
-                    {t.name} · {missed(t)} missed
-                  </span>
-                ))}
-                {weakTopics.length > TOPICS_SHOWN ? (
-                  <span className="drs-pill">+{weakTopics.length - TOPICS_SHOWN} more</span>
-                ) : null}
-              </div>
-            ) : (
-              <p className="drs-sub">None. You got every answer right.</p>
-            )}
           </section>
+          </div>
         </div>
-
-        <section className="drs-card">
-          <h2>Your pace</h2>
-          <p className="drs-sub">Time to answer each question. Select a bar to open its question.</p>
-          <div className="drs-pace">
-            {showTarget ? (
-              <div className="drs-target" style={{ bottom: `${(TARGET_SECONDS / paceMax) * 100}%` }} />
-            ) : null}
-            {answered.map((r) => {
-              const label = `Question ${r.index + 1}: ${r.answer!.correct ? "correct" : "incorrect"}, ${duration(r.answer!.seconds)}`;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  className={r.answer!.correct ? "" : "is-bad"}
-                  style={{ height: `${Math.max(4, (r.answer!.seconds / paceMax) * 100)}%` }}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => onReview(r.index)}
-                />
-              );
-            })}
-          </div>
-          <div className="drs-key">
-            <span>
-              <i style={{ background: "var(--ok)" }} /> Correct
-            </span>
-            <span>
-              <i style={{ background: "var(--bad)" }} /> Incorrect
-            </span>
-            {showTarget ? (
-              <span>
-                <Minus size={14} /> {TARGET_SECONDS}-second pace of a timed test
-              </span>
-            ) : null}
-          </div>
-        </section>
 
         <section className="drs-card">
           <div className="drs-head">
