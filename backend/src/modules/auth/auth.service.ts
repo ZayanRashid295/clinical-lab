@@ -134,12 +134,6 @@ export class AuthService {
       throw new BadRequestException("Invalid email format");
     }
 
-    if (!this.isValidPassword(registerDto.password)) {
-      throw new BadRequestException(
-        "Password must be at least 8 characters and include at least one letter and one number"
-      );
-    }
-
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
     });
@@ -236,12 +230,6 @@ export class AuthService {
   private isValidEmail(email: string): boolean {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
-  }
-
-  private isValidPassword(password: string): boolean {
-    // At least 8 characters, one letter, one number
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
-    return passwordRegex.test(password);
   }
 
   /** Loads a user with roles and permissions. The password hash is never returned. */

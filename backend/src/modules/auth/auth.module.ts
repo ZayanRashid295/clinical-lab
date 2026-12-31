@@ -4,6 +4,8 @@ import { PassportModule } from "@nestjs/passport";
 import { ConfigService } from "@nestjs/config";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { AccountLinksService } from "./account-links.service";
+import { MailService } from "./mail.service";
 import { JwtStrategy } from "./strategies/jwt.strategy";
 import { LocalStrategy } from "./strategies/local.strategy";
 import { TokenBlacklistService } from "./token-blacklist.service";
@@ -38,6 +40,8 @@ import { ActivityLogModule } from "../activity-log/activity-log.module";
   controllers: [AuthController],
   providers: [
     AuthService,
+    AccountLinksService,
+    MailService,
     JwtStrategy,
     LocalStrategy,
     TokenBlacklistService,

@@ -228,6 +228,43 @@ export class AuthService extends BaseApiService {
     await this.put("/site-settings/appearance", { colorScheme });
   }
 
+  /** Whether the server can send e-mails, so "Forgot password" can work. */
+  async canEmailLinks(): Promise<boolean> {
+    return Boolean((await this.get("/auth/options")).emailLinks);
+  }
+
+  /** The answer is the same whether or not the address has an account. */
+  async forgotPassword(email: string): Promise<void> {
+    await this.post("/auth/forgot-password", { email });
+  }
+
+  /** Changes the password with the link from the e-mail and ends the sign-in on this device. */
+  async resetPassword(token: string, newPassword: string): Promise<string> {
+    const { email } = await this.post("/auth/reset-password", { token, newPassword });
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("userData");
+    return email;
+  }
+
+  async confirmEmail(token: string): Promise<string> {
+    return (await this.post("/auth/confirm-email", { token })).email;
+  }
+
+  async resendConfirmation(): Promise<void> {
+    await this.post("/auth/resend-confirmation");
+  }
+
+  /** The address the user still has to confirm, or null. Asks the server and remembers the answer. */
+  async loadUnconfirmedEmail(): Promise<string | null> {
+    const { email, emailVerifiedAt, emailConfirmSentAt } = await this.getProfile();
+    const current = this.getCurrentUser();
+    if (current) {
+      const { name: _name, ...rest } = current;
+      localStorage.setItem("userData", JSON.stringify({ ...rest, emailVerifiedAt, emailConfirmSentAt }));
+    }
+    return emailConfirmSentAt && !emailVerifiedAt ? email : null;
+  }
+
   /** Changes the own password. Other devices are signed out; this one gets a new token. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     const { access_token } = await this.post("/auth/change-password", {

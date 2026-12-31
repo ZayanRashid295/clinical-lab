@@ -12,6 +12,10 @@ model User {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// When the user proved the address is theirs. Null for everyone who was never asked.
+  emailVerifiedAt    DateTime?
+  /// When the link was last sent. Set and not verified: the app reminds the user.
+  emailConfirmSentAt DateTime?
 
   // Relations
   userSettings UserSettings?

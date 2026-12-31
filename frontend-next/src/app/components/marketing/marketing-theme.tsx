@@ -363,6 +363,39 @@ export const MARKETING_THEME_CSS = `
     padding: 0;
   }
 
+  .mkt-auth-forgot {
+    align-self: flex-end;
+    font-size: 0.85rem;
+  }
+
+  .mkt-auth-notice {
+    margin: 0 0 1rem;
+    padding: 0.8rem 0.95rem;
+    border: 1px solid color-mix(in srgb, var(--mkt-accent) 35%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--mkt-accent) 8%, transparent);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--mkt-text);
+    overflow-wrap: anywhere;
+  }
+
+  .mkt-auth-form-stack > .mkt-auth-notice {
+    margin: 0;
+  }
+
+  .mkt-auth-form-stack > .mkt-auth-link {
+    font-size: 0.85rem;
+  }
+
+  .mkt-auth-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--mkt-text-muted);
+  }
+
   .mkt-auth-link:hover {
     color: var(--mkt-accent-hover);
     text-decoration: underline;

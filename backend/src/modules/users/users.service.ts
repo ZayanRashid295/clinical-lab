@@ -217,6 +217,8 @@ export class UsersService {
         throw new ConflictException("That e-mail address is already in use");
       }
       data.email = email;
+      data.emailVerifiedAt = null;
+      data.emailConfirmSentAt = null;
       // Nobody has confirmed this address, so it must not open an institution's door.
       const privacySettings = {
         ...(user.userSettings?.privacySettings as Prisma.JsonObject | undefined),
@@ -285,6 +287,9 @@ export class UsersService {
         where: { id },
         select: { email: true, userSettings: { select: { privacySettings: true } } },
       });
+      if (before && before.email !== updateData.email) {
+        updateData = { ...updateData, emailVerifiedAt: null, emailConfirmSentAt: null };
+      }
       if (before?.userSettings && before.email !== updateData.email) {
         const { [EMAIL_SELF_CHANGED]: _self, ...privacySettings } = (before.userSettings
           .privacySettings ?? {}) as Prisma.JsonObject;

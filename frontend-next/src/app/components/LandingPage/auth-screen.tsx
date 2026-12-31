@@ -11,17 +11,20 @@ import { authService } from "@/shared/services/auth.service";
 import { getApiErrorMessage } from "@/app/services/base/api-http-error";
 import { useRouter } from "next/router";
 import { routeAfterLogin } from "@/lib/auth/post-login-route";
+import { PASSWORD_HINT, passwordProblem } from "@/app/utils/password-rule";
+import { ConfirmEmail, ForgotPasswordForm, ResetPasswordForm } from "./auth-recovery";
 
-export type AuthModalView = "login" | "signup";
+export type AuthModalView = "login" | "signup" | "forgot" | "reset" | "confirm";
+
+const HEADINGS: Record<AuthModalView, [title: string, lead: string]> = {
+  login: ["Welcome back", "Sign in to continue your question bank and progress."],
+  signup: ["Create your account", "Start preparing with full explanations for every answer option."],
+  forgot: ["Forgot your password?", "Enter your email and we'll send you a link to choose a new one."],
+  reset: ["Choose a new password", "You'll use it the next time you sign in, on every device."],
+  confirm: ["Confirm your email", "So you can always get back into your account."],
+};
 
 const isDev = process.env.NODE_ENV === "development";
-
-export const PASSWORD_HINT =
-  "Use at least 8 characters with at least one letter and one number.";
-
-export function passwordMeetsPolicy(p: string): boolean {
-  return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/.test(p);
-}
 
 export interface AuthScreenProps {
   initialView: AuthModalView;
@@ -45,6 +48,8 @@ export function AuthScreen({
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [canEmailLinks, setCanEmailLinks] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -52,9 +57,17 @@ export function AuthScreen({
     setView(initialView);
   }, [initialView]);
 
+  useEffect(() => {
+    authService
+      .canEmailLinks()
+      .then(setCanEmailLinks)
+      .catch(() => undefined);
+  }, []);
+
   const goToView = (v: AuthModalView) => {
     setView(v);
     setError("");
+    setNotice("");
     onNavigateMode?.(v);
   };
 
@@ -95,8 +108,9 @@ export function AuthScreen({
       setError("Please enter your first and last name.");
       return;
     }
-    if (!passwordMeetsPolicy(password)) {
-      setError(PASSWORD_HINT);
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
     if (password !== confirmPassword) {
@@ -128,6 +142,7 @@ export function AuthScreen({
   };
 
   const isSignup = view === "signup";
+  const showTabs = isSignup || view === "login";
   const inputClass = "mkt-auth-input w-full !shadow-none disabled:opacity-50";
 
   return (
@@ -141,35 +156,41 @@ export function AuthScreen({
           </Link>
 
           <h1 className="mkt-auth-card-title">
-            {isSignup ? "Create your account" : "Welcome back"}
+            {HEADINGS[view][0]}
           </h1>
           <p className="mkt-auth-card-lead">
-            {isSignup
-              ? "Start preparing with full explanations for every answer option."
-              : "Sign in to continue your question bank and progress."}
+            {HEADINGS[view][1]}
           </p>
         </div>
 
-        <div className="mkt-auth-tabs" role="tablist" aria-label="Sign in or create account">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSignup}
-            className={cn("mkt-auth-tab", !isSignup && "mkt-auth-tab--active")}
-            onClick={() => goToView("login")}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSignup}
-            className={cn("mkt-auth-tab", isSignup && "mkt-auth-tab--active")}
-            onClick={() => goToView("signup")}
-          >
-            Create account
-          </button>
-        </div>
+        {showTabs && (
+          <div className="mkt-auth-tabs" role="tablist" aria-label="Sign in or create account">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isSignup}
+              className={cn("mkt-auth-tab", !isSignup && "mkt-auth-tab--active")}
+              onClick={() => goToView("login")}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isSignup}
+              className={cn("mkt-auth-tab", isSignup && "mkt-auth-tab--active")}
+              onClick={() => goToView("signup")}
+            >
+              Create account
+            </button>
+          </div>
+        )}
+
+        {notice && !error && (
+          <p className="mkt-auth-notice" role="status">
+            {notice}
+          </p>
+        )}
 
         {error && (
           <div className="mkt-auth-alert" role="alert">
@@ -177,7 +198,23 @@ export function AuthScreen({
           </div>
         )}
 
-        {isSignup ? (
+        {view === "forgot" ? (
+          <ForgotPasswordForm email={email} onEmail={setEmail} />
+        ) : view === "reset" ? (
+          <ResetPasswordForm
+            onDone={(address) => {
+              setEmail(address);
+              setPassword("");
+              goToView("login");
+              setNotice("Your password is changed. Sign in with the new one.");
+            }}
+            onNewLink={() => goToView("forgot")}
+          />
+        ) : view === "confirm" ? (
+          <ConfirmEmail
+            onContinue={() => (authService.isAuthenticated() ? void router.replace("/") : goToView("login"))}
+          />
+        ) : isSignup ? (
           <form onSubmit={handleSignupSubmit} className="mkt-auth-form-stack">
             <div className="mkt-auth-name-row">
               <div className="mkt-auth-field">
@@ -347,6 +384,11 @@ export function AuthScreen({
                   {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
                 </button>
               </div>
+              {canEmailLinks && (
+                <button type="button" className="mkt-auth-link mkt-auth-forgot" onClick={() => goToView("forgot")}>
+                  Forgot password?
+                </button>
+              )}
             </div>
 
             <button type="submit" disabled={isLoading} className="mkt-auth-btn-primary">
@@ -356,7 +398,11 @@ export function AuthScreen({
         )}
 
         <p className="mkt-auth-switch">
-          {isSignup ? (
+          {!showTabs ? (
+            <button type="button" className="mkt-auth-link" onClick={() => goToView("login")}>
+              Back to sign in
+            </button>
+          ) : isSignup ? (
             <>
               Already have an account?{" "}
               <button type="button" className="mkt-auth-link" onClick={() => goToView("login")}>
@@ -373,7 +419,7 @@ export function AuthScreen({
           )}
         </p>
 
-        {isDev && !isSignup && (
+        {isDev && view === "login" && (
           <div className="mkt-auth-dev">
             <button
               type="button"

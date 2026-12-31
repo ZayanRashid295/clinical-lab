@@ -14,17 +14,21 @@ function queryString(
   return undefined;
 }
 
+const VIEWS: AuthModalView[] = ["login", "signup", "forgot", "reset", "confirm"];
+
 export function AuthRoutePage() {
   const router = useRouter();
   const [readyToShowForm, setReadyToShowForm] = useState(false);
 
   const packageId = queryString(router.query.packageId);
   const modeVal = queryString(router.query.mode);
-  const initialView: AuthModalView = modeVal === "signup" ? "signup" : "login";
+  const initialView: AuthModalView = VIEWS.find((view) => view === modeVal) ?? "login";
+  /** Links from an e-mail, and asking for a new one, also work for someone who is signed in. */
+  const fromEmail = ["reset", "confirm", "forgot"].includes(initialView);
 
   useEffect(() => {
     if (!router.isReady) return;
-    if (authService.isAuthenticated()) {
+    if (!fromEmail && authService.isAuthenticated()) {
       const dest = packageId
         ? `/checkout?planId=${encodeURIComponent(packageId)}`
         : "/";
@@ -32,7 +36,7 @@ export function AuthRoutePage() {
       return;
     }
     setReadyToShowForm(true);
-  }, [router, router.isReady, packageId]);
+  }, [router, router.isReady, packageId, fromEmail]);
 
   const onNavigateMode = (view: AuthModalView) => {
     void router.replace(

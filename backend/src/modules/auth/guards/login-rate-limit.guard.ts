@@ -37,6 +37,11 @@ export class LoginRateLimitGuard implements CanActivate {
     }
   }
 
+  /** False once `key` was used more than `max` times within the window. */
+  static allow(route: string, key: string, max: number): boolean {
+    return LoginRateLimitGuard.hit(`${route}|limit|${key.trim().toLowerCase()}`, Date.now()) <= max;
+  }
+
   private static refuse(): never {
     throw new HttpException(
       "Too many attempts. Please wait 15 minutes and try again.",

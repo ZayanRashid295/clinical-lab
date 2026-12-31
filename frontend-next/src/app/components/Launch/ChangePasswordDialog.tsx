@@ -7,14 +7,14 @@ import { useToast } from "@/shared/ui/use-toast";
 import { authService } from "@/shared/services/auth.service";
 import { MUTED } from "@/shared/ui/page";
 import { cn } from "@/shared/utils/cn";
+import { PASSWORD_HINT, passwordProblem } from "@/app/utils/password-rule";
 import { FormDialog } from "./FormDialog";
 
 /** What is wrong with the entries, if anything. The server checks the same rules. */
 function findProblem(current: string, next: string, repeat: string): string | null {
   if (!current) return "Enter your current password.";
-  if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) {
-    return "The new password needs at least 8 characters, with a letter and a number.";
-  }
+  const problem = passwordProblem(next);
+  if (problem) return problem;
   if (next === current) return "Choose a password that differs from the current one.";
   if (next !== repeat) return "The two new passwords aren’t the same.";
   return null;
@@ -79,7 +79,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => setNext(e.target.value)}
         />
         <p id="new-password-hint" className={cn("text-xs", MUTED)}>
-          At least 8 characters, with a letter and a number.
+          {PASSWORD_HINT}
         </p>
       </div>
       <div className="space-y-1.5">

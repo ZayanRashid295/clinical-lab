@@ -10,6 +10,7 @@ import {
 import Sidebar from "../Navigation/Sidebar";
 import HorizontalMenu from "../Navigation/HorizontalMenu";
 import Header, { HeaderUserMenu } from "./Header";
+import { ConfirmEmailReminder } from "./ConfirmEmailReminder";
 
 interface AdaptiveLayoutProps {
   children: React.ReactNode;
@@ -112,6 +113,8 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
           </div>
         ) : null}
 
+        <ConfirmEmailReminder />
+
         {/* Main Content */}
         <main
           ref={mainRef}
@@ -183,6 +186,8 @@ const AdaptiveLayout: React.FC<AdaptiveLayoutProps> = ({
           onMobileMenuToggle={handleMobileMenuToggle}
           onSidebarToggle={onToggleCollapse}
         />
+
+        <ConfirmEmailReminder />
 
         {/* Content Area */}
         <main className="medprep-app-ui flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5 bg-[color:var(--app-bg)] text-[color:var(--app-text)]">

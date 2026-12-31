@@ -1,5 +1,11 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsNotEmpty, IsString, Matches, MaxLength } from "class-validator";
+import {
+  PASSWORD_MAX,
+  PASSWORD_MAX_MESSAGE,
+  PASSWORD_RULE,
+  PASSWORD_RULE_MESSAGE,
+} from "../../../common/utils/password-rule.util";
 
 export class ChangePasswordDto {
   @ApiProperty({ description: "The password used to sign in today" })
@@ -10,10 +16,7 @@ export class ChangePasswordDto {
 
   @ApiProperty({ description: "At least 8 characters with a letter and a number" })
   @IsString()
-  // bcrypt only looks at the first 72 bytes.
-  @MaxLength(72, { message: "Use at most 72 characters for the new password" })
-  @Matches(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/, {
-    message: "The new password needs at least 8 characters, with a letter and a number",
-  })
+  @MaxLength(PASSWORD_MAX, { message: PASSWORD_MAX_MESSAGE })
+  @Matches(PASSWORD_RULE, { message: PASSWORD_RULE_MESSAGE })
   newPassword: string;
 }
