@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSampleForm } from "./use-sample-form";
 import { DemoModal } from "./landing-v2-program-ui";
 import { MEDICINE_PRODUCT_COPY, PROGRAMS, type ExamTrack } from "./landing-v2-data";
 import { LandingV2Chrome, type LandingV2ChromeActions } from "./landing-v2-chrome";
@@ -141,7 +142,7 @@ export function ProgramBrandLanding({
   track: ExamTrack;
   actions: ProgramBrandActions;
 }) {
-  const [demoOpen, setDemoOpen] = useState(false);
+  const form = useSampleForm(track);
   const p = PROGRAMS[track];
   const copy = MEDICINE_PRODUCT_COPY[track];
 
@@ -167,11 +168,11 @@ export function ProgramBrandLanding({
       footerBottomNote="Trusted for FCPS-1 & MDMS-1 Preparation · Pakistan"
     >
       <div className="lp-program">
-        {demoOpen && (
+        {form.isOpen && (
           <DemoModal
             badge="Medicine and Allied"
             pack={demoPackForTrack(track)}
-            onClose={() => setDemoOpen(false)}
+            onClose={form.close}
             onUnlocked={(result) => {
               void window.location.assign(result.samplePath);
             }}
@@ -194,7 +195,7 @@ export function ProgramBrandLanding({
             primaryCta={{ label: beginLabel, onClick: actions.onBeginPrep }}
             secondaryCta={{
               label: "View sample questions",
-              onClick: () => setDemoOpen(true),
+              onClick: form.open,
             }}
             stats={p.stats.map((s) => ({ num: s.num, label: s.label }))}
           />
@@ -204,7 +205,7 @@ export function ProgramBrandLanding({
           <ProgramCinematicBody
             track={track}
             onBeginPrep={actions.onBeginPrep}
-            onOpenDemo={() => setDemoOpen(true)}
+            onOpenDemo={form.open}
             onExploreOther={() =>
               actions.onNavigateToProgram(track === "fcps" ? "jcat" : "fcps", "medicine-and-allied")
             }

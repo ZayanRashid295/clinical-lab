@@ -82,6 +82,11 @@ export function productPath(
   return `/landing-page/${category}/${product}`;
 }
 
+/** The product page with the free sample form in front (rewritten to it in next.config.js). */
+export function sampleFormPath(category: ExamTrack): string {
+  return `${productPath(category)}/free-sample`;
+}
+
 export const PROGRAMS: Record<ExamTrack, ProgramConfig> = {
   fcps: {
     slug: "fcps",

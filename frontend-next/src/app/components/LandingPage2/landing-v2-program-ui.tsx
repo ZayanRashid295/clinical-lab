@@ -459,8 +459,9 @@ export function DemoModal({
           badge={badge}
           pack={pack}
           onSuccess={(result) => {
-            onUnlocked?.(result);
-            onClose();
+            // Whoever unlocks it goes on to the sample; closing would change the address meanwhile.
+            if (onUnlocked) onUnlocked(result);
+            else onClose();
           }}
           submitSlot={({ submitting }) => (
             <ProgramBtn size="lg" type="submit" disabled={submitting}>

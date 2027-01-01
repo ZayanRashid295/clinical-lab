@@ -60,15 +60,26 @@ export type SampleVisitorFilters = { pack?: SamplePack; days?: number; search?: 
 
 const EXPORT_PAGE = 100;
 
+/** Since then the server records what visitors do in the sample. */
+const RECORDING_SINCE = Date.parse("2026-12-31T05:50:00Z");
+
+/** The server takes a visit without a contact number for one from before the recording. The number is optional now. */
+function withStatus<T extends Visit>(visit: T): T {
+  return visit.status === "NOT_RECORDED" && Date.parse(visit.createdAt) >= RECORDING_SINCE
+    ? { ...visit, status: "FORM_ONLY" }
+    : visit;
+}
+
 export class SampleVisitorsService extends BaseApiService {
   protected readonly endpoint = "/marketing/sample-visitors";
 
-  list(params: SampleVisitorFilters & { page?: number; limit?: number }): Promise<SampleVisitorList> {
-    return this.get(this.endpoint, { ...params, _t: Date.now() });
+  async list(params: SampleVisitorFilters & { page?: number; limit?: number }): Promise<SampleVisitorList> {
+    const res: SampleVisitorList = await this.get(this.endpoint, { ...params, _t: Date.now() });
+    return { ...res, data: res.data.map(withStatus) };
   }
 
-  detail(id: string): Promise<SampleVisitorDetail> {
-    return this.get(`${this.endpoint}/${encodeURIComponent(id)}`, { _t: Date.now() });
+  async detail(id: string): Promise<SampleVisitorDetail> {
+    return withStatus(await this.get(`${this.endpoint}/${encodeURIComponent(id)}`, { _t: Date.now() }));
   }
 
   /** Everyone who matches the filters, page by page. */

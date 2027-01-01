@@ -66,7 +66,7 @@ export type DemoLeadPayload = {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
+  phone?: string;
   graduatingYear?: string;
   country?: string;
   pack?: string;
@@ -171,13 +171,13 @@ export function DemoLeadFormFields({
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || !graduatingYear) {
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !graduatingYear) {
       setError("Please complete all required fields.");
       return;
     }
     const digits = phone.replace(/\D/g, "").length;
-    if (!/^\+?[\d\s().-]+$/.test(phone.trim()) || digits < 7 || digits > 15) {
-      setError("Please enter a valid contact number, for example 0300 1234567.");
+    if (phone.trim() && (!/^\+?[\d\s().-]+$/.test(phone.trim()) || digits < 7 || digits > 15)) {
+      setError("Please enter a valid contact number, for example 0300 1234567, or leave it empty.");
       return;
     }
     setSubmitting(true);
@@ -186,7 +186,7 @@ export function DemoLeadFormFields({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        phone: phone.trim() || undefined,
         graduatingYear,
         country: country || undefined,
         pack,
@@ -230,14 +230,13 @@ export function DemoLeadFormFields({
           />
         </label>
         <label className="field">
-          Contact Number <span className="required">*</span>
+          Contact Number (optional)
           <input
             type="tel"
             autoComplete="tel"
             maxLength={25}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            required
           />
         </label>
       </div>

@@ -34,6 +34,15 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      // Shareable link to the free sample form: the product page with the form in front.
+      {
+        source: "/landing-page/:track(fcps|jcat)/medicine-and-allied/free-sample",
+        destination: "/landing-page/:track/medicine-and-allied",
+      },
+    ];
+  },
   async redirects() {
     return [
       { source: "/login", destination: "/", permanent: true },
