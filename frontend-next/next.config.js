@@ -38,7 +38,7 @@ const nextConfig = {
     return [
       // Shareable link to the free sample form: the product page with the form in front.
       {
-        source: "/landing-page/:track(fcps|mdms-1)/medicine-and-allied/free-sample",
+        source: "/landing-page/:track(fcps-1|mdms-1)/medicine-and-allied/free-sample",
         destination: "/landing-page/:track/medicine-and-allied",
       },
     ];
@@ -57,7 +57,9 @@ const nextConfig = {
       { source: "/faculty/compare", destination: "/faculty", permanent: false },
       // The leaderboard is part of the Achievements page.
       { source: "/leaderboard", destination: "/achievements#leaderboard", permanent: false },
-      // JCAT is called MDMS-1 now; links shared before keep working.
+      // The addresses said "fcps" and "jcat" before; links shared then keep working.
+      { source: "/landing-page/fcps", destination: "/landing-page/fcps-1", permanent: true },
+      { source: "/landing-page/fcps/:path*", destination: "/landing-page/fcps-1/:path*", permanent: true },
       { source: "/landing-page/jcat", destination: "/landing-page/mdms-1", permanent: true },
       { source: "/landing-page/jcat/:path*", destination: "/landing-page/mdms-1/:path*", permanent: true },
       { source: "/landing-page-v1", destination: "/", permanent: false },

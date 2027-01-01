@@ -73,7 +73,7 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
 };
 
 /** The exam in web addresses: the folder names in pages/landing-page. */
-const ADDRESS: Record<ExamTrack, string> = { fcps: "fcps", jcat: "mdms-1" };
+const ADDRESS: Record<ExamTrack, string> = { fcps: "fcps-1", jcat: "mdms-1" };
 
 export function categoryPath(category: ExamTrack): string {
   return `/landing-page/${ADDRESS[category]}`;
