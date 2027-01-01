@@ -1,3 +1,4 @@
+/** "jcat" is the key MDMS-1 is stored under. People see ADDRESS instead. */
 export type ExamTrack = "fcps" | "jcat";
 export type ExamProduct = "medicine-and-allied";
 
@@ -71,15 +72,18 @@ export const CATEGORIES: Record<ExamTrack, ExamCategoryConfig> = {
   },
 };
 
+/** The exam in web addresses: the folder names in pages/landing-page. */
+const ADDRESS: Record<ExamTrack, string> = { fcps: "fcps", jcat: "mdms-1" };
+
 export function categoryPath(category: ExamTrack): string {
-  return `/landing-page/${category}`;
+  return `/landing-page/${ADDRESS[category]}`;
 }
 
 export function productPath(
   category: ExamTrack,
   product: ExamProduct = "medicine-and-allied",
 ): string {
-  return `/landing-page/${category}/${product}`;
+  return `${categoryPath(category)}/${product}`;
 }
 
 /** The product page with the free sample form in front (rewritten to it in next.config.js). */

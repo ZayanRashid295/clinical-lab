@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { productPath } from "./landing-v2-data";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
@@ -17,8 +18,7 @@ export function demoPackForTrack(track: "fcps" | "jcat"): MarketingDemoPackId {
 }
 
 export function productPathForDemoPack(pack: string): string {
-  if (pack === DEMO_PACK_JCAT) return "/landing-page/jcat/medicine-and-allied";
-  return "/landing-page/fcps/medicine-and-allied";
+  return productPath(pack === DEMO_PACK_JCAT ? "jcat" : "fcps");
 }
 
 export type DemoFetchErrorKind = "empty_pack" | "unauthorized" | "generic";
@@ -85,11 +85,8 @@ export async function submitMarketingDemoLead(payload: DemoLeadPayload) {
     const { message } = await readErrorMessage(res, "Could not start the sample session");
     throw new Error(message);
   }
-  return res.json() as Promise<{
-    accessToken: string;
-    pack: string;
-    samplePath: string;
-  }>;
+  const result = (await res.json()) as { accessToken: string; pack: string };
+  return { ...result, samplePath: `${productPathForDemoPack(result.pack)}/sample` };
 }
 
 export type DemoTopic = { id: string; name: string; questionCount: number };
