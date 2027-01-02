@@ -26,7 +26,7 @@ function rawApiMessage(e: unknown): string | undefined {
 }
 
 function looksLikeGenericTransportFailure(raw: string): boolean {
-  return /^request failed \(\d+\)$/i.test(raw.trim());
+  return /^(request failed \(\d+\)|internal server error)$/i.test(raw.trim());
 }
 
 function statusFallback(status: number | undefined, fallback: string): string {
@@ -84,7 +84,7 @@ export function userFacingApiMessage(
   if (/invalid credentials/i.test(lower)) {
     return "Email or password doesn’t match our records.";
   }
-  if (/user not authenticated|user id not found/i.test(lower)) {
+  if (/^unauthorized$|user not authenticated|user id not found/i.test(lower)) {
     return "Please sign in again to continue.";
   }
 

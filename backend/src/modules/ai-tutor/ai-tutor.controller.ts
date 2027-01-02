@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Request,
   UseGuards,
 } from "@nestjs/common";
@@ -36,9 +37,9 @@ export class AiTutorController {
   }
 
   @Get("conversations")
-  @ApiOperation({ summary: "List my conversations" })
-  list(@Request() req) {
-    return this.service.listConversations(req.user?.userId);
+  @ApiOperation({ summary: "List my conversations, or with archived=true the archived ones" })
+  list(@Request() req, @Query("archived") archived?: string) {
+    return this.service.listConversations(req.user?.userId, archived === "true");
   }
 
   @Post("conversations")

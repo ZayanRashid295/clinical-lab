@@ -12,7 +12,6 @@ import {
 import type { AiTutorStanding as Standing } from "@/app/services/launch/types";
 import { ApiHttpError, getApiErrorMessage } from "@/app/services/base/api-http-error";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
-import { useToast } from "@/shared/ui/use-toast";
 import { MarkdownContent } from "@/shared/components/MarkdownContent/MarkdownContent";
 import {
   AiTutorQuotaModal,
@@ -55,6 +54,10 @@ const STARTERS: Array<{
   },
 ];
 
+/** Marks a message that is only on the screen until the server has it. */
+const UNSENT = "tmp-";
+const isUnsent = (m: AiTutorMessage) => m.id.startsWith(UNSENT);
+
 function formatRelativeShort(iso: string): string {
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return "";
@@ -78,13 +81,17 @@ const TutorMark = () => (
 );
 
 export default function AiTutorPage() {
-  const { toast } = useToast();
   const [convos, setConvos] = useState<AiTutorConversation[] | null>(null);
+  const [convosFailed, setConvosFailed] = useState(false);
+  const [archived, setArchived] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [active, setActive] = useState<AiTutorConversationDetail | null>(null);
   const [draft, setDraft] = useState("");
+  /** The open chat and list right now, for answers that arrive later. */
+  const now = useRef({ activeId, archived });
+  now.current = { activeId, archived };
 
   // A question typed in the dashboard's "Ask AI Tutor" box.
   // The page can mount twice while the route settles, so the key is cleared a
@@ -139,20 +146,39 @@ export default function AiTutorPage() {
 
   const loadConvos = useCallback(async () => {
     try {
-      const list = await aiTutorService.listConversations();
+      const list = await aiTutorService.listConversations(archived);
+      if (now.current.archived !== archived) return;
       setConvos(Array.isArray(list) ? list : []);
+      setConvosFailed(false);
     } catch {
-      setConvos((known) => known ?? []);
+      setConvosFailed(true);
     }
+  }, [archived]);
+
+  /** The start view; the chat itself is made with its first message. */
+  const onNewChat = useCallback(() => {
+    setActionError(null);
+    setListOpen(false);
+    setActiveId(null);
+    setActive(null);
   }, []);
 
-  /** `replace` also drops a message that is only on the screen so far. */
-  const loadActive = useCallback(async (id: string, replace = false) => {
-    const loaded = await aiTutorService.getConversation(id).catch(() => null);
+  /** `replace` also drops a message that is only on the screen so far. Returns what went wrong. */
+  const loadActive = useCallback(async (id: string, replace = false): Promise<unknown> => {
+    let loaded: AiTutorConversationDetail | null = null;
+    let problem: unknown = null;
+    try {
+      loaded = await aiTutorService.getConversation(id);
+    } catch (e) {
+      problem = e;
+    }
     setActive((prev) => {
-      if (prev && prev.id !== id) return prev;
-      return !replace && prev && loaded && prev.messages.length > loaded.messages.length ? prev : loaded;
+      // Another chat was opened in the meantime.
+      if (prev?.id !== id) return prev;
+      if (!loaded) return replace ? { ...prev, messages: prev.messages.filter((m) => !isUnsent(m)) } : prev;
+      return !replace && prev.messages.length > loaded.messages.length ? prev : loaded;
     });
+    return problem;
   }, []);
 
   useEffect(() => {
@@ -165,27 +191,38 @@ export default function AiTutorPage() {
       setActiveId(c.id);
       setActive((prev) => (prev?.id === c.id ? prev : { ...c, messages: [] }));
       setLoadingId(c.id);
-      void loadActive(c.id).finally(() => setLoadingId((id) => (id === c.id ? null : id)));
+      void loadActive(c.id).then((problem) => {
+        setLoadingId((id) => (id === c.id ? null : id));
+        if (!problem || now.current.activeId !== c.id) return;
+        onNewChat();
+        setActionError(getApiErrorMessage(problem, "This chat could not be opened. Please try again."));
+        void loadConvos();
+      });
     },
-    [loadActive]
+    [loadActive, loadConvos, onNewChat]
   );
 
   // Fresh whenever the start view opens: a test may have been finished in the meantime.
-  useEffect(() => {
-    if (activeId) return;
+  const loadStanding = useCallback(() => {
     aiTutorService
       .getStanding()
       .then(setStanding)
       .catch(() => setStanding((known) => known ?? null));
-  }, [activeId]);
+  }, []);
+  useEffect(() => {
+    if (!activeId) loadStanding();
+  }, [activeId, loadStanding]);
 
   useAutoRefresh(
     async () => {
       const [list, open] = await Promise.all([
-        aiTutorService.listConversations(),
+        aiTutorService.listConversations(archived),
         activeId ? aiTutorService.getConversation(activeId) : null,
       ]);
-      if (Array.isArray(list)) setConvos(list);
+      if (Array.isArray(list) && now.current.archived === archived) {
+        setConvos(list);
+        setConvosFailed(false);
+      }
       // Not when another chat was opened, or a message sent, in the meantime.
       if (open) {
         setActive((prev) =>
@@ -206,14 +243,6 @@ export default function AiTutorPage() {
       : 0;
   }, [active?.id, active?.messages.length, sending]);
 
-  /** The start view; the chat itself is made with its first message. */
-  const onNewChat = () => {
-    setActionError(null);
-    setListOpen(false);
-    setActiveId(null);
-    setActive(null);
-  };
-
   const onSend = async (text?: string) => {
     const content = (text ?? draft).trim();
     if (!content || sending) return;
@@ -232,11 +261,6 @@ export default function AiTutorPage() {
       const msg = getApiErrorMessage(e, "Could not start a conversation.");
       if (tryOpenAiTutorQuotaModal(e)) return;
       setActionError(msg);
-      toast({
-        variant: "destructive",
-        title: "Chat unavailable",
-        description: msg,
-      });
       return;
     }
 
@@ -249,7 +273,7 @@ export default function AiTutorPage() {
             messages: [
               ...prev.messages,
               {
-                id: `tmp-${Date.now()}`,
+                id: `${UNSENT}${Date.now()}`,
                 conversationId: convoId!,
                 role: "USER",
                 content,
@@ -260,19 +284,26 @@ export default function AiTutorPage() {
         : prev
     );
     try {
-      await aiTutorService.sendMessage(convoId!, content);
-      await Promise.all([loadActive(convoId!, true), loadConvos()]);
+      const sent = await aiTutorService.sendMessage(convoId!, content);
+      setActive((prev) =>
+        prev?.id === convoId
+          ? { ...prev, messages: [...prev.messages.filter((m) => !isUnsent(m)), sent.userMessage, sent.assistantMessage] }
+          : prev
+      );
+      await loadConvos();
     } catch (e) {
+      const stillOpen = now.current.activeId === convoId;
       const msg = getApiErrorMessage(
         e,
         "Your message could not be sent. Please try again."
       );
-      setDraft(content);
+      // Before whatever was typed while waiting.
+      setDraft((typed) => (typed.trim() ? `${content}\n${typed}` : content));
       if (tryOpenAiTutorQuotaModal(e)) {
         // A chat made for a message that was refused would stay empty.
         if (!activeId) {
           await aiTutorService.deleteConversation(convoId!).catch(() => undefined);
-          onNewChat();
+          if (stillOpen) onNewChat();
           await loadConvos();
         } else {
           await Promise.all([loadActive(convoId!, true), loadConvos()]);
@@ -280,13 +311,11 @@ export default function AiTutorPage() {
         setActionError(null);
         return;
       }
-      await Promise.all([loadActive(convoId!, true), loadConvos()]);
+      // Deleted on another device: the question can be sent in a new chat.
+      if (ApiHttpError.is(e) && e.status === 404 && stillOpen) onNewChat();
+      else await loadActive(convoId!, true);
+      await loadConvos();
       setActionError(msg);
-      toast({
-        variant: "destructive",
-        title: "Message not sent",
-        description: msg,
-      });
     } finally {
       setSendingTo(null);
     }
@@ -299,19 +328,17 @@ export default function AiTutorPage() {
     } catch (e) {
       const msg = getApiErrorMessage(e, "Could not update conversation.");
       setActionError(msg);
-      toast({ variant: "destructive", title: "Action failed", description: msg });
     }
   };
 
   const onArchive = async (c: AiTutorConversation) => {
     try {
-      await aiTutorService.updateConversation(c.id, { archive: true });
-      if (c.id === activeId) onNewChat();
+      await aiTutorService.updateConversation(c.id, { archive: !archived });
+      if (c.id === activeId && !archived) onNewChat();
       await loadConvos();
     } catch (e) {
-      const msg = getApiErrorMessage(e, "Could not archive conversation.");
+      const msg = getApiErrorMessage(e, "Could not move this chat.");
       setActionError(msg);
-      toast({ variant: "destructive", title: "Action failed", description: msg });
     }
   };
 
@@ -382,6 +409,14 @@ export default function AiTutorPage() {
         >
           <AiTutorChatList
             chats={convos}
+            failed={convosFailed}
+            onRetry={loadConvos}
+            archived={archived}
+            onShowArchived={(show) => {
+              setConvos(null);
+              setConvosFailed(false);
+              setArchived(show);
+            }}
             activeId={activeId}
             onOpen={openChat}
             onNew={onNewChat}
@@ -403,7 +438,25 @@ export default function AiTutorPage() {
                 <p className="mb-5 mt-1 text-sm text-[color:var(--app-muted)]">
                   Ask about your results, or any medical topic you&apos;re studying.
                 </p>
-                {standing ? <AiTutorStanding standing={standing} /> : standing === undefined && <AiTutorStandingLoading />}
+                {standing ? (
+                  <AiTutorStanding standing={standing} />
+                ) : standing === undefined ? (
+                  <AiTutorStandingLoading />
+                ) : (
+                  <p className="rounded-2xl border border-[color:var(--app-border)] p-5 text-sm text-[color:var(--app-muted)]" role="status">
+                    Your results could not be loaded. You can still ask your tutor.{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStanding(undefined);
+                        loadStanding();
+                      }}
+                      className="font-medium text-[color:var(--color-primary-600)] hover:underline dark:text-[color:var(--color-primary-400)]"
+                    >
+                      Try again
+                    </button>
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mx-auto w-full max-w-3xl space-y-7" aria-live="polite">
@@ -421,7 +474,7 @@ export default function AiTutorPage() {
                     <div key={m.id} className="sm:flex sm:gap-4">
                       <TutorMark />
                       <div className="min-w-0 flex-1">
-                        <MarkdownContent variant="assistant" className="text-sm">
+                        <MarkdownContent variant="assistant" className="break-words text-sm">
                           {m.content}
                         </MarkdownContent>
                         {!!m.attachments?.length && <AiTutorAttachments items={m.attachments} />}

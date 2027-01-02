@@ -15,6 +15,13 @@ import {
 } from "./dto/ai-tutor.dto";
 import { TutorBrainService } from "./tutor-brain.service";
 
+/** More chats than anyone scrolls through; the page can search them. */
+const MAX_LISTED = 500;
+const CHAT_GONE = "This chat no longer exists. It may have been deleted on another device.";
+
+/** Cut between characters, never through an emoji. */
+const titleOf = (content: string) => [...content.replace(/\s+/g, " ").trim()].slice(0, 60).join("");
+
 @Injectable()
 export class AiTutorService {
   constructor(
@@ -37,11 +44,11 @@ export class AiTutorService {
     });
   }
 
-  async listConversations(userId: string) {
+  async listConversations(userId: string, archived = false) {
     return this.prisma.aiTutorConversation.findMany({
-      where: { userId, archivedAt: null },
+      where: { userId, archivedAt: archived ? { not: null } : null },
       orderBy: [{ pinned: "desc" }, { lastMessageAt: "desc" }],
-      take: 50,
+      take: MAX_LISTED,
     });
   }
 
@@ -50,7 +57,7 @@ export class AiTutorService {
       where: { id },
       include: { messages: { orderBy: { createdAt: "asc" } } },
     });
-    if (!conv) throw new NotFoundException("Conversation not found");
+    if (!conv) throw new NotFoundException(CHAT_GONE);
     if (conv.userId !== userId) throw new ForbiddenException("Not yours");
     return conv;
   }
@@ -63,7 +70,7 @@ export class AiTutorService {
     const conv = await this.prisma.aiTutorConversation.findUnique({
       where: { id },
     });
-    if (!conv) throw new NotFoundException("Conversation not found");
+    if (!conv) throw new NotFoundException(CHAT_GONE);
     if (conv.userId !== userId) throw new ForbiddenException("Not yours");
 
     return this.prisma.aiTutorConversation.update({
@@ -73,7 +80,7 @@ export class AiTutorService {
         context: dto.context as any,
         contextId: dto.contextId,
         pinned: dto.pinned,
-        archivedAt: dto.archive ? new Date() : undefined,
+        archivedAt: dto.archive === undefined ? undefined : dto.archive ? new Date() : null,
       },
     });
   }
@@ -82,7 +89,7 @@ export class AiTutorService {
     const conv = await this.prisma.aiTutorConversation.findUnique({
       where: { id },
     });
-    if (!conv) throw new NotFoundException("Conversation not found");
+    if (!conv) throw new NotFoundException(CHAT_GONE);
     if (conv.userId !== userId) throw new ForbiddenException("Not yours");
     await this.prisma.aiTutorConversation.delete({ where: { id } });
     return { message: "Conversation deleted" };
@@ -94,7 +101,7 @@ export class AiTutorService {
       where: { id: conversationId },
       include: { messages: { orderBy: { createdAt: "asc" } } },
     });
-    if (!conv) throw new NotFoundException("Conversation not found");
+    if (!conv) throw new NotFoundException(CHAT_GONE);
     if (conv.userId !== userId) throw new ForbiddenException("Not yours");
 
     const giveBack = await this.enforceAndConsumeChatQuota(userId);
@@ -111,7 +118,7 @@ export class AiTutorService {
     if (conv.messages.length === 0 && conv.title === "New conversation") {
       await this.prisma.aiTutorConversation.update({
         where: { id: conversationId },
-        data: { title: dto.content.slice(0, 60) },
+        data: { title: titleOf(dto.content) },
       });
     }
 
@@ -124,26 +131,33 @@ export class AiTutorService {
       await giveBack();
     }
 
-    const assistantMessage = await this.prisma.aiTutorMessage.create({
-      data: {
-        conversationId,
-        role: "ASSISTANT",
-        content: reply.text,
-        attachments: reply.attachments.length
-          ? (reply.attachments as unknown as Prisma.InputJsonValue)
-          : undefined,
-        model: reply.model,
-        tokensIn: reply.tokensIn,
-        tokensOut: reply.tokensOut,
-      },
-    });
-
-    await this.prisma.aiTutorConversation.update({
-      where: { id: conversationId },
-      data: { lastMessageAt: new Date() },
-    });
-
-    return { userMessage, assistantMessage };
+    try {
+      const assistantMessage = await this.prisma.aiTutorMessage.create({
+        data: {
+          conversationId,
+          role: "ASSISTANT",
+          content: reply.text,
+          attachments: reply.attachments.length
+            ? (reply.attachments as unknown as Prisma.InputJsonValue)
+            : undefined,
+          model: reply.model,
+          tokensIn: reply.tokensIn,
+          tokensOut: reply.tokensOut,
+        },
+      });
+      // A chat that is used again belongs in the list.
+      await this.prisma.aiTutorConversation.update({
+        where: { id: conversationId },
+        data: { lastMessageAt: new Date(), archivedAt: null },
+      });
+      return { userMessage, assistantMessage };
+    } catch (e) {
+      // P2003 and P2025: the chat was deleted while the tutor was thinking.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && ["P2003", "P2025"].includes(e.code)) {
+        throw new NotFoundException(CHAT_GONE);
+      }
+      throw e;
+    }
   }
 
   /** Parse integer env with safe fallback (Nest Config env vars are often strings). */

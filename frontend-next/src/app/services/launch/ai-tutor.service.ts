@@ -26,8 +26,8 @@ export class AiTutorService extends BaseApiService {
     return this.get(`${this.endpoint}/standing`);
   }
 
-  async listConversations(): Promise<AiTutorConversation[]> {
-    return this.get(`${this.endpoint}/conversations`);
+  async listConversations(archived = false): Promise<AiTutorConversation[]> {
+    return this.get(`${this.endpoint}/conversations${archived ? "?archived=true" : ""}`);
   }
 
   async createConversation(payload: CreateConversationPayload): Promise<AiTutorConversation> {

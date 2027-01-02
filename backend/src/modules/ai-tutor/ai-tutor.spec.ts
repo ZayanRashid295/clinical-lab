@@ -1,3 +1,7 @@
+import "reflect-metadata";
+import { plainToInstance } from "class-transformer";
+import { validateSync } from "class-validator";
+import { CreateConversationDto, SendMessageDto, UpdateConversationDto } from "./dto/ai-tutor.dto";
 import { ExplanationSearchService } from "./explanation-search.service";
 import { containsQuestion, htmlToText, knowledgeOnly, passagesOf, searchWords } from "./passages.util";
 import { Student } from "./student-analysis.service";
@@ -310,5 +314,36 @@ describe("tutor replies", () => {
       expect(reply.answered).toBe(false);
       expect(reply.attachments.map((a) => a.type)).toEqual(["scores", "practice"]);
     }
+  });
+});
+
+describe("what a student can send", () => {
+  const check = (dto: any, body: object) => {
+    const value: any = plainToInstance(dto, body);
+    return { value, refused: validateSync(value).length > 0 };
+  };
+
+  it("refuses blank and too long messages, and keeps the rest as typed", () => {
+    for (const content of ["", "  \n\t", "x".repeat(4001), 5, null]) {
+      expect(check(SendMessageDto, { content }).refused).toBe(true);
+    }
+    expect(check(SendMessageDto, { content: " two\nlines \u{1FAC0} " })).toMatchObject({
+      refused: false,
+      value: { content: " two\nlines \u{1FAC0} " },
+    });
+  });
+
+  it("leaves out half an emoji, which the database can't save", () => {
+    expect(check(SendMessageDto, { content: "broken \ud83e end" }).value.content).toBe("broken  end");
+  });
+
+  it("refuses a title, pin or archive without a value, and a title that doesn't fit", () => {
+    for (const body of [{ title: null }, { title: " " }, { title: "x".repeat(192) }, { pinned: null }, { archive: null }]) {
+      expect(check(UpdateConversationDto, body).refused).toBe(true);
+    }
+    for (const body of [{}, { title: " Shock " }, { archive: false }]) {
+      expect(check(UpdateConversationDto, body).refused).toBe(false);
+    }
+    expect(check(CreateConversationDto, {}).refused).toBe(false);
   });
 });
