@@ -450,7 +450,7 @@ export default function AiTutorPage() {
                       type="button"
                       onClick={() => onSend(text)}
                       disabled={sending}
-                      className="w-56 shrink-0 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2.5 text-left transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--color-primary-500-rgb),0.5)] sm:w-auto"
+                      className="w-[14rem] shrink-0 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2.5 text-left transition-colors hover:border-[rgba(var(--color-primary-500-rgb),0.45)] hover:bg-[color:var(--app-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--color-primary-500-rgb),0.5)] sm:w-full"
                     >
                       <span className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--color-primary-600)] dark:text-[color:var(--color-primary-400)]">
                         <Icon className="h-3.5 w-3.5" aria-hidden />
