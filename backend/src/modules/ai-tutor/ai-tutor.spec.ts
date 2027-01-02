@@ -240,6 +240,34 @@ describe("tutor replies", () => {
     expect(never.requests).toHaveLength(2);
   });
 
+  describe("a reply that names a button", () => {
+    const promise = [{ text: "You are at 33%. Start with the button below.\n\nKeep going!" }];
+
+    it("is left alone when the button is there", async () => {
+      const { brain, requests } = setUp([[call("practice_test")], promise]);
+      expect((await brain.reply("me", ask("How am I doing?"))).text).toContain("button below");
+      expect(requests).toHaveLength(2);
+    });
+
+    it("is written again when there is none, now with the button", async () => {
+      const { brain } = setUp([promise, [call("practice_test")], [{ text: "You are at 33%. Use the button." }]]);
+      const reply = await brain.reply("me", ask("How am I doing?"));
+      expect(reply.text).toBe("You are at 33%. Use the button.");
+      expect(reply.attachments.map((a) => a.type)).toEqual(["practice"]);
+    });
+
+    it("loses that sentence when the AI insists, fails or says nothing", async () => {
+      for (const next of [[promise], [new Error("busy")], [[], []]]) {
+        const { brain } = setUp([promise, ...next]);
+        expect(await brain.reply("me", ask("How am I doing?"))).toMatchObject({
+          text: "You are at 33%.\n\nKeep going!",
+          answered: true,
+          attachments: [],
+        });
+      }
+    });
+  });
+
   it("says when an answer is general knowledge", async () => {
     const { brain } = setUp([[call("search_explanations", { query: "x" })], [{ text: "In general, yes." }]]);
     expect((await brain.reply("me", ask("?"))).attachments).toEqual([{ type: "general" }]);

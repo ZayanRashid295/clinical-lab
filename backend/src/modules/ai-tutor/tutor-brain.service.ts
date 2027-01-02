@@ -36,7 +36,7 @@ Progress:
 - Use the functions for every number. Never invent, estimate or recalculate a score.
 - Call something a strength or weakness only if "enough" is true. Otherwise say there are too few answers to judge yet.
 - Charts and practice buttons appear below your reply by themselves. Say what they mean and what to do next; don't repeat every number, and never write links or draw tables of scores.
-- When you recommend practice, call practice_test for the area so that the button appears. Recommend it only when the student asks about their progress or what to do, never at the end of a medical answer.
+- When you recommend practice, call practice_test for the area so that the button appears. Mention a button only after practice_test answered "buttonShown": true. Recommend it only when the student asks about their progress or what to do, never at the end of a medical answer.
 - For mistakes, go through each question the function gives: what it tested, why the student's choice is wrong and why the right one is right.
 - You only know this student. Say so if they ask about someone else.
 
@@ -96,6 +96,19 @@ const FUNCTIONS: GeminiFunction[] = [
   },
 ];
 
+const NO_BUTTON = `(Note from UScorly, not from the student: your reply names a button, but none is shown. Either call practice_test for an area and then reply, or leave the button out. Write the complete reply again and don't mention this note.)`;
+
+const namesButton = (text: string) => /\bbuttons?\b/i.test(text);
+
+/** Leaves out the sentences about a button that isn't there. */
+export const withoutButton = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => (namesButton(line) ? line.split(/(?<=[.!?])\s+/).filter((s) => !namesButton(s)).join(" ") : line))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
 export const OPEN_EXAM_REPLY =
   "That looks like a question from a test you haven't finished yet, so I can't help with it now. Finish the test first, then ask me again and we'll go through it together.";
 
@@ -104,6 +117,10 @@ class Lookup {
   readonly attachments: Attachment[] = [];
   readonly sources: { label: string; href: string | null }[] = [];
   searched = false;
+
+  get hasButton(): boolean {
+    return this.attachments.some((a) => a.type === "practice");
+  }
 
   constructor(
     private readonly student: Student,
@@ -179,11 +196,15 @@ class Lookup {
     let target = area?.level === "exam" ? null : area;
     if (!target) {
       const { level, weak } = this.analysis.focus(inArea(this.student.rows, area));
-      if (weak.length === 0) return { problem: "No weak area is known yet. Ask which system they want to practise." };
+      if (weak.length === 0) {
+        return { buttonShown: false, problem: "No weak area is known yet. Ask which system they want to practise." };
+      }
       target = { level, id: weak[0].id, name: weak[0].name };
     }
     const link = await this.analysis.practice(this.student.userId, target);
-    if (!link) return { problem: `There are no questions to practise in ${target.name} right now.` };
+    if (!link) {
+      return { buttonShown: false, problem: `There are no questions to practise in ${target.name} right now.` };
+    }
     this.show({ type: "practice", ...link });
     return { buttonShown: true, area: link.name, questions: link.detail };
   }
@@ -279,15 +300,19 @@ export class TutorBrainService {
     }));
 
     // The model may write part of its answer while it still looks things up.
-    const written: string[] = [];
+    let written: string[] = [];
     let askedAgain = false;
+    let corrected = "";
     let tokensIn = 0;
     let tokensOut = 0;
     for (let round = 1; ; round++) {
-      const reply = await this.gemini.generate(
-        { system, contents, functions: FUNCTIONS, mayCall: round < MAX_ROUNDS },
-        endsAt - Date.now()
-      );
+      const reply = await this.gemini
+        .generate({ system, contents, functions: FUNCTIONS, mayCall: round < MAX_ROUNDS }, endsAt - Date.now())
+        .catch((e) => {
+          // A correction that fails must not cost the student the answer that was already there.
+          if (!corrected) throw e;
+          return { content: { role: "model", parts: [{ text: corrected }] } as GeminiContent, tokensIn: 0, tokensOut: 0 };
+        });
       tokensIn += reply.tokensIn;
       tokensOut += reply.tokensOut;
       const part = reply.content.parts
@@ -316,7 +341,16 @@ export class TutorBrainService {
         askedAgain = true;
         continue;
       }
-      const text = written.join("\n\n");
+      let text = written.join("\n\n") || corrected;
+      if (namesButton(text) && !lookup.hasButton) {
+        if (!corrected && round < MAX_ROUNDS) {
+          corrected = text;
+          written = [];
+          contents.push({ role: "model", parts: [{ text }] }, { role: "user", parts: [{ text: NO_BUTTON }] });
+          continue;
+        }
+        text = withoutButton(text);
+      }
       if (!text) throw new Error("the reply was empty");
       return { ...this.finish(text, lookup), answered: true, model: this.gemini.chatModel, tokensIn, tokensOut };
     }
