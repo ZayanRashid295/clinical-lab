@@ -36,6 +36,8 @@ model AiTutorMessage {
   tokensIn       Int?
   tokensOut      Int?
   model          String?
+  /// What the reply shows besides its text: charts, a practice test, sources.
+  attachments    Json?
   createdAt      DateTime    @default(now())
 
   conversation AiTutorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -48,4 +50,23 @@ enum AiTutorRole {
   USER
   ASSISTANT
   SYSTEM
+}
+
+/// A piece of an explanation the tutor can search (RAG). Made from the questions and
+/// kept up to date by the server; deleting these rows only makes it build them again.
+model AiTutorPassage {
+  id             String   @id @default(cuid())
+  questionId     String
+  position       Int
+  /// Explains one of the answer choices, so it gives the answer away.
+  aboutAnswer    Boolean  @default(false)
+  text           String   @db.Text
+  hash           String   @db.Char(64)
+  /// Float32 values for the search by meaning; null until they were made.
+  embedding      Bytes?   @db.MediumBlob
+  embeddingModel String?  @db.VarChar(80)
+  createdAt      DateTime @default(now())
+
+  @@unique([questionId, position])
+  @@map("ai_tutor_passages")
 }

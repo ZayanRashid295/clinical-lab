@@ -158,6 +158,49 @@ export type AiTutorContext =
   | "PRODUCT"
   | "STUDY_PLAN";
 
+export interface AiTutorScore {
+  id: string;
+  name: string;
+  /** The area it is part of, e.g. the system of a topic. */
+  parent: string | null;
+  answered: number;
+  correct: number;
+  percent: number;
+  /** False while there are too few answers to call it strong or weak. */
+  enough: boolean;
+}
+
+export interface AiTutorTrendPoint {
+  at: string;
+  answered: number;
+  correct: number;
+  percent: number;
+}
+
+export interface AiTutorPractice {
+  name: string;
+  detail: string;
+  href: string;
+}
+
+/** What a reply shows below its text. */
+export type AiTutorAttachment =
+  | { type: "scores"; title: string; rows: Omit<AiTutorScore, "id">[] }
+  | { type: "trend"; title: string; points: AiTutorTrendPoint[] }
+  | ({ type: "practice" } & AiTutorPractice)
+  | { type: "sources"; items: { label: string; href: string | null }[] }
+  | { type: "general" };
+
+/** Where the student stands, before they ask anything. */
+export interface AiTutorStanding {
+  overall: Pick<AiTutorScore, "answered" | "correct" | "percent" | "enough">;
+  tests: number;
+  trend: AiTutorTrendPoint[];
+  systems: AiTutorScore[];
+  weak: (AiTutorScore & { practice: AiTutorPractice | null })[];
+  strong: AiTutorScore[];
+}
+
 export interface AiTutorConversation {
   id: string;
   userId: string;
@@ -175,6 +218,7 @@ export interface AiTutorMessage {
   conversationId: string;
   role: AiTutorRole;
   content: string;
+  attachments?: AiTutorAttachment[] | null;
   model?: string | null;
   tokensIn?: number | null;
   tokensOut?: number | null;

@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsBoolean, IsEnum, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
 export enum AiTutorContext {
   GENERAL = "GENERAL",
@@ -25,5 +25,5 @@ export class UpdateConversationDto extends PartialType(CreateConversationDto) {
 }
 
 export class SendMessageDto {
-  @ApiProperty() @IsString() content!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(4000) content!: string;
 }

@@ -58,10 +58,10 @@ export function AiTutorQuotaModal({
 
   const iconWrap =
     variant === "limit_reached"
-      ? "bg-amber-100 text-amber-800"
+      ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
       : variant === "not_included"
         ? "bg-primary-100 text-primary-800 dark:bg-primary-900/50 dark:text-primary-200"
-        : "bg-slate-100 text-slate-700";
+        : "bg-[color:var(--app-elevated)] text-[color:var(--app-muted)]";
 
   const title =
     variant === "limit_reached"
@@ -73,16 +73,16 @@ export function AiTutorQuotaModal({
   return (
     <div
       className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ai-tutor-quota-title"
       onClick={onClose}
     >
       <div
-        className="max-h-[min(90vh,560px)] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-tutor-quota-title"
+        className="max-h-[min(90vh,560px)] w-full max-w-lg overflow-y-auto rounded-2xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] text-[color:var(--app-text)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-slate-100 px-6 py-5">
+        <div className="border-b border-[color:var(--app-border)] px-6 py-5">
           <div className="flex gap-4">
             <div
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconWrap}`}
@@ -92,11 +92,11 @@ export function AiTutorQuotaModal({
             <div className="min-w-0 flex-1">
               <h2
                 id="ai-tutor-quota-title"
-                className="text-lg font-semibold leading-snug text-slate-900"
+                className="text-lg font-semibold leading-snug"
               >
                 {title}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 whitespace-pre-wrap">
+              <p className="mt-3 text-sm leading-relaxed text-[color:var(--app-muted)] whitespace-pre-wrap">
                 {message}
               </p>
             </div>
@@ -107,7 +107,7 @@ export function AiTutorQuotaModal({
             Close
           </Button>
           <Link href="/landing-page#pricing">
-            <Button type="button" variant="outline" className="w-full sm:w-auto border-slate-300">
+            <Button type="button" variant="outline" className="w-full sm:w-auto">
               View plans
             </Button>
           </Link>

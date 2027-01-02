@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AiTutorService } from "./ai-tutor.service";
+import { StudentAnalysisService } from "./student-analysis.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import {
   CreateConversationDto,
@@ -23,7 +24,16 @@ import {
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class AiTutorController {
-  constructor(private readonly service: AiTutorService) {}
+  constructor(
+    private readonly service: AiTutorService,
+    private readonly analysis: StudentAnalysisService
+  ) {}
+
+  @Get("standing")
+  @ApiOperation({ summary: "Where I stand: scores, strengths, weak areas and what to practise" })
+  standing(@Request() req) {
+    return this.analysis.standing(req.user?.userId);
+  }
 
   @Get("conversations")
   @ApiOperation({ summary: "List my conversations" })

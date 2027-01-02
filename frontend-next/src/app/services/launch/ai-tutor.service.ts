@@ -4,6 +4,7 @@ import type {
   AiTutorConversationDetail,
   AiTutorContext,
   AiTutorMessage,
+  AiTutorStanding,
 } from "./types";
 
 export interface CreateConversationPayload {
@@ -20,6 +21,10 @@ export interface UpdateConversationPayload {
 
 export class AiTutorService extends BaseApiService {
   private endpoint = "/ai-tutor";
+
+  async getStanding(): Promise<AiTutorStanding> {
+    return this.get(`${this.endpoint}/standing`);
+  }
 
   async listConversations(): Promise<AiTutorConversation[]> {
     return this.get(`${this.endpoint}/conversations`);
