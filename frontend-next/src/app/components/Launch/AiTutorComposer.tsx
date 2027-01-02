@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, Loader2 } from "lucide-react";
 
 const MAX_HEIGHT = 168;
+/** Below this width the long hint would wrap and be cut off. */
+const LONG_HINT_WIDTH = 340;
+
+function fitHeight(el: HTMLTextAreaElement) {
+  el.style.height = "auto";
+  el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
+}
 
 /** The box the student writes in; it grows with the text. */
 export function AiTutorComposer({
@@ -18,12 +25,26 @@ export function AiTutorComposer({
   sending: boolean;
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
+  const [narrow, setNarrow] = useState(false);
+
+  useEffect(() => {
+    if (box.current) fitHeight(box.current);
+  }, [value, narrow]);
+
+  // The width changes when a phone is turned or the window is resized.
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
-  }, [value]);
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      setNarrow(width < LONG_HINT_WIDTH);
+      fitHeight(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div>
@@ -33,7 +54,7 @@ export function AiTutorComposer({
           rows={1}
           value={value}
           maxLength={4000}
-          placeholder="Ask about your progress or any medical topic…"
+          placeholder={narrow ? "Ask your tutor…" : "Ask about your progress or any medical topic…"}
           aria-label="Your question for the AI Tutor"
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
